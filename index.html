@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sri Varsha Digital - Billing & Invoice</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            950: '#0b1120',
+                            900: '#131d36',
+                            800: '#1e2c52',
+                            700: '#273a6b',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Print Styles: Clean A4 Invoice Only */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print, #loginSection, #toastContainer, #confirmModal, header, #tab-history, #tab-settings, #billFormColumn, #statsRow {
+                display: none !important;
+            }
+            #appSection, main, #tab-create, #createGrid, #invoicePreviewWrapper {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            #invoicePaper {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+                padding: 20px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
+
+    <!-- Custom Confirm Modal (No alert/confirm) -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-100">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900" id="confirmTitle">Confirm Action</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-6" id="confirmMessage">Are you sure you want to continue?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">Cancel</button>
+                <button id="confirmYesBtn" class="px-4 py-2 rounded-xl bg-red-600 text-sm font-semibold text-white hover:bg-red-700 transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 1. LOGIN PAGE                              -->
+    <!-- ========================================== -->
+    <section id="loginSection" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-950 p-4">
+        <div class="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/15 rounded-3xl shadow-2xl p-8 text-white">
+            <!-- Brand Header -->
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-br from-gold-400 to-gold-600 text-brand-950 rounded-2xl mx-auto mb-4 flex items-center justify-center shadow-lg shadow-gold-500/25">
+                    <i data-lucide="camera" class="w-8 h-8 stroke-[2.2]"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight" id="loginShopName">Sri Varsha Digital</h1>
+                <p class="text-gold-400 text-xs font-semibold uppercase tracking-widest mt-1" id="loginTagline">Photo Studio & Flex Printing</p>
+                <p class="text-indigo-200/70 text-xs mt-1" id="loginAddress">Chennur, Telangana</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-indigo-200 mb-1.5">Username</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-indigo-300"></i>
+                        <input type="text" id="loginUser" required placeholder="Enter username"
+                            class="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-indigo-300/60 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400 focus:bg-white/15 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-indigo-200 mb-1.5">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-indigo-300"></i>
+                        <input type="password" id="loginPass" required placeholder="Enter password"
+                            class="w-full pl-10 pr-10 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-indigo-300/60 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400 focus:bg-white/15 transition">
+                        <button type="button" onclick="togglePassword()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-indigo-300 hover:text-white">
+                            <i id="passEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="loginError" class="hidden text-xs font-medium text-red-200 bg-red-500/20 border border-red-400/30 rounded-xl p-3 flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>Invalid username or password. Please try again.</span>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 active:scale-[0.98] text-brand-950 font-bold rounded-xl shadow-lg shadow-gold-500/20 transition flex items-center justify-center gap-2 text-sm">
+                    <span>Sign In to Dashboard</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <!-- Default Credentials Hint -->
+            <div class="mt-6 pt-5 border-t border-white/10 text-center">
+                <p class="text-xs text-indigo-200/80">
+                    Default Login:
+                    <span class="font-mono font-semibold text-gold-400 bg-white/10 px-2 py-0.5 rounded">admin</span> /
+                    <span class="font-mono font-semibold text-gold-400 bg-white/10 px-2 py-0.5 rounded">varsha123</span>
+                </p>
+                <p class="text-[11px] text-indigo-300/60 mt-1.5">You can change username & password anytime in Studio Settings.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. MAIN DASHBOARD SECTION                  -->
+    <!-- ========================================== -->
+    <div id="appSection" class="hidden min-h-screen flex flex-col">
+
+        <!-- Sticky Top Header -->
+        <header class="bg-brand-950 text-white sticky top-0 z-30 shadow-lg no-print border-b border-brand-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-gold-400 to-gold-600 text-brand-950 rounded-xl flex items-center justify-center shadow">
+                        <i data-lucide="camera" class="w-5 h-5 stroke-[2.2]"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight" id="headerShopName">Sri Varsha Digital</h1>
+                        <p class="text-[10px] sm:text-xs text-gold-400 font-medium uppercase tracking-wider" id="headerTagline">Photo Studio & Flex Printing</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-indigo-200 bg-brand-800 px-3 py-1.5 rounded-full border border-brand-700">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5 text-gold-400"></i>
+                        <span id="loggedInUserLabel">admin</span>
+                    </span>
+                    <button onclick="handleLogout()" class="px-3 py-1.5 sm:px-4 sm:py-2 bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Logout</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 sm:gap-2 overflow-x-auto">
+                <button onclick="switchTab('create')" id="tabBtn-create" class="px-4 py-3 text-sm font-semibold border-b-2 border-gold-400 text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i data-lucide="file-plus-2" class="w-4 h-4"></i> Create Bill
+                </button>
+                <button onclick="switchTab('history')" id="tabBtn-history" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i data-lucide="history" class="w-4 h-4"></i> Saved Bills
+                    <span id="billCountBadge" class="bg-brand-800 text-gold-400 text-[11px] px-2 py-0.5 rounded-full font-bold">0</span>
+                </button>
+                <button onclick="switchTab('settings')" id="tabBtn-settings" class="px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Studio Settings
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Container -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+            <!-- ===================================== -->
+            <!-- TAB 1: CREATE BILL + LIVE A4 PREVIEW  -->
+            <!-- ===================================== -->
+            <div id="tab-create" class="space-y-6">
+                <div id="createGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+                    <!-- Left Column: Bill Editor Form (7 cols on XL) -->
+                    <div id="billFormColumn" class="xl:col-span-7 space-y-5 no-print">
+
+                        <!-- Customer & Invoice Details -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="user-round" class="w-5 h-5 text-brand-700"></i> Customer & Invoice Details
+                                </h2>
+                                <button onclick="resetForm()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-indigo-50 transition">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> New Bill
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name *</label>
+                                    <input type="text" id="custName" oninput="updateLivePreview()" placeholder="e.g. Ramesh Goud"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number *</label>
+                                    <input type="tel" id="custPhone" oninput="updateLivePreview()" placeholder="e.g. 9876543210"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Invoice Number</label>
+                                    <input type="text" id="invNumber" readonly
+                                        class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-bold text-brand-900">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Invoice Date</label>
+                                    <input type="date" id="invDate" onchange="updateLivePreview()"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700 transition">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick-Add Studio & Flex Presets -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                            <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                                <i data-lucide="zap" class="w-4 h-4 text-gold-500"></i> Quick-Add Services (Photo Studio & Flex Printing)
+                            </h2>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="addPreset('Flex Banner Printing (per sq.ft)', 12)" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-semibold transition">+ Flex Banner (sq.ft)</button>
+                                <button type="button" onclick="addPreset('Star Flex Printing (per sq.ft)', 22)" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-xl text-xs font-semibold transition">+ Star Flex (sq.ft)</button>
+                                <button type="button" onclick="addPreset('Vinyl Sticker Printing (per sq.ft)', 35)" class="px-3 py-1.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 rounded-xl text-xs font-semibold transition">+ Vinyl Sticker (sq.ft)</button>
+                                <button type="button" onclick="addPreset('One-Way Vision Printing (per sq.ft)', 45)" class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 rounded-xl text-xs font-semibold transition">+ One-Way Vision</button>
+                                <button type="button" onclick="addPreset('Photo Frame (12x18)', 450)" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold transition">+ Frame (12x18)</button>
+                                <button type="button" onclick="addPreset('Photo Frame (18x24)', 850)" class="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 rounded-xl text-xs font-semibold transition">+ Frame (18x24)</button>
+                                <button type="button" onclick="addPreset('Passport Size Photos', 100)" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-semibold transition">+ Passport Photos</button>
+                                <button type="button" onclick="addPreset('Wedding Photography', 15000)" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded-xl text-xs font-semibold transition">+ Wedding Photography</button>
+                                <button type="button" onclick="addPreset('Album Design & Printing', 12000)" class="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-xs font-semibold transition">+ Album Design & Print</button>
+                                <button type="button" onclick="addPreset('Visiting Cards (1000 pcs)', 900)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-xs font-semibold transition">+ Visiting Cards (1000)</button>
+                            </div>
+                        </div>
+
+                        <!-- Itemized Table -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="list" class="w-5 h-5 text-brand-700"></i> Itemized Services
+                                </h2>
+                                <button type="button" onclick="addItemRow()" class="px-3 py-1.5 bg-brand-900 hover:bg-brand-800 text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Custom Row
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto -mx-5 sm:mx-0">
+                                <table class="w-full min-w-[500px] text-left">
+                                    <thead>
+                                        <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                                            <th class="pb-2 pl-5 sm:pl-0 w-[45%]">Description</th>
+                                            <th class="pb-2 w-24 text-center">Qty / Sq.ft</th>
+                                            <th class="pb-2 w-24 text-right">Rate (₹)</th>
+                                            <th class="pb-2 w-24 text-right">Amount (₹)</th>
+                                            <th class="pb-2 pr-5 sm:pr-0 w-10 text-right"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="itemsBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                                </table>
+                            </div>
+                            <div id="emptyItemsMsg" class="text-center py-6 text-slate-400 text-sm hidden">
+                                No items added. Click a quick-add service or "Add Custom Row".
+                            </div>
+                        </div>
+
+                        <!-- Calculations & Action Buttons -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Discount (₹)</label>
+                                    <input type="number" id="discountVal" value="0" min="0" step="any" oninput="updateLivePreview()"
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Advance Paid (₹)</label>
+                                    <input type="number" id="advancePaid" value="0" min="0" step="any" oninput="updateLivePreview()"
+                                        class="w-full px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-sm font-bold text-emerald-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Mode</label>
+                                    <select id="paymentMode" onchange="updateLivePreview()"
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                                        <option value="UPI / PhonePe / GPay">UPI / PhonePe / GPay</option>
+                                        <option value="Cash">Cash</option>
+                                        <option value="Bank Transfer">Bank Transfer</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <button onclick="saveCurrentBill()" class="py-3 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                                    <i data-lucide="save" class="w-4 h-4 text-gold-400"></i> Save Bill
+                                </button>
+                                <button onclick="printInvoice()" class="py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                                    <i data-lucide="printer" class="w-4 h-4"></i> Print A4 Invoice
+                                </button>
+                                <button onclick="shareCurrentOnWhatsApp()" class="py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i> Share on WhatsApp
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Live A4 Printable Invoice Preview (5 cols on XL) -->
+                    <div id="invoicePreviewWrapper" class="xl:col-span-5 xl:sticky xl:top-28">
+                        <div class="flex items-center justify-between mb-2 no-print">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-brand-700"></i> Live A4 Invoice Preview
+                            </span>
+                            <span class="text-[11px] text-slate-400">Auto-updates as you type</span>
+                        </div>
+
+                        <!-- A4 Invoice Paper -->
+                        <div id="invoicePaper" class="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-8 text-slate-900">
+                            <!-- Invoice Header -->
+                            <div class="flex justify-between items-start border-b-2 border-brand-900 pb-4 mb-5">
+                                <div>
+                                    <h2 class="text-xl sm:text-2xl font-extrabold text-brand-950 tracking-tight" id="pShopName">Sri Varsha Digital</h2>
+                                    <p class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gold-600 mt-0.5" id="pTagline">Photo Studio & Flex Printing</p>
+                                    <p class="text-xs text-slate-600 mt-1.5" id="pAddress">Chennur, Telangana</p>
+                                    <p class="text-xs text-slate-700 font-semibold">Ph: <span id="pPhone">9876543210</span></p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="inline-block bg-brand-950 text-gold-400 text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded">Invoice</span>
+                                    <p class="text-sm font-mono font-bold text-brand-900 mt-1.5" id="pInvNumber">SVD-1001</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Date: <span id="pInvDate" class="font-medium text-slate-700"></span></p>
+                                </div>
+                            </div>
+
+                            <!-- Customer Info -->
+                            <div class="flex justify-between items-start bg-slate-50 rounded-xl p-3.5 mb-5 border border-slate-200/80 text-xs">
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bill To</p>
+                                    <p class="text-sm font-bold text-slate-900 mt-0.5" id="pCustName">Customer Name</p>
+                                    <p class="text-slate-600 mt-0.5">Ph: <span id="pCustPhone">-</span></p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payment Mode</p>
+                                    <p class="font-semibold text-slate-800 mt-0.5" id="pPaymentMode">UPI / PhonePe / GPay</p>
+                                </div>
+                            </div>
+
+                            <!-- Items Table -->
+                            <table class="w-full text-left border-collapse mb-5 text-xs">
+                                <thead>
+                                    <tr class="bg-brand-900 text-white uppercase text-[10px] tracking-wider">
+                                        <th class="py-2 px-2.5 rounded-tl-lg">#</th>
+                                        <th class="py-2 px-2.5">Service</th>
+                                        <th class="py-2 px-2 text-center">Qty</th>
+                                        <th class="py-2 px-2 text-right">Rate</th>
+                                        <th class="py-2 px-2.5 text-right rounded-tr-lg">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pItemsBody" class="divide-y divide-slate-200 border-b border-slate-300"></tbody>
+                            </table>
+
+                            <!-- Totals & UPI QR -->
+                            <div class="flex flex-col sm:flex-row justify-between items-start gap-5 pt-2">
+                                <!-- Dynamic UPI QR Box -->
+                                <div id="pQrBox" class="w-full sm:w-36 text-center bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                                    <p class="text-[9px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Scan to Pay UPI</p>
+                                    <img id="pQrImg" src="" alt="UPI QR" class="w-24 h-24 mx-auto bg-white p-1 rounded border border-slate-200">
+                                    <p id="pUpiText" class="text-[9px] font-mono text-slate-600 mt-1 break-all"></p>
+                                </div>
+
+                                <!-- Totals -->
+                                <div class="w-full sm:flex-1 space-y-1.5 text-xs">
+                                    <div class="flex justify-between text-slate-600">
+                                        <span>Subtotal</span>
+                                        <span class="font-semibold text-slate-900" id="pSubtotal">₹0.00</span>
+                                    </div>
+                                    <div class="flex justify-between text-slate-600" id="pDiscountRow">
+                                        <span>Discount</span>
+                                        <span class="font-semibold text-red-600" id="pDiscount">-₹0.00</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm font-extrabold text-brand-950 border-t-2 border-brand-900 pt-1.5">
+                                        <span>Grand Total</span>
+                                        <span id="pGrandTotal">₹0.00</span>
+                                    </div>
+                                    <div class="flex justify-between text-emerald-700 font-semibold">
+                                        <span>Advance Paid</span>
+                                        <span id="pAdvance">₹0.00</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1">
+                                        <span>Balance Due</span>
+                                        <span id="pBalance">₹0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="mt-8 pt-4 border-t border-slate-200 flex justify-between items-end text-[11px] text-slate-500">
+                                <div class="max-w-[65%]">
+                                    <p class="font-semibold text-slate-800" id="pThankYou">Thank you for your business! Visit again.</p>
+                                    <p class="text-[10px] mt-0.5">Computer generated invoice.</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="w-28 border-b border-slate-400 mb-1"></div>
+                                    <p class="text-[10px] font-semibold text-slate-700">Authorized Signatory</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================== -->
+            <!-- TAB 2: SAVED BILLS HISTORY            -->
+            <!-- ===================================== -->
+            <div id="tab-history" class="hidden space-y-5 no-print">
+                <!-- Summary Cards -->
+                <div id="statsRow" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-brand-900 text-gold-400 flex items-center justify-center">
+                            <i data-lucide="receipt" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase text-slate-500">Total Bills</p>
+                            <p class="text-2xl font-extrabold text-slate-900" id="statTotalBills">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <i data-lucide="indian-rupee" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase text-slate-500">Total Business</p>
+                            <p class="text-2xl font-extrabold text-emerald-700" id="statTotalBusiness">₹0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <i data-lucide="clock" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase text-slate-500">Pending Balance</p>
+                            <p class="text-2xl font-extrabold text-amber-700" id="statPending">₹0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search & Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="folder-open" class="w-5 h-5 text-brand-700"></i> Saved Bills
+                        </h2>
+                        <div class="relative w-full sm:w-80">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="searchHistory" oninput="renderHistory()" placeholder="Search name, phone, or SVD #..."
+                                class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[750px] text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 border-y border-slate-200 text-xs uppercase text-slate-500">
+                                    <th class="py-3 px-4">Date</th>
+                                    <th class="py-3 px-4">Invoice No</th>
+                                    <th class="py-3 px-4">Customer Name</th>
+                                    <th class="py-3 px-4">Phone</th>
+                                    <th class="py-3 px-4 text-right">Total (₹)</th>
+                                    <th class="py-3 px-4 text-right">Balance (₹)</th>
+                                    <th class="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyHistoryMsg" class="text-center py-12 text-slate-400 hidden">
+                        <i data-lucide="file-x-2" class="w-10 h-10 mx-auto mb-2 opacity-60"></i>
+                        <p class="text-sm font-medium">No saved bills found.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================== -->
+            <!-- TAB 3: STUDIO SETTINGS                -->
+            <!-- ===================================== -->
+            <div id="tab-settings" class="hidden no-print">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Shop Profile Settings -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <i data-lucide="store" class="w-5 h-5 text-brand-700"></i> Shop Details
+                        </h2>
+                        <form id="settingsForm" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Shop Name</label>
+                                <input type="text" id="setShopName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tagline</label>
+                                <input type="text" id="setTagline" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number</label>
+                                    <input type="text" id="setPhone" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">UPI ID (for QR Code)</label>
+                                    <input type="text" id="setUpi" placeholder="e.g. srivarsha@ybl" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Address</label>
+                                <textarea id="setAddress" rows="2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Thank You Note (Invoice Footer)</label>
+                                <input type="text" id="setThankYou" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl transition shadow">Save Studio Settings</button>
+                        </form>
+                    </div>
+
+                    <!-- Security & QR Preview -->
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                <i data-lucide="shield-check" class="w-5 h-5 text-brand-700"></i> Change Login Credentials
+                            </h2>
+                            <form id="authForm" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">New Username</label>
+                                    <input type="text" id="setUsername" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">New Password</label>
+                                    <input type="password" id="setPassword" required placeholder="Enter new password" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                                </div>
+                                <button type="submit" class="w-full py-3 bg-gold-500 hover:bg-gold-600 text-brand-950 font-bold rounded-xl transition shadow">Update Login Credentials</button>
+                            </form>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 text-center">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Invoice UPI QR Code Preview</p>
+                            <img id="settingsQrPreview" src="" alt="UPI QR" class="w-36 h-36 mx-auto rounded-xl border border-slate-200 p-1.5 bg-slate-50">
+                            <p id="settingsUpiLabel" class="text-xs font-mono font-semibold text-brand-900 mt-2"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC               -->
+    <!-- ========================================== -->
+    <script>
+        // Storage Keys
+        const KEY_AUTH = 'svd_auth';
+        const KEY_SESSION = 'svd_logged_in';
+        const KEY_SETTINGS = 'svd_settings';
+        const KEY_BILLS = 'svd_bills';
+
+        // Defaults
+        const DEFAULT_AUTH = { user: 'admin', pass: 'varsha123' };
+        const DEFAULT_SETTINGS = {
+            shopName: 'Sri Varsha Digital',
+            tagline: 'Photo Studio & Flex Printing',
+            phone: '9876543210',
+            address: 'Chennur, Telangana',
+            upiId: 'srivarshadigital@ybl',
+            thankYou: 'Thank you for your business! Visit again.'
+        };
+
+        let auth = { ...DEFAULT_AUTH };
+        let settings = { ...DEFAULT_SETTINGS };
+        let bills = [];
+        let items = [];
+        let editingBillId = null;
+        let confirmCallback = null;
+
+        // Format Indian Currency
+        const formatINR = (num) => '₹' + Number(num || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        // Toast Helper
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-brand-900';
+            const el = document.createElement('div');
+            el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all transform translate-y-2 opacity-0`;
+            el.innerHTML = `<span>${msg}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // Confirm Modal Helpers
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        }
+        document.getElementById('confirmYesBtn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        // Init App
+        function init() {
+            lucide.createIcons();
+            const savedAuth = localStorage.getItem(KEY_AUTH);
+            if (savedAuth) auth = JSON.parse(savedAuth);
+
+            const savedSettings = localStorage.getItem(KEY_SETTINGS);
+            if (savedSettings) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+
+            const savedBills = localStorage.getItem(KEY_BILLS);
+            if (savedBills) bills = JSON.parse(savedBills);
+
+            applySettingsToUI();
+
+            if (localStorage.getItem(KEY_SESSION) === 'true') {
+                showDashboard();
+            } else {
+                showLogin();
+            }
+        }
+
+        // Auth Logic
+        function showLogin() {
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('appSection').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('appSection').classList.remove('hidden');
+            document.getElementById('loggedInUserLabel').textContent = auth.user;
+            resetForm();
+            updateStats();
+            renderHistory();
+            lucide.createIcons();
+        }
+
+        function togglePassword() {
+            const input = document.getElementById('loginPass');
+            const icon = document.getElementById('passEyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('loginUser').value.trim();
+            const p = document.getElementById('loginPass').value;
+            if (u === auth.user && p === auth.pass) {
+                localStorage.setItem(KEY_SESSION, 'true');
+                document.getElementById('loginError').classList.add('hidden');
+                showDashboard();
+                showToast('Welcome to ' + settings.shopName);
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        });
+
+        function handleLogout() {
+            localStorage.removeItem(KEY_SESSION);
+            document.getElementById('loginPass').value = '';
+            showLogin();
+            showToast('Logged out successfully', 'info');
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            ['create', 'history', 'settings'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tabBtn-${t}`);
+                btn.classList.remove('border-gold-400', 'text-white');
+                btn.classList.add('border-transparent', 'text-slate-400');
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            const active = document.getElementById(`tabBtn-${tab}`);
+            active.classList.remove('border-transparent', 'text-slate-400');
+            active.classList.add('border-gold-400', 'text-white');
+            if (tab === 'history') renderHistory();
+            lucide.createIcons();
+        }
+
+        // Generate Next Invoice Number (SVD-1001...)
+        function generateInvNumber() {
+            const maxNum = bills.reduce((max, b) => {
+                const match = String(b.invNumber).match(/\d+/);
+                const num = match ? parseInt(match[0], 10) : 1000;
+                return num > max ? num : max;
+            }, 1000);
+            return 'SVD-' + (maxNum + 1);
+        }
+
+        // Reset Create Bill Form
+        function resetForm() {
+            editingBillId = null;
+            document.getElementById('custName').value = '';
+            document.getElementById('custPhone').value = '';
+            document.getElementById('invNumber').value = generateInvNumber();
+            document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('discountVal').value = 0;
+            document.getElementById('advancePaid').value = 0;
+            document.getElementById('paymentMode').value = 'UPI / PhonePe / GPay';
+            items = [{ desc: 'Flex Banner Printing (per sq.ft)', qty: 10, rate: 12 }];
+            renderItems();
+            updateLivePreview();
+        }
+
+        // Item Management
+        function addPreset(desc, rate) {
+            items.push({ desc, qty: 1, rate });
+            renderItems();
+            updateLivePreview();
+            showToast(`Added: ${desc}`);
+        }
+
+        function addItemRow() {
+            items.push({ desc: '', qty: 1, rate: 0 });
+            renderItems();
+            updateLivePreview();
+        }
+
+        function removeItem(idx) {
+            items.splice(idx, 1);
+            renderItems();
+            updateLivePreview();
+        }
+
+        function updateItem(idx, field, val) {
+            items[idx][field] = (field === 'qty' || field === 'rate') ? (parseFloat(val) || 0) : val;
+            const rowAmt = document.getElementById(`rowAmt-${idx}`);
+            if (rowAmt) rowAmt.textContent = formatINR(items[idx].qty * items[idx].rate);
+            updateLivePreview();
+        }
+
+        function renderItems() {
+            const tbody = document.getElementById('itemsBody');
+            const empty = document.getElementById('emptyItemsMsg');
+            if (items.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+            tbody.innerHTML = items.map((item, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2 pl-5 sm:pl-0 pr-2">
+                        <input type="text" value="${item.desc.replace(/"/g, '&quot;')}" oninput="updateItem(${idx}, 'desc', this.value)"
+                            placeholder="Item / Service description"
+                            class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                    </td>
+                    <td class="py-2 px-1">
+                        <input type="number" step="any" min="0" value="${item.qty}" oninput="updateItem(${idx}, 'qty', this.value)"
+                            class="w-20 mx-auto block px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                    </td>
+                    <td class="py-2 px-1">
+                        <input type="number" step="any" min="0" value="${item.rate}" oninput="updateItem(${idx}, 'rate', this.value)"
+                            class="w-20 ml-auto block px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-right text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-700">
+                    </td>
+                    <td class="py-2 px-2 text-right font-semibold text-slate-900" id="rowAmt-${idx}">
+                        ${formatINR(item.qty * item.rate)}
+                    </td>
+                    <td class="py-2 pr-5 sm:pr-0 text-right">
+                        <button type="button" onclick="removeItem(${idx})" class="text-slate-400 hover:text-red-500 p-1 rounded-lg transition" title="Delete row">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Totals Calculation
+        function getTotals() {
+            const subtotal = items.reduce((s, i) => s + (i.qty * i.rate), 0);
+            const discount = parseFloat(document.getElementById('discountVal').value) || 0;
+            const grandTotal = Math.max(0, subtotal - discount);
+            const advancePaid = parseFloat(document.getElementById('advancePaid').value) || 0;
+            const balanceDue = Math.max(0, grandTotal - advancePaid);
+            return { subtotal, discount, grandTotal, advancePaid, balanceDue };
+        }
+
+        // Update Live A4 Preview
+        function updateLivePreview() {
+            const t = getTotals();
+            const invNumber = document.getElementById('invNumber').value;
+            const invDate = document.getElementById('invDate').value;
+            const custName = document.getElementById('custName').value.trim() || 'Customer Name';
+            const custPhone = document.getElementById('custPhone').value.trim() || '-';
+            const paymentMode = document.getElementById('paymentMode').value;
+
+            document.getElementById('pInvNumber').textContent = invNumber;
+            document.getElementById('pInvDate').textContent = invDate;
+            document.getElementById('pCustName').textContent = custName;
+            document.getElementById('pCustPhone').textContent = custPhone;
+            document.getElementById('pPaymentMode').textContent = paymentMode;
+
+            document.getElementById('pItemsBody').innerHTML = items.map((item, i) => `
+                <tr>
+                    <td class="py-2 px-2.5 text-slate-500">${i + 1}</td>
+                    <td class="py-2 px-2.5 font-medium text-slate-900">${item.desc || '-'}</td>
+                    <td class="py-2 px-2 text-center">${item.qty}</td>
+                    <td class="py-2 px-2 text-right">${formatINR(item.rate)}</td>
+                    <td class="py-2 px-2.5 text-right font-semibold">${formatINR(item.qty * item.rate)}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('pSubtotal').textContent = formatINR(t.subtotal);
+            document.getElementById('pDiscount').textContent = '-' + formatINR(t.discount);
+            document.getElementById('pDiscountRow').style.display = t.discount > 0 ? 'flex' : 'none';
+            document.getElementById('pGrandTotal').textContent = formatINR(t.grandTotal);
+            document.getElementById('pAdvance').textContent = formatINR(t.advancePaid);
+            document.getElementById('pBalance').textContent = formatINR(t.balanceDue);
+
+            // Dynamic UPI QR Code
+            if (settings.upiId) {
+                const qrAmt = t.balanceDue > 0 ? t.balanceDue.toFixed(2) : t.grandTotal.toFixed(2);
+                const upiString = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.shopName)}&am=${qrAmt}&cu=INR&tn=${encodeURIComponent(invNumber)}`;
+                document.getElementById('pQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiString)}`;
+                document.getElementById('pUpiText').textContent = settings.upiId;
+                document.getElementById('pQrBox').style.display = 'block';
+            } else {
+                document.getElementById('pQrBox').style.display = 'none';
+            }
+        }
+
+        // Save Bill
+        function saveCurrentBill() {
+            const custName = document.getElementById('custName').value.trim();
+            const custPhone = document.getElementById('custPhone').value.trim();
+            if (!custName) { showToast('Please enter Customer Name', 'error'); return; }
+            if (items.length === 0) { showToast('Please add at least one item', 'error'); return; }
+
+            const t = getTotals();
+            const billData = {
+                id: editingBillId || Date.now().toString(),
+                invNumber: document.getElementById('invNumber').value,
+                invDate: document.getElementById('invDate').value,
+                custName,
+                custPhone: custPhone || '-',
+                paymentMode: document.getElementById('paymentMode').value,
+                items: JSON.parse(JSON.stringify(items)),
+                ...t
+            };
+
+            if (editingBillId) {
+                const idx = bills.findIndex(b => b.id === editingBillId);
+                if (idx !== -1) bills[idx] = billData;
+                showToast(`Updated ${billData.invNumber} successfully!`);
+            } else {
+                bills.unshift(billData);
+                showToast(`Saved ${billData.invNumber} successfully!`);
+            }
+
+            localStorage.setItem(KEY_BILLS, JSON.stringify(bills));
+            updateStats();
+            renderHistory();
+            resetForm();
+        }
+
+        function printInvoice() {
+            updateLivePreview();
+            window.print();
+        }
+
+        // WhatsApp Share Helper
+        function openWhatsAppForBill(bill) {
+            const digits = (bill.custPhone || '').replace(/\D/g, '');
+            const target = digits.length === 10 ? '91' + digits : digits;
+            const list = bill.items.map(i => `• ${i.desc} (${i.qty} x ₹${i.rate}) = ₹${(i.qty * i.rate).toLocaleString('en-IN')}`).join('\n');
+            const msg = `*${settings.shopName}*\n` +
+                `${settings.tagline}\n` +
+                `Invoice: *${bill.invNumber}* | Date: ${bill.invDate}\n` +
+                `Customer: ${bill.custName}\n` +
+                `------------------------\n` +
+                `${list}\n` +
+                `------------------------\n` +
+                `*Grand Total:* ₹${bill.grandTotal.toLocaleString('en-IN')}\n` +
+                `Advance Paid: ₹${bill.advancePaid.toLocaleString('en-IN')}\n` +
+                `*Balance Due:* ₹${bill.balanceDue.toLocaleString('en-IN')}\n` +
+                (settings.upiId ? `UPI ID: ${settings.upiId}\n` : '') +
+                `\n${settings.thankYou}`;
+            window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function shareCurrentOnWhatsApp() {
+            const custName = document.getElementById('custName').value.trim();
+            if (!custName) { showToast('Please enter Customer Name first', 'error'); return; }
+            const t = getTotals();
+            openWhatsAppForBill({
+                invNumber: document.getElementById('invNumber').value,
+                invDate: document.getElementById('invDate').value,
+                custName,
+                custPhone: document.getElementById('custPhone').value.trim(),
+                items,
+                ...t
+            });
+        }
+
+        // Summary Stats
+        function updateStats() {
+            document.getElementById('billCountBadge').textContent = bills.length;
+            document.getElementById('statTotalBills').textContent = bills.length;
+            const totalBiz = bills.reduce((s, b) => s + b.grandTotal, 0);
+            const totalPending = bills.reduce((s, b) => s + b.balanceDue, 0);
+            document.getElementById('statTotalBusiness').textContent = '₹' + Math.round(totalBiz).toLocaleString('en-IN');
+            document.getElementById('statPending').textContent = '₹' + Math.round(totalPending).toLocaleString('en-IN');
+        }
+
+        // Saved Bills History
+        function renderHistory() {
+            const q = document.getElementById('searchHistory').value.toLowerCase().trim();
+            const filtered = bills.filter(b =>
+                b.custName.toLowerCase().includes(q) ||
+                b.custPhone.toLowerCase().includes(q) ||
+                b.invNumber.toLowerCase().includes(q)
+            );
+            const tbody = document.getElementById('historyTableBody');
+            const empty = document.getElementById('emptyHistoryMsg');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+            tbody.innerHTML = filtered.map(b => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 text-slate-600">${b.invDate}</td>
+                    <td class="py-3 px-4 font-mono font-bold text-brand-900">${b.invNumber}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${b.custName}</td>
+                    <td class="py-3 px-4 text-slate-600">${b.custPhone}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-slate-900">${formatINR(b.grandTotal)}</td>
+                    <td class="py-3 px-4 text-right font-bold ${b.balanceDue > 0 ? 'text-amber-600' : 'text-emerald-600'}">${formatINR(b.balanceDue)}</td>
+                    <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="loadBillForEdit('${b.id}')" title="View / Edit" class="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="printSavedBill('${b.id}')" title="Print A4" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition"><i data-lucide="printer" class="w-4 h-4"></i></button>
+                        <button onclick="whatsappSavedBill('${b.id}')" title="WhatsApp" class="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition"><i data-lucide="message-circle" class="w-4 h-4"></i></button>
+                        <button onclick="deleteBill('${b.id}')" title="Delete" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function loadBillForEdit(id) {
+            const b = bills.find(x => x.id === id);
+            if (!b) return;
+            editingBillId = b.id;
+            document.getElementById('custName').value = b.custName;
+            document.getElementById('custPhone').value = b.custPhone;
+            document.getElementById('invNumber').value = b.invNumber;
+            document.getElementById('invDate').value = b.invDate;
+            document.getElementById('discountVal').value = b.discount || 0;
+            document.getElementById('advancePaid').value = b.advancePaid || 0;
+            document.getElementById('paymentMode').value = b.paymentMode || 'UPI / PhonePe / GPay';
+            items = JSON.parse(JSON.stringify(b.items));
+            renderItems();
+            updateLivePreview();
+            switchTab('create');
+            showToast(`Loaded ${b.invNumber} for editing`, 'info');
+        }
+
+        function printSavedBill(id) {
+            loadBillForEdit(id);
+            setTimeout(() => window.print(), 150);
+        }
+
+        function whatsappSavedBill(id) {
+            const b = bills.find(x => x.id === id);
+            if (b) openWhatsAppForBill(b);
+        }
+
+        function deleteBill(id) {
+            openConfirmModal('Delete Invoice', 'Are you sure you want to permanently delete this invoice?', () => {
+                bills = bills.filter(b => b.id !== id);
+                localStorage.setItem(KEY_BILLS, JSON.stringify(bills));
+                updateStats();
+                renderHistory();
+                showToast('Invoice deleted', 'info');
+            });
+        }
+
+        // Studio Settings
+        function applySettingsToUI() {
+            document.getElementById('loginShopName').textContent = settings.shopName;
+            document.getElementById('loginTagline').textContent = settings.tagline;
+            document.getElementById('loginAddress').textContent = settings.address;
+            document.getElementById('headerShopName').textContent = settings.shopName;
+            document.getElementById('headerTagline').textContent = settings.tagline;
+
+            document.getElementById('pShopName').textContent = settings.shopName;
+            document.getElementById('pTagline').textContent = settings.tagline;
+            document.getElementById('pAddress').textContent = settings.address;
+            document.getElementById('pPhone').textContent = settings.phone;
+            document.getElementById('pThankYou').textContent = settings.thankYou;
+
+            document.getElementById('setShopName').value = settings.shopName;
+            document.getElementById('setTagline').value = settings.tagline;
+            document.getElementById('setPhone').value = settings.phone;
+            document.getElementById('setAddress').value = settings.address;
+            document.getElementById('setUpi').value = settings.upiId;
+            document.getElementById('setThankYou').value = settings.thankYou;
+            document.getElementById('setUsername').value = auth.user;
+
+            const qrData = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.shopName)}&cu=INR`;
+            document.getElementById('settingsQrPreview').src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrData)}`;
+            document.getElementById('settingsUpiLabel').textContent = settings.upiId || 'No UPI ID set';
+        }
+
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            settings.shopName = document.getElementById('setShopName').value.trim();
+            settings.tagline = document.getElementById('setTagline').value.trim();
+            settings.phone = document.getElementById('setPhone').value.trim();
+            settings.address = document.getElementById('setAddress').value.trim();
+            settings.upiId = document.getElementById('setUpi').value.trim();
+            settings.thankYou = document.getElementById('setThankYou').value.trim();
+            localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
+            applySettingsToUI();
+            updateLivePreview();
+            showToast('Studio settings saved!');
+        });
+
+        document.getElementById('authForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            auth.user = document.getElementById('setUsername').value.trim();
+            auth.pass = document.getElementById('setPassword').value;
+            localStorage.setItem(KEY_AUTH, JSON.stringify(auth));
+            document.getElementById('loggedInUserLabel').textContent = auth.user;
+            document.getElementById('setPassword').value = '';
+            showToast('Login credentials updated!');
+        });
+
+        window.onload = init;
+    </script>
+</body>
+</html>
