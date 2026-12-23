@@ -25,24 +25,24 @@
         <div class="w-16 h-16 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg">
           <i class="fa-solid fa-print"></i>
         </div>
-        <h1 class="text-2xl font-bold text-slate-800">Sri Varsha Digital</h1>
-        <p class="text-sm text-slate-500">Photo Studio & Flex Printing • Billing Portal</p>
+        <h1 id="loginBrand" class="text-2xl font-bold text-slate-800">Sri Varsha Digital</h1>
+        <p id="loginTagline" class="text-sm text-slate-500">Photo Studio & Flex Printing • Billing Portal</p>
       </div>
       <div class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
-          <input id="loginUser" type="text" value="admin" placeholder="admin" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <input id="loginUser" type="text" placeholder="admin" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
           <input id="loginPass" type="password" placeholder="varsha123" onkeypress="if(event.key==='Enter') doLogin()" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
         <p id="loginError" class="text-red-600 text-sm hidden">Invalid username or password!</p>
-        <button type="button" onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition shadow cursor-pointer">
+        <button type="button" id="loginBtn" onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition shadow cursor-pointer">
           <i class="fa-solid fa-right-to-bracket mr-2"></i>Login
         </button>
       </div>
-      <p class="text-xs text-center text-slate-400 mt-5">Default: <b>admin</b> / <b>varsha123</b></p>
+      <p class="text-xs text-center text-slate-400 mt-5">Default: <b>admin</b> / <b>varsha123</b> (Cloud Synced)</p>
     </div>
   </div>
 
@@ -295,7 +295,7 @@
             </div>
           </div>
 
-          <h2 class="text-lg font-bold text-slate-800 border-b pb-2 pt-3">Login Credentials</h2>
+          <h2 class="text-lg font-bold text-slate-800 border-b pb-2 pt-3">Login Credentials (Synced to Cloud)</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="text-xs font-medium text-slate-600">Username</label>
@@ -307,8 +307,8 @@
             </div>
           </div>
 
-          <button type="button" onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings
+          <button type="button" id="saveSettingsBtn" onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud
           </button>
         </div>
 
@@ -365,10 +365,41 @@
     let items = [];
     let bills = [];
 
-    function doLogin() {
+    // Load Cloud Settings (username, password, studio info) from Supabase
+    async function loadCloudSettings() {
+      if (!db) return;
+      try {
+        const { data, error } = await db.from('svd_settings').select('*').eq('id', 1).single();
+        if (!error && data) {
+          settings = {
+            brand: data.brand || 'Sri Varsha Digital',
+            tagline: data.tagline || 'Photo Studio & Flex Printing',
+            address: data.address || 'Chennur, Telangana',
+            phone: data.phone || '',
+            upi: data.upi || '',
+            user: data.username || 'admin',
+            pass: data.password || 'varsha123'
+          };
+          localStorage.setItem('svd_settings', JSON.stringify(settings));
+        }
+      } catch (e) {
+        console.warn('Settings cloud load fallback:', e);
+      }
+    }
+
+    async function doLogin() {
       const u = (document.getElementById('loginUser').value || '').trim();
       const p = document.getElementById('loginPass').value || '';
       const errEl = document.getElementById('loginError');
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Checking...';
+
+      await loadCloudSettings();
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-2"></i>Login';
+
       if (u === settings.user && p === settings.pass) {
         errEl.classList.add('hidden');
         try { sessionStorage.setItem('svd_logged_in', '1'); } catch (e) {}
@@ -383,9 +414,10 @@
       location.reload();
     }
 
-    function initApp() {
+    async function initApp() {
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
+      await loadCloudSettings();
       applySettingsToUI();
       if (!document.getElementById('invDate').value) {
         document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
@@ -674,6 +706,7 @@
     }
 
     function applySettingsToUI() {
+      document.getElementById('loginBrand').textContent = settings.brand;
       document.getElementById('headerBrand').textContent = settings.brand;
       document.getElementById('pBrand').textContent = settings.brand;
       document.getElementById('pTagline').textContent = settings.tagline;
@@ -689,7 +722,11 @@
       document.getElementById('setPass').value = settings.pass;
     }
 
-    function saveSettings() {
+    async function saveSettings() {
+      const btn = document.getElementById('saveSettingsBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Saving...';
+
       settings = {
         brand: document.getElementById('setBrand').value.trim() || 'Sri Varsha Digital',
         tagline: document.getElementById('setTagline').value.trim(),
@@ -702,7 +739,35 @@
       localStorage.setItem('svd_settings', JSON.stringify(settings));
       applySettingsToUI();
       renderPreview();
-      alert('Settings saved!');
+
+      if (db) {
+        try {
+          const { error } = await db.from('svd_settings').upsert({
+            id: 1,
+            brand: settings.brand,
+            tagline: settings.tagline,
+            address: settings.address,
+            phone: settings.phone,
+            upi: settings.upi,
+            username: settings.user,
+            password: settings.pass,
+            updated_at: new Date().toISOString()
+          });
+          if (error) throw error;
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud';
+          alert('✅ Settings & Password saved to Cloud! (All devices synced)');
+          return;
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud';
+          alert('⚠️ Saved locally, but cloud sync failed: ' + err.message);
+          return;
+        }
+      }
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud';
+      alert('Settings saved locally!');
     }
 
     async function testCloudConnection() {
@@ -713,9 +778,11 @@
       }
       el.textContent = 'Testing connection...';
       try {
-        const { error } = await db.from('svd_bills').select('id').limit(1);
-        if (error) throw error;
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected & svd_bills table is ready!</span>';
+        const { error: billsErr } = await db.from('svd_bills').select('id').limit(1);
+        if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
+        const { error: setErr } = await db.from('svd_settings').select('id').limit(1);
+        if (setErr) throw new Error('svd_settings: ' + setErr.message);
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! svd_bills & svd_settings are both ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${err.message}</span>`;
       }
@@ -749,6 +816,7 @@
       reader.readAsText(file);
     }
 
+    // Auto-login if session active
     try {
       if (sessionStorage.getItem('svd_logged_in') === '1') {
         initApp();
