@@ -28,20 +28,20 @@
         <h1 class="text-2xl font-bold text-slate-800">Sri Varsha Digital</h1>
         <p class="text-sm text-slate-500">Photo Studio & Flex Printing • Billing Portal</p>
       </div>
-      <form id="loginForm" class="space-y-4">
+      <div class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
-          <input id="loginUser" type="text" required placeholder="admin" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <input id="loginUser" type="text" value="admin" placeholder="admin" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
-          <input id="loginPass" type="password" required placeholder="••••••••" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <input id="loginPass" type="password" placeholder="varsha123" onkeypress="if(event.key==='Enter') doLogin()" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
         <p id="loginError" class="text-red-600 text-sm hidden">Invalid username or password!</p>
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition shadow">
+        <button type="button" onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition shadow cursor-pointer">
           <i class="fa-solid fa-right-to-bracket mr-2"></i>Login
         </button>
-      </form>
+      </div>
       <p class="text-xs text-center text-slate-400 mt-5">Default: <b>admin</b> / <b>varsha123</b></p>
     </div>
   </div>
@@ -61,23 +61,23 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span id="syncBadge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+          <span id="syncBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
             <i class="fa-solid fa-cloud mr-1"></i>Connecting...
           </span>
-          <button onclick="logout()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition">
+          <button type="button" onclick="logout()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition">
             <i class="fa-solid fa-power-off mr-1"></i>Logout
           </button>
         </div>
       </div>
       <!-- Tabs -->
       <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
-        <button onclick="switchTab('create')" id="tabBtn-create" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-white text-white">
+        <button type="button" onclick="switchTab('create')" id="tabBtn-create" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-white text-white">
           <i class="fa-solid fa-file-invoice mr-1.5"></i>Create Bill
         </button>
-        <button onclick="switchTab('history')" id="tabBtn-history" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white">
+        <button type="button" onclick="switchTab('history')" id="tabBtn-history" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white">
           <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Saved Bills
         </button>
-        <button onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white">
+        <button type="button" onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white">
           <i class="fa-solid fa-gear mr-1.5"></i>Settings
         </button>
       </div>
@@ -92,7 +92,7 @@
           <div class="bg-white rounded-xl shadow p-5 space-y-4">
             <div class="flex items-center justify-between">
               <h2 class="font-bold text-slate-800 text-lg">Customer & Invoice Details</h2>
-              <button onclick="resetBill()" class="text-xs text-indigo-600 hover:underline font-medium">
+              <button type="button" onclick="resetBill()" class="text-xs text-indigo-600 hover:underline font-medium">
                 <i class="fa-solid fa-plus mr-1"></i>New Bill
               </button>
             </div>
@@ -120,14 +120,14 @@
           <div class="bg-white rounded-xl shadow p-5">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Quick Add Presets</h3>
             <div class="flex flex-wrap gap-2">
-              <button onclick="addPreset('Flex Banner Printing (sq.ft)', 1, 15)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Flex Banner</button>
-              <button onclick="addPreset('Star Flex Printing (sq.ft)', 1, 25)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Star Flex</button>
-              <button onclick="addPreset('Vinyl Print (sq.ft)', 1, 35)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Vinyl Print</button>
-              <button onclick="addPreset('One-Way Vision (sq.ft)', 1, 45)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ One-Way Vision</button>
-              <button onclick="addPreset('Passport Size Photos', 1, 100)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Passport Photos</button>
-              <button onclick="addPreset('Photo Frame (12x18)', 1, 450)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Photo Frame</button>
-              <button onclick="addPreset('Album Design', 1, 2500)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Album Design</button>
-              <button onclick="addPreset('Lamination', 1, 50)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Lamination</button>
+              <button type="button" onclick="addPreset('Flex Banner Printing (sq.ft)', 1, 15)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Flex Banner</button>
+              <button type="button" onclick="addPreset('Star Flex Printing (sq.ft)', 1, 25)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Star Flex</button>
+              <button type="button" onclick="addPreset('Vinyl Print (sq.ft)', 1, 35)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Vinyl Print</button>
+              <button type="button" onclick="addPreset('One-Way Vision (sq.ft)', 1, 45)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ One-Way Vision</button>
+              <button type="button" onclick="addPreset('Passport Size Photos', 1, 100)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Passport Photos</button>
+              <button type="button" onclick="addPreset('Photo Frame (12x18)', 1, 450)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Photo Frame</button>
+              <button type="button" onclick="addPreset('Album Design', 1, 2500)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Album Design</button>
+              <button type="button" onclick="addPreset('Lamination', 1, 50)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Lamination</button>
             </div>
           </div>
 
@@ -135,7 +135,7 @@
           <div class="bg-white rounded-xl shadow p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-bold text-slate-800">Bill Items</h3>
-              <button onclick="addItemRow()" class="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700">
+              <button type="button" onclick="addItemRow()" class="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700">
                 <i class="fa-solid fa-plus mr-1"></i>Add Row
               </button>
             </div>
@@ -153,13 +153,13 @@
             </div>
 
             <div class="flex flex-wrap gap-2 pt-3">
-              <button onclick="saveBill()" id="saveBillBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
+              <button type="button" onclick="saveBill()" id="saveBillBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
                 <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud
               </button>
-              <button onclick="shareWhatsAppCurrent()" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
+              <button type="button" onclick="shareWhatsAppCurrent()" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
                 <i class="fa-brands fa-whatsapp mr-1.5"></i>WhatsApp
               </button>
-              <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
+              <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
                 <i class="fa-solid fa-print mr-1.5"></i>Print / PDF
               </button>
             </div>
@@ -244,7 +244,7 @@
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
               <input id="searchInput" type="text" placeholder="Search customer name, phone, or invoice no..." class="w-full pl-9 pr-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" oninput="renderHistory()" />
             </div>
-            <button onclick="fetchBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+            <button type="button" onclick="fetchBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
               <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
             </button>
           </div>
@@ -307,7 +307,7 @@
             </div>
           </div>
 
-          <button onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
+          <button type="button" onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
             <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings
           </button>
         </div>
@@ -315,10 +315,10 @@
         <div class="bg-white rounded-xl shadow p-6 space-y-3">
           <h2 class="text-lg font-bold text-slate-800">Cloud & Backup</h2>
           <div class="flex flex-wrap gap-2">
-            <button onclick="testCloudConnection()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg">
+            <button type="button" onclick="testCloudConnection()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg">
               <i class="fa-solid fa-plug mr-1.5"></i>Test Supabase Connection
             </button>
-            <button onclick="exportBackup()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm px-4 py-2 rounded-lg">
+            <button type="button" onclick="exportBackup()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm px-4 py-2 rounded-lg">
               <i class="fa-solid fa-download mr-1.5"></i>Export JSON Backup
             </button>
             <label class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm px-4 py-2 rounded-lg cursor-pointer">
@@ -329,3 +329,436 @@
           <p id="cloudTestResult" class="text-sm text-slate-600"></p>
         </div>
       </section>
+    </main>
+  </div>
+
+  <script>
+    // ==========================================
+    // SAFE INITIALIZATION (Login works even if Supabase fails to load)
+    // ==========================================
+    const SUPABASE_URL = 'https://mfwblmieiefsmeiepzdm.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_2G0U-suTcWi7yAGS8mcbAQ_wsvqwvPjOk';
+    let db = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {
+      console.warn('Supabase init error:', e);
+    }
+
+    // State
+    let settings = {
+      brand: 'Sri Varsha Digital',
+      tagline: 'Photo Studio & Flex Printing',
+      address: 'Chennur, Telangana',
+      phone: '',
+      upi: '',
+      user: 'admin',
+      pass: 'varsha123'
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem('svd_settings') || 'null');
+      if (saved && saved.user) settings = saved;
+    } catch (e) {}
+
+    let items = [];
+    let bills = [];
+
+    // Login Function (Guaranteed to work independently)
+    function doLogin() {
+      const u = (document.getElementById('loginUser').value || '').trim();
+      const p = document.getElementById('loginPass').value || '';
+      const errEl = document.getElementById('loginError');
+      if (u === settings.user && p === settings.pass) {
+        errEl.classList.add('hidden');
+        try { sessionStorage.setItem('svd_logged_in', '1'); } catch (e) {}
+        initApp();
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      try { sessionStorage.removeItem('svd_logged_in'); } catch (e) {}
+      location.reload();
+    }
+
+    function initApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      applySettingsToUI();
+      if (!document.getElementById('invDate').value) {
+        document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+      }
+      if (items.length === 0) addItemRow();
+      renderPreview();
+      fetchBills();
+    }
+
+    function switchTab(tab) {
+      ['create', 'history', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tabBtn-' + t);
+        btn.classList.toggle('border-white', t === tab);
+        btn.classList.toggle('text-white', t === tab);
+        btn.classList.toggle('border-transparent', t !== tab);
+        btn.classList.toggle('text-indigo-200', t !== tab);
+      });
+      if (tab === 'history') fetchBills();
+    }
+
+    // Items management
+    function addItemRow(desc = '', qty = 1, rate = 0) {
+      items.push({ desc, qty, rate });
+      renderItems();
+      renderPreview();
+    }
+    function addPreset(desc, qty, rate) {
+      if (items.length === 1 && !items[0].desc && items[0].rate === 0) items = [];
+      addItemRow(desc, qty, rate);
+    }
+    function removeItem(i) {
+      items.splice(i, 1);
+      if (items.length === 0) items.push({ desc: '', qty: 1, rate: 0 });
+      renderItems();
+      renderPreview();
+    }
+    function updateItem(i, field, val) {
+      items[i][field] = field === 'desc' ? val : parseFloat(val) || 0;
+      renderPreview();
+    }
+    function renderItems() {
+      const c = document.getElementById('itemsContainer');
+      c.innerHTML = items.map((it, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input type="text" value="${String(it.desc).replace(/"/g, '&quot;')}" placeholder="Service / Item" oninput="updateItem(${i}, 'desc', this.value)" class="col-span-5 px-2.5 py-2 border rounded-lg text-sm" />
+          <input type="number" step="0.01" value="${it.qty}" placeholder="Qty" oninput="updateItem(${i}, 'qty', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
+          <input type="number" step="0.01" value="${it.rate}" placeholder="Rate" oninput="updateItem(${i}, 'rate', this.value)" class="col-span-3 px-2 py-2 border rounded-lg text-sm text-right" />
+          <button type="button" onclick="removeItem(${i})" class="col-span-2 text-red-500 hover:bg-red-50 py-2 rounded-lg text-sm"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join('');
+    }
+
+    function calcTotals() {
+      const subtotal = items.reduce((s, it) => s + (it.qty * it.rate), 0);
+      const discount = parseFloat(document.getElementById('discountInput').value) || 0;
+      const total = Math.max(0, subtotal - discount);
+      const advance = parseFloat(document.getElementById('advanceInput').value) || 0;
+      const balance = Math.max(0, total - advance);
+      return { subtotal, discount, total, advance, balance };
+    }
+
+    function renderPreview() {
+      document.getElementById('pInvNo').textContent = document.getElementById('invNo').value || 'SVD-1001';
+      document.getElementById('pDate').textContent = document.getElementById('invDate').value || '—';
+      document.getElementById('pCustName').textContent = document.getElementById('custName').value || '—';
+      document.getElementById('pCustPhone').textContent = document.getElementById('custPhone').value || '';
+
+      document.getElementById('pItemsBody').innerHTML = items.map((it, i) => `
+        <tr>
+          <td class="border p-2">${i + 1}</td>
+          <td class="border p-2">${it.desc || '—'}</td>
+          <td class="border p-2 text-right">${it.qty}</td>
+          <td class="border p-2 text-right">₹${Number(it.rate).toFixed(2)}</td>
+          <td class="border p-2 text-right font-medium">₹${(it.qty * it.rate).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      const t = calcTotals();
+      document.getElementById('pSubtotal').textContent = `₹${t.subtotal.toFixed(2)}`;
+      document.getElementById('pDiscount').textContent = `-₹${t.discount.toFixed(2)}`;
+      document.getElementById('pTotal').textContent = `₹${t.total.toFixed(2)}`;
+      document.getElementById('pAdvance').textContent = `₹${t.advance.toFixed(2)}`;
+      document.getElementById('pBalance').textContent = `₹${t.balance.toFixed(2)}`;
+
+      const qrImg = document.getElementById('pQrImg');
+      const upiText = document.getElementById('pUpiText');
+      if (settings.upi && t.balance > 0) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(settings.brand)}&am=${t.balance.toFixed(2)}&cu=INR`;
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiUrl)}`;
+        qrImg.classList.remove('hidden');
+        upiText.textContent = `UPI: ${settings.upi}`;
+      } else {
+        qrImg.classList.add('hidden');
+        upiText.textContent = settings.upi ? `UPI: ${settings.upi}` : '';
+      }
+    }
+
+    function setNextInvoiceNo() {
+      let maxNum = 1000;
+      bills.forEach(b => {
+        const m = String(b.invoice_no || '').match(/(\d+)$/);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      document.getElementById('invNo').value = `SVD-${maxNum + 1}`;
+    }
+
+    function resetBill() {
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('discountInput').value = 0;
+      document.getElementById('advanceInput').value = 0;
+      items = [{ desc: '', qty: 1, rate: 0 }];
+      setNextInvoiceNo();
+      renderItems();
+      renderPreview();
+    }
+
+    function updateSyncBadge(online, text) {
+      const b = document.getElementById('syncBadge');
+      b.innerHTML = `<i class="fa-solid ${online ? 'fa-cloud' : 'fa-triangle-exclamation'} mr-1"></i>${text}`;
+      b.className = `text-xs px-2.5 py-1 rounded-full border ${online ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30' : 'bg-amber-500/20 text-amber-200 border-amber-400/30'}`;
+    }
+
+    // Supabase Operations
+    async function fetchBills() {
+      if (!db) {
+        bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]');
+        updateSyncBadge(false, 'Local Mode');
+        if (!document.getElementById('invNo').value) setNextInvoiceNo();
+        renderHistory();
+        renderPreview();
+        return;
+      }
+      try {
+        const { data, error } = await db.from('svd_bills').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        bills = data || [];
+        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+        updateSyncBadge(true, 'Cloud Synced');
+      } catch (err) {
+        console.warn('Supabase fetch fallback:', err.message);
+        bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]');
+        updateSyncBadge(false, 'Local Cache');
+      }
+      if (!document.getElementById('invNo').value) setNextInvoiceNo();
+      renderHistory();
+      renderPreview();
+    }
+
+    async function saveBill() {
+      const customer_name = document.getElementById('custName').value.trim();
+      if (!customer_name) {
+        alert('Please enter Customer Name!');
+        return;
+      }
+      const btn = document.getElementById('saveBillBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Saving...';
+
+      const t = calcTotals();
+      const bill = {
+        invoice_no: document.getElementById('invNo').value.trim() || 'SVD-1001',
+        date: document.getElementById('invDate').value || new Date().toISOString().split('T')[0],
+        customer_name,
+        customer_phone: document.getElementById('custPhone').value.trim(),
+        items: items.filter(it => it.desc || it.rate > 0),
+        subtotal: t.subtotal,
+        discount: t.discount,
+        total: t.total,
+        advance: t.advance,
+        balance: t.balance
+      };
+
+      try {
+        if (!db) throw new Error('Supabase client not loaded');
+        const { data, error } = await db.from('svd_bills').insert([bill]).select();
+        if (error) throw error;
+        bills.unshift(data[0]);
+        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+        updateSyncBadge(true, 'Cloud Synced');
+        alert('✅ Bill saved to Supabase Cloud!');
+      } catch (err) {
+        console.warn('Supabase save error:', err.message);
+        bill.id = 'local-' + Date.now();
+        bill.created_at = new Date().toISOString();
+        bills.unshift(bill);
+        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+        updateSyncBadge(false, 'Saved Locally');
+        alert('⚠️ Cloud save failed (' + err.message + '). Saved locally instead.');
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud';
+      renderHistory();
+      setNextInvoiceNo();
+    }
+
+    async function deleteBill(id) {
+      if (!confirm('Delete this bill permanently?')) return;
+      try {
+        if (db && !String(id).startsWith('local-')) {
+          const { error } = await db.from('svd_bills').delete().eq('id', id);
+          if (error) throw error;
+        }
+        bills = bills.filter(b => b.id !== id);
+        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+        renderHistory();
+      } catch (err) {
+        alert('Delete failed: ' + err.message);
+      }
+    }
+
+    function viewBill(id) {
+      const b = bills.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('invNo').value = b.invoice_no;
+      document.getElementById('invDate').value = b.date;
+      document.getElementById('custName').value = b.customer_name;
+      document.getElementById('custPhone').value = b.customer_phone || '';
+      document.getElementById('discountInput').value = b.discount || 0;
+      document.getElementById('advanceInput').value = b.advance || 0;
+      items = Array.isArray(b.items) ? b.items : [];
+      if (items.length === 0) items = [{ desc: '', qty: 1, rate: 0 }];
+      renderItems();
+      renderPreview();
+      switchTab('create');
+    }
+
+    function shareWhatsAppBill(b) {
+      const lines = (b.items || []).map(it => `• ${it.desc}: ${it.qty} x ₹${it.rate} = ₹${(it.qty * it.rate).toFixed(0)}`).join('\n');
+      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}\nCustomer: ${b.customer_name}\n\n${lines}\n\nTotal: ₹${b.total}\nAdvance: ₹${b.advance}\n*Balance Due: ₹${b.balance}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
+      const phone = (b.customer_phone || '').replace(/\D/g, '');
+      const url = phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    function shareWhatsAppCurrent() {
+      const t = calcTotals();
+      shareWhatsAppBill({
+        invoice_no: document.getElementById('invNo').value,
+        date: document.getElementById('invDate').value,
+        customer_name: document.getElementById('custName').value || 'Customer',
+        customer_phone: document.getElementById('custPhone').value,
+        items,
+        ...t
+      });
+    }
+
+    function renderHistory() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const filtered = bills.filter(b =>
+        (b.customer_name || '').toLowerCase().includes(q) ||
+        (b.customer_phone || '').toLowerCase().includes(q) ||
+        (b.invoice_no || '').toLowerCase().includes(q)
+      );
+
+      document.getElementById('statCount').textContent = filtered.length;
+      document.getElementById('statSales').textContent = `₹${filtered.reduce((s, b) => s + (Number(b.total) || 0), 0).toFixed(0)}`;
+      document.getElementById('statBalance').textContent = `₹${filtered.reduce((s, b) => s + (Number(b.balance) || 0), 0).toFixed(0)}`;
+
+      const body = document.getElementById('historyBody');
+      const empty = document.getElementById('historyEmpty');
+      if (filtered.length === 0) {
+        body.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      body.innerHTML = filtered.map(b => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-semibold text-indigo-700">${b.invoice_no}</td>
+          <td class="p-3 text-slate-600">${b.date}</td>
+          <td class="p-3">
+            <div class="font-medium text-slate-800">${b.customer_name}</div>
+            <div class="text-xs text-slate-500">${b.customer_phone || ''}</div>
+          </td>
+          <td class="p-3 text-right font-semibold">₹${Number(b.total || 0).toFixed(0)}</td>
+          <td class="p-3 text-right font-semibold ${Number(b.balance) > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${Number(b.balance || 0).toFixed(0)}</td>
+          <td class="p-3 text-center whitespace-nowrap space-x-1">
+            <button type="button" onclick="viewBill('${b.id}')" title="View/Print" class="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100"><i class="fa-solid fa-eye"></i></button>
+            <button type="button" onclick='shareWhatsAppBill(${JSON.stringify(b).replace(/'/g, "&#39;")})' title="WhatsApp" class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded hover:bg-green-100"><i class="fa-brands fa-whatsapp"></i></button>
+            <button type="button" onclick="deleteBill('${b.id}')" title="Delete" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Settings
+    function applySettingsToUI() {
+      document.getElementById('headerBrand').textContent = settings.brand;
+      document.getElementById('pBrand').textContent = settings.brand;
+      document.getElementById('pTagline').textContent = settings.tagline;
+      document.getElementById('pAddress').textContent = settings.address;
+      document.getElementById('pPhone').textContent = settings.phone ? `Ph: ${settings.phone}` : 'Ph: —';
+
+      document.getElementById('setBrand').value = settings.brand;
+      document.getElementById('setTagline').value = settings.tagline;
+      document.getElementById('setAddress').value = settings.address;
+      document.getElementById('setPhone').value = settings.phone;
+      document.getElementById('setUpi').value = settings.upi;
+      document.getElementById('setUser').value = settings.user;
+      document.getElementById('setPass').value = settings.pass;
+    }
+
+    function saveSettings() {
+      settings = {
+        brand: document.getElementById('setBrand').value.trim() || 'Sri Varsha Digital',
+        tagline: document.getElementById('setTagline').value.trim(),
+        address: document.getElementById('setAddress').value.trim(),
+        phone: document.getElementById('setPhone').value.trim(),
+        upi: document.getElementById('setUpi').value.trim(),
+        user: document.getElementById('setUser').value.trim() || 'admin',
+        pass: document.getElementById('setPass').value || 'varsha123'
+      };
+      localStorage.setItem('svd_settings', JSON.stringify(settings));
+      applySettingsToUI();
+      renderPreview();
+      alert('Settings saved!');
+    }
+
+    async function testCloudConnection() {
+      const el = document.getElementById('cloudTestResult');
+      if (!db) {
+        el.innerHTML = '<span class="text-red-600 font-semibold">❌ Supabase script load avvaledhu.</span>';
+        return;
+      }
+      el.textContent = 'Testing connection...';
+      try {
+        const { error } = await db.from('svd_bills').select('id').limit(1);
+        if (error) throw error;
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected & svd_bills table is ready!</span>';
+      } catch (err) {
+        el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${err.message}</span>`;
+      }
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(bills, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `sri-varsha-bills-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (Array.isArray(imported)) {
+            bills = imported;
+            localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+            renderHistory();
+            alert(`Imported ${imported.length} bills locally.`);
+          }
+        } catch {
+          alert('Invalid backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Auto-login if session active
+    try {
+      if (sessionStorage.getItem('svd_logged_in') === '1') {
+        initApp();
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
