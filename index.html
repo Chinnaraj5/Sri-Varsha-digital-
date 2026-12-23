@@ -31,18 +31,21 @@
       <div class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
-          <input id="loginUser" type="text" placeholder="admin" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <input id="loginUser" type="text" placeholder="admin or staff" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
-          <input id="loginPass" type="password" placeholder="varsha123" onkeypress="if(event.key==='Enter') doLogin()" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <input id="loginPass" type="password" placeholder="Enter password" onkeypress="if(event.key==='Enter') doLogin()" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
         <p id="loginError" class="text-red-600 text-sm hidden">Invalid username or password!</p>
         <button type="button" id="loginBtn" onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition shadow cursor-pointer">
           <i class="fa-solid fa-right-to-bracket mr-2"></i>Login
         </button>
       </div>
-      <p class="text-xs text-center text-slate-400 mt-5">Default: <b>admin</b> / <b>varsha123</b> (Cloud Synced)</p>
+      <div class="text-[11px] text-center text-slate-400 mt-5 space-y-0.5">
+        <p>Owner Default: <b>admin</b> / <b>varsha123</b></p>
+        <p>Staff Default: <b>staff</b> / <b>staff123</b></p>
+      </div>
     </div>
   </div>
 
@@ -60,7 +63,10 @@
             <p class="text-xs text-indigo-200">Photo Studio & Flex Printing • Cloud Sync</p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="userBadge" class="text-xs px-2.5 py-1 rounded-full bg-white/15 text-white border border-white/20">
+            <i class="fa-solid fa-user mr-1"></i>—
+          </span>
           <span id="syncBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
             <i class="fa-solid fa-cloud mr-1"></i>Connecting...
           </span>
@@ -77,8 +83,8 @@
         <button type="button" onclick="switchTab('history')" id="tabBtn-history" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white">
           <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Saved Bills
         </button>
-        <button type="button" onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white">
-          <i class="fa-solid fa-gear mr-1.5"></i>Settings
+        <button type="button" onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn owner-only px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white">
+          <i class="fa-solid fa-gear mr-1.5"></i>Settings & Users
         </button>
       </div>
     </header>
@@ -87,7 +93,6 @@
 
       <!-- TAB 1: CREATE BILL -->
       <section id="tab-create" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Left Form -->
         <div class="lg:col-span-6 space-y-4 no-print">
           <div class="bg-white rounded-xl shadow p-5 space-y-4">
             <div class="flex items-center justify-between">
@@ -116,7 +121,6 @@
             </div>
           </div>
 
-          <!-- Quick Presets -->
           <div class="bg-white rounded-xl shadow p-5">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Quick Add Presets</h3>
             <div class="flex flex-wrap gap-2">
@@ -131,7 +135,6 @@
             </div>
           </div>
 
-          <!-- Items Table -->
           <div class="bg-white rounded-xl shadow p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-bold text-slate-800">Bill Items</h3>
@@ -268,8 +271,9 @@
         </div>
       </section>
 
-      <!-- TAB 3: SETTINGS -->
-      <section id="tab-settings" class="hidden max-w-2xl mx-auto space-y-5">
+      <!-- TAB 3: SETTINGS & USERS (OWNER ONLY) -->
+      <section id="tab-settings" class="hidden max-w-3xl mx-auto space-y-5">
+        <!-- Studio Details -->
         <div class="bg-white rounded-xl shadow p-6 space-y-4">
           <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Studio Details</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -294,24 +298,66 @@
               <input id="setUpi" type="text" placeholder="e.g. 9876543210@ybl" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
             </div>
           </div>
-
-          <h2 class="text-lg font-bold text-slate-800 border-b pb-2 pt-3">Login Credentials (Synced to Cloud)</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="text-xs font-medium text-slate-600">Username</label>
-              <input id="setUser" type="text" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
-            </div>
-            <div>
-              <label class="text-xs font-medium text-slate-600">Password</label>
-              <input id="setPass" type="text" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
-            </div>
-          </div>
-
           <button type="button" id="saveSettingsBtn" onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Studio Settings
           </button>
         </div>
 
+        <!-- Manage Owner & Staff Accounts -->
+        <div class="bg-white rounded-xl shadow p-6 space-y-4">
+          <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Manage Owner & Staff Logins (Supabase Cloud)</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="newFullName" type="text" placeholder="Full Name" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="newUsername" type="text" placeholder="Username" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="newPassword" type="text" placeholder="Password" class="px-3 py-2 border rounded-lg text-sm" />
+            <select id="newRole" class="px-3 py-2 border rounded-lg text-sm bg-white">
+              <option value="staff">Staff</option>
+              <option value="owner">Owner</option>
+            </select>
+          </div>
+          <button type="button" onclick="addUserAccount()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">
+            <i class="fa-solid fa-user-plus mr-1.5"></i>Add / Update Account
+          </button>
+
+          <div class="overflow-x-auto pt-2">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                <tr>
+                  <th class="p-2.5">Name</th>
+                  <th class="p-2.5">Username</th>
+                  <th class="p-2.5">Role</th>
+                  <th class="p-2.5 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Login History Logs -->
+        <div class="bg-white rounded-xl shadow p-6 space-y-3">
+          <div class="flex items-center justify-between border-b pb-2">
+            <h2 class="text-lg font-bold text-slate-800">Recent Login History</h2>
+            <button type="button" onclick="fetchLoginLogs()" class="text-xs text-indigo-600 hover:underline font-medium">
+              <i class="fa-solid fa-rotate mr-1"></i>Refresh
+            </button>
+          </div>
+          <div class="overflow-x-auto max-h-60 overflow-y-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b sticky top-0">
+                <tr>
+                  <th class="p-2">Name</th>
+                  <th class="p-2">Username</th>
+                  <th class="p-2">Role</th>
+                  <th class="p-2">Login Time</th>
+                </tr>
+              </thead>
+              <tbody id="logsBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cloud & Backup -->
         <div class="bg-white rounded-xl shadow p-6 space-y-3">
           <h2 class="text-lg font-bold text-slate-800">Cloud & Backup</h2>
           <div class="flex flex-wrap gap-2">
@@ -334,7 +380,7 @@
 
   <script>
     // ==========================================
-    // SUPABASE CLOUD CONFIG (Legacy anon public key)
+    // SUPABASE CLOUD CONFIG
     // ==========================================
     const SUPABASE_URL = 'https://mfwblmieiefsmeiepzdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1md2JsbWllaWVmc21laWVwemRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODU3NjIsImV4cCI6MjExMzU2MTc2Mn0.w1310gSnOlATHvzuI3HbkCWc0AMD9jwC8qZMkpoOx5I';
@@ -348,24 +394,24 @@
     }
 
     // State
+    let currentUser = null; // { username, full_name, role: 'owner' | 'staff' }
     let settings = {
       brand: 'Sri Varsha Digital',
       tagline: 'Photo Studio & Flex Printing',
       address: 'Chennur, Telangana',
       phone: '',
-      upi: '',
-      user: 'admin',
-      pass: 'varsha123'
+      upi: ''
     };
     try {
       const saved = JSON.parse(localStorage.getItem('svd_settings') || 'null');
-      if (saved && saved.user) settings = saved;
+      if (saved) settings = { ...settings, ...saved };
     } catch (e) {}
 
     let items = [];
     let bills = [];
+    let usersList = [];
 
-    // Load Cloud Settings (username, password, studio info) from Supabase
+    // Load Cloud Studio Settings
     async function loadCloudSettings() {
       if (!db) return;
       try {
@@ -376,17 +422,16 @@
             tagline: data.tagline || 'Photo Studio & Flex Printing',
             address: data.address || 'Chennur, Telangana',
             phone: data.phone || '',
-            upi: data.upi || '',
-            user: data.username || 'admin',
-            pass: data.password || 'varsha123'
+            upi: data.upi || ''
           };
           localStorage.setItem('svd_settings', JSON.stringify(settings));
         }
       } catch (e) {
-        console.warn('Settings cloud load fallback:', e);
+        console.warn('Settings load fallback:', e);
       }
     }
 
+    // Login (Owner or Staff from Supabase svd_users + log to svd_login_logs)
     async function doLogin() {
       const u = (document.getElementById('loginUser').value || '').trim();
       const p = document.getElementById('loginPass').value || '';
@@ -395,28 +440,75 @@
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Checking...';
 
-      await loadCloudSettings();
+      let matched = null;
 
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-2"></i>Login';
+      if (db) {
+        try {
+          const { data, error } = await db
+            .from('svd_users')
+            .select('username, full_name, role')
+            .eq('username', u)
+            .eq('password', p)
+            .single();
+          if (!error && data) matched = data;
+        } catch (e) {
+          console.warn('Supabase login check error:', e);
+        }
+      }
 
-      if (u === settings.user && p === settings.pass) {
+      // Offline fallback default logins
+      if (!matched) {
+        if (u === 'admin' && p === 'varsha123') {
+          matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
+        } else if (u === 'staff' && p === 'staff123') {
+          matched = { username: 'staff', full_name: 'Studio Staff', role: 'staff' };
+        }
+      }
+
+      if (matched) {
+        currentUser = matched;
         errEl.classList.add('hidden');
-        try { sessionStorage.setItem('svd_logged_in', '1'); } catch (e) {}
+        try { sessionStorage.setItem('svd_current_user', JSON.stringify(matched)); } catch (e) {}
+
+        // Save login info to Supabase svd_login_logs
+        if (db) {
+          try {
+            await db.from('svd_login_logs').insert([{
+              username: matched.username,
+              full_name: matched.full_name,
+              role: matched.role
+            }]);
+          } catch (e) {
+            console.warn('Login log save failed:', e);
+          }
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-2"></i>Login';
         initApp();
       } else {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-2"></i>Login';
         errEl.classList.remove('hidden');
       }
     }
 
     function logout() {
-      try { sessionStorage.removeItem('svd_logged_in'); } catch (e) {}
+      try { sessionStorage.removeItem('svd_current_user'); } catch (e) {}
       location.reload();
     }
 
     async function initApp() {
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
+
+      const isOwner = currentUser && currentUser.role === 'owner';
+      document.getElementById('userBadge').innerHTML = `<i class="fa-solid ${isOwner ? 'fa-crown text-amber-300' : 'fa-user-tie text-sky-300'} mr-1"></i>${currentUser.full_name} (${currentUser.role.toUpperCase()})`;
+
+      document.querySelectorAll('.owner-only').forEach(el => {
+        el.classList.toggle('hidden', !isOwner);
+      });
+
       await loadCloudSettings();
       applySettingsToUI();
       if (!document.getElementById('invDate').value) {
@@ -425,18 +517,29 @@
       if (items.length === 0) addItemRow();
       renderPreview();
       fetchBills();
+      if (isOwner) {
+        fetchUsers();
+        fetchLoginLogs();
+      }
     }
 
     function switchTab(tab) {
+      if (tab === 'settings' && currentUser?.role !== 'owner') return;
       ['create', 'history', 'settings'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabBtn-' + t);
-        btn.classList.toggle('border-white', t === tab);
-        btn.classList.toggle('text-white', t === tab);
-        btn.classList.toggle('border-transparent', t !== tab);
-        btn.classList.toggle('text-indigo-200', t !== tab);
+        if (btn) {
+          btn.classList.toggle('border-white', t === tab);
+          btn.classList.toggle('text-white', t === tab);
+          btn.classList.toggle('border-transparent', t !== tab);
+          btn.classList.toggle('text-indigo-200', t !== tab);
+        }
       });
       if (tab === 'history') fetchBills();
+      if (tab === 'settings' && currentUser?.role === 'owner') {
+        fetchUsers();
+        fetchLoginLogs();
+      }
     }
 
     function addItemRow(desc = '', qty = 1, rate = 0) {
@@ -616,6 +719,10 @@
     }
 
     async function deleteBill(id) {
+      if (currentUser?.role !== 'owner') {
+        alert('Only Owner can delete bills!');
+        return;
+      }
       if (!confirm('Delete this bill permanently?')) return;
       try {
         if (db && !String(id).startsWith('local-')) {
@@ -667,6 +774,7 @@
     }
 
     function renderHistory() {
+      const isOwner = currentUser?.role === 'owner';
       const q = (document.getElementById('searchInput').value || '').toLowerCase();
       const filtered = bills.filter(b =>
         (b.customer_name || '').toLowerCase().includes(q) ||
@@ -699,7 +807,7 @@
           <td class="p-3 text-center whitespace-nowrap space-x-1">
             <button type="button" onclick="viewBill('${b.id}')" title="View/Print" class="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100"><i class="fa-solid fa-eye"></i></button>
             <button type="button" onclick='shareWhatsAppBill(${JSON.stringify(b).replace(/'/g, "&#39;")})' title="WhatsApp" class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded hover:bg-green-100"><i class="fa-brands fa-whatsapp"></i></button>
-            <button type="button" onclick="deleteBill('${b.id}')" title="Delete" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100"><i class="fa-solid fa-trash"></i></button>
+            ${isOwner ? `<button type="button" onclick="deleteBill('${b.id}')" title="Delete" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100"><i class="fa-solid fa-trash"></i></button>` : ''}
           </td>
         </tr>
       `).join('');
@@ -718,8 +826,6 @@
       document.getElementById('setAddress').value = settings.address;
       document.getElementById('setPhone').value = settings.phone;
       document.getElementById('setUpi').value = settings.upi;
-      document.getElementById('setUser').value = settings.user;
-      document.getElementById('setPass').value = settings.pass;
     }
 
     async function saveSettings() {
@@ -732,9 +838,7 @@
         tagline: document.getElementById('setTagline').value.trim(),
         address: document.getElementById('setAddress').value.trim(),
         phone: document.getElementById('setPhone').value.trim(),
-        upi: document.getElementById('setUpi').value.trim(),
-        user: document.getElementById('setUser').value.trim() || 'admin',
-        pass: document.getElementById('setPass').value || 'varsha123'
+        upi: document.getElementById('setUpi').value.trim()
       };
       localStorage.setItem('svd_settings', JSON.stringify(settings));
       applySettingsToUI();
@@ -749,25 +853,90 @@
             address: settings.address,
             phone: settings.phone,
             upi: settings.upi,
-            username: settings.user,
-            password: settings.pass,
             updated_at: new Date().toISOString()
           });
           if (error) throw error;
-          btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud';
-          alert('✅ Settings & Password saved to Cloud! (All devices synced)');
-          return;
+          alert('✅ Studio settings saved to Cloud!');
         } catch (err) {
-          btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud';
-          alert('⚠️ Saved locally, but cloud sync failed: ' + err.message);
-          return;
+          alert('⚠️ Saved locally, cloud sync failed: ' + err.message);
         }
       }
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Settings to Cloud';
-      alert('Settings saved locally!');
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Studio Settings';
+    }
+
+    // USERS MANAGEMENT (OWNER ONLY)
+    async function fetchUsers() {
+      if (!db) return;
+      try {
+        const { data, error } = await db.from('svd_users').select('id, username, full_name, role, created_at').order('id');
+        if (error) throw error;
+        usersList = data || [];
+        document.getElementById('usersBody').innerHTML = usersList.map(u => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-medium">${u.full_name}</td>
+            <td class="p-2.5 text-slate-600">${u.username}</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.role === 'owner' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${u.role}</span></td>
+            <td class="p-2.5 text-center">
+              ${u.username !== currentUser.username ? `<button type="button" onclick="deleteUser(${u.id})" class="text-xs text-red-600 hover:bg-red-50 px-2 py-1 rounded"><i class="fa-solid fa-trash"></i></button>` : '<span class="text-xs text-slate-400">Active</span>'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        console.warn('Fetch users failed:', e);
+      }
+    }
+
+    async function addUserAccount() {
+      const full_name = document.getElementById('newFullName').value.trim();
+      const username = document.getElementById('newUsername').value.trim();
+      const password = document.getElementById('newPassword').value.trim();
+      const role = document.getElementById('newRole').value;
+      if (!full_name || !username || !password) {
+        alert('Name, Username, and Password anni enter cheyandi!');
+        return;
+      }
+      if (!db) return alert('Supabase connect avvaledhu.');
+      try {
+        const { error } = await db.from('svd_users').upsert({ username, password, full_name, role }, { onConflict: 'username' });
+        if (error) throw error;
+        document.getElementById('newFullName').value = '';
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newPassword').value = '';
+        fetchUsers();
+        alert('✅ Account saved to Supabase!');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    async function deleteUser(id) {
+      if (!confirm('Ee account ni delete cheyala?')) return;
+      try {
+        const { error } = await db.from('svd_users').delete().eq('id', id);
+        if (error) throw error;
+        fetchUsers();
+      } catch (err) {
+        alert('Delete error: ' + err.message);
+      }
+    }
+
+    async function fetchLoginLogs() {
+      if (!db) return;
+      try {
+        const { data, error } = await db.from('svd_login_logs').select('*').order('login_time', { ascending: false }).limit(30);
+        if (error) throw error;
+        document.getElementById('logsBody').innerHTML = (data || []).map(l => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2 font-medium">${l.full_name || '—'}</td>
+            <td class="p-2 text-slate-600">${l.username}</td>
+            <td class="p-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${l.role === 'owner' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${l.role}</span></td>
+            <td class="p-2 text-xs text-slate-500">${new Date(l.login_time).toLocaleString('en-IN')}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">No login records yet.</td></tr>';
+      } catch (e) {
+        console.warn('Fetch logs failed:', e);
+      }
     }
 
     async function testCloudConnection() {
@@ -780,9 +949,11 @@
       try {
         const { error: billsErr } = await db.from('svd_bills').select('id').limit(1);
         if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
-        const { error: setErr } = await db.from('svd_settings').select('id').limit(1);
-        if (setErr) throw new Error('svd_settings: ' + setErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! svd_bills & svd_settings are both ready!</span>';
+        const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
+        if (usersErr) throw new Error('svd_users: ' + usersErr.message);
+        const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
+        if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! svd_bills, svd_users & svd_login_logs anni ready ga unnai!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${err.message}</span>`;
       }
@@ -818,7 +989,9 @@
 
     // Auto-login if session active
     try {
-      if (sessionStorage.getItem('svd_logged_in') === '1') {
+      const savedUser = JSON.parse(sessionStorage.getItem('svd_current_user') || 'null');
+      if (savedUser && savedUser.username) {
+        currentUser = savedUser;
         initApp();
       }
     } catch (e) {}
