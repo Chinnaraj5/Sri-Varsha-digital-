@@ -90,6 +90,12 @@
       <!-- TAB 1: CREATE BILL -->
       <section id="tab-create" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-6 space-y-4 no-print">
+          <!-- Edit Mode Banner -->
+          <div id="editBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-800 px-4 py-2.5 rounded-xl flex items-center justify-between text-sm">
+            <span><i class="fa-solid fa-pen-to-square mr-1.5"></i>Editing Bill: <b id="editBannerNo"></b></span>
+            <button type="button" onclick="resetBill()" class="text-xs font-semibold underline hover:text-amber-900">Cancel Edit / New Bill</button>
+          </div>
+
           <div class="bg-white rounded-xl shadow p-5 space-y-4">
             <div class="flex items-center justify-between">
               <h2 class="font-bold text-slate-800 text-lg">Customer & Invoice Details</h2>
@@ -385,6 +391,7 @@
     }
 
     let currentUser = null;
+    let editingBillId = null; // Tracks if editing an existing bill
     let viewingBillStaff = '';
     let settings = {
       brand: 'Sri Varsha Digital',
@@ -401,6 +408,23 @@
     let items = [];
     let bills = [];
     let usersList = [];
+
+    function updateSaveButtonUI() {
+      const btn = document.getElementById('saveBillBtn');
+      const banner = document.getElementById('editBanner');
+      if (editingBillId !== null) {
+        btn.innerHTML = '<i class="fa-solid fa-pen-to-square mr-2"></i>Update Existing Bill';
+        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+        btn.classList.add('bg-amber-600', 'hover:bg-amber-700');
+        banner.classList.remove('hidden');
+        document.getElementById('editBannerNo').textContent = document.getElementById('invNo').value;
+      } else {
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud';
+        btn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+        banner.classList.add('hidden');
+      }
+    }
 
     async function loadCloudSettings() {
       if (!db) return;
@@ -492,6 +516,7 @@
         document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
       }
       if (items.length === 0) addItemRow();
+      updateSaveButtonUI();
       renderPreview();
       fetchBills();
       if (isOwner) {
@@ -606,6 +631,7 @@
     }
 
     function resetBill() {
+      editingBillId = null;
       viewingBillStaff = '';
       document.getElementById('custName').value = '';
       document.getElementById('custPhone').value = '';
@@ -614,6 +640,7 @@
       document.getElementById('advanceInput').value = 0;
       items = [{ desc: '', qty: 1, rate: 0 }];
       setNextInvoiceNo();
+      updateSaveButtonUI();
       renderItems();
       renderPreview();
     }
@@ -659,7 +686,7 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Saving...';
 
       const t = calcTotals();
-      const takenBy = currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin';
+      const takenBy = viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin');
       const bill = {
         invoice_no: document.getElementById('invNo').value.trim() || 'SVD-1001',
         date: document.getElementById('invDate').value || new Date().toISOString().split('T')[0],
@@ -674,25 +701,45 @@
         created_by: takenBy
       };
 
+      const isEdit = editingBillId !== null;
+
       try {
         if (!db) throw new Error('Supabase client not loaded');
-        const { data, error } = await db.from('svd_bills').insert([bill]).select();
-        if (error) throw error;
-        bills.unshift(data[0]);
-        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
-        updateSyncBadge(true, 'Cloud Synced');
-        alert('✅ Bill saved to Supabase Cloud!');
+        if (isEdit && !String(editingBillId).startsWith('local-')) {
+          const { data, error } = await db.from('svd_bills').update(bill).eq('id', editingBillId).select();
+          if (error) throw error;
+          const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
+          if (idx !== -1 && data && data[0]) bills[idx] = data[0];
+          localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+          updateSyncBadge(true, 'Cloud Synced');
+          alert('✅ Bill updated in Supabase Cloud!');
+        } else {
+          const { data, error } = await db.from('svd_bills').insert([bill]).select();
+          if (error) throw error;
+          bills.unshift(data[0]);
+          localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+          updateSyncBadge(true, 'Cloud Synced');
+          alert('✅ New bill saved to Supabase Cloud!');
+        }
       } catch (err) {
-        bill.id = 'local-' + Date.now();
-        bill.created_at = new Date().toISOString();
-        bills.unshift(bill);
+        if (isEdit) {
+          const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
+          if (idx !== -1) bills[idx] = { ...bills[idx], ...bill };
+          alert('⚠️ Cloud update failed (' + err.message + '). Updated locally instead.');
+        } else {
+          bill.id = 'local-' + Date.now();
+          bill.created_at = new Date().toISOString();
+          bills.unshift(bill);
+          alert('⚠️ Cloud save failed (' + err.message + '). Saved locally instead.');
+        }
         localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
         updateSyncBadge(false, 'Saved Locally');
-        alert('⚠️ Cloud save failed (' + err.message + '). Saved locally instead.');
       }
 
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud';
+      editingBillId = null;
+      viewingBillStaff = '';
+      updateSaveButtonUI();
       renderHistory();
       setNextInvoiceNo();
     }
@@ -708,7 +755,7 @@
           const { error } = await db.from('svd_bills').delete().eq('id', id);
           if (error) throw error;
         }
-        bills = bills.filter(b => b.id !== id);
+        bills = bills.filter(b => String(b.id) !== String(id));
         localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
         renderHistory();
       } catch (err) {
@@ -717,8 +764,9 @@
     }
 
     function viewBill(id) {
-      const b = bills.find(x => x.id === id);
+      const b = bills.find(x => String(x.id) === String(id));
       if (!b) return;
+      editingBillId = b.id; // Set edit mode so saving updates this bill instead of creating a new one
       viewingBillStaff = b.created_by || 'admin';
       document.getElementById('invNo').value = b.invoice_no;
       document.getElementById('invDate').value = b.date;
@@ -726,8 +774,9 @@
       document.getElementById('custPhone').value = b.customer_phone || '';
       document.getElementById('discountInput').value = b.discount || 0;
       document.getElementById('advanceInput').value = b.advance || 0;
-      items = Array.isArray(b.items) ? b.items : [];
+      items = Array.isArray(b.items) ? JSON.parse(JSON.stringify(b.items)) : [];
       if (items.length === 0) items = [{ desc: '', qty: 1, rate: 0 }];
+      updateSaveButtonUI();
       renderItems();
       renderPreview();
       switchTab('create');
@@ -792,7 +841,7 @@
           <td class="p-3 text-right font-semibold">₹${Number(b.total || 0).toFixed(0)}</td>
           <td class="p-3 text-right font-semibold ${Number(b.balance) > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${Number(b.balance || 0).toFixed(0)}</td>
           <td class="p-3 text-center whitespace-nowrap space-x-1">
-            <button type="button" onclick="viewBill('${b.id}')" title="View/Print" class="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100"><i class="fa-solid fa-eye"></i></button>
+            <button type="button" onclick="viewBill('${b.id}')" title="View / Edit" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded hover:bg-amber-100"><i class="fa-solid fa-pen-to-square"></i></button>
             <button type="button" onclick='shareWhatsAppBill(${JSON.stringify(b).replace(/'/g, "&#39;")})' title="WhatsApp" class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded hover:bg-green-100"><i class="fa-brands fa-whatsapp"></i></button>
             ${isOwner ? `<button type="button" onclick="deleteBill('${b.id}')" title="Delete" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100"><i class="fa-solid fa-trash"></i></button>` : ''}
           </td>
