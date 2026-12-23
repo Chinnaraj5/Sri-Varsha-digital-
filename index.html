@@ -152,8 +152,35 @@
                 <input id="discountInput" type="number" min="0" value="0" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500">Advance Paid (₹)</label>
+                <label class="text-xs font-medium text-slate-500">Advance / Total Paid (₹)</label>
                 <input id="advanceInput" type="number" min="0" value="0" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
+                <p id="advanceAutoHint" class="hidden text-[11px] text-indigo-600 mt-1">Auto-calculated: Cash + PhonePe</p>
+              </div>
+            </div>
+
+            <!-- Payment Mode Selector (Cash / PhonePe / Split) -->
+            <div class="pt-2 space-y-2.5">
+              <label class="text-xs font-medium text-slate-500 block">Payment Mode (Ela Pay Chesaru?)</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="payBtn-Cash" onclick="setPaymentMode('Cash')" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border-2 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                  <i class="fa-solid fa-money-bill-wave"></i>Cash
+                </button>
+                <button type="button" id="payBtn-PhonePe" onclick="setPaymentMode('PhonePe')" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border-2 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                  <i class="fa-solid fa-mobile-screen-button"></i>PhonePe
+                </button>
+                <button type="button" id="payBtn-Split" onclick="setPaymentMode('Split')" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border-2 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                  <i class="fa-solid fa-code-branch"></i>Cash+PhonePe
+                </button>
+              </div>
+              <div id="splitPaymentBox" class="hidden grid grid-cols-2 gap-3 bg-indigo-50/70 border border-indigo-200 rounded-xl p-3">
+                <div>
+                  <label class="text-xs font-semibold text-emerald-700 block mb-1"><i class="fa-solid fa-money-bill-wave mr-1"></i>Cash Paid (₹)</label>
+                  <input id="splitCashInput" type="number" min="0" step="0.01" value="0" placeholder="0" class="w-full px-3 py-2 border border-emerald-300 bg-white rounded-lg text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500" oninput="onSplitAmountChange()" />
+                </div>
+                <div>
+                  <label class="text-xs font-semibold text-purple-700 block mb-1"><i class="fa-solid fa-mobile-screen-button mr-1"></i>PhonePe Paid (₹)</label>
+                  <input id="splitPhonePeInput" type="number" min="0" step="0.01" value="0" placeholder="0" class="w-full px-3 py-2 border border-purple-300 bg-white rounded-lg text-sm font-semibold outline-none focus:ring-2 focus:ring-purple-500" oninput="onSplitAmountChange()" />
+                </div>
               </div>
             </div>
 
@@ -186,6 +213,7 @@
                 <p class="text-xs text-slate-600">No: <b id="pInvNo">SVD-1001</b></p>
                 <p class="text-xs text-slate-600">Date: <b id="pDate">—</b></p>
                 <p class="text-[11px] text-slate-500 mt-0.5">Taken By: <b id="pTakenBy">—</b></p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Payment: <b id="pPayMode" class="text-emerald-700">Cash</b></p>
               </div>
             </div>
 
@@ -218,6 +246,8 @@
                 <div class="flex justify-between"><span class="text-slate-600">Discount:</span><span id="pDiscount">-₹0.00</span></div>
                 <div class="flex justify-between text-base font-bold text-indigo-900 border-t pt-1.5"><span>Total:</span><span id="pTotal">₹0.00</span></div>
                 <div class="flex justify-between text-emerald-700"><span>Advance Paid:</span><span id="pAdvance">₹0.00</span></div>
+                <div class="flex justify-between text-xs text-slate-500"><span>Payment Mode:</span><b id="pPayModeBottom">Cash</b></div>
+                <div id="pSplitBreakdown" class="hidden text-[11px] text-slate-600 bg-slate-50 border rounded px-2 py-1 text-right"></div>
                 <div class="flex justify-between text-base font-bold text-red-600 border-t pt-1"><span>Balance Due:</span><span id="pBalance">₹0.00</span></div>
               </div>
             </div>
@@ -229,18 +259,52 @@
 
       <!-- TAB 2: SAVED BILLS HISTORY -->
       <section id="tab-history" class="hidden space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Month Filter Bar -->
+        <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-bold text-slate-700">
+              <i class="fa-solid fa-calendar-days text-indigo-600 mr-1.5"></i>Collection Period:
+            </span>
+            <input id="monthFilter" type="month" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500" onchange="setViewScope('month')" />
+            <button type="button" id="scopeBtn-month" onclick="setViewScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+              This Month
+            </button>
+            <button type="button" id="scopeBtn-all" onclick="setViewScope('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+              All Time
+            </button>
+          </div>
+          <p id="periodLabel" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full"></p>
+        </div>
+
+        <!-- Collection Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
             <p class="text-xs text-slate-500 uppercase font-semibold">Total Bills</p>
             <p id="statCount" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Sales: <b id="statSales" class="text-slate-600">₹0</b></p>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
-            <p class="text-xs text-slate-500 uppercase font-semibold">Total Sales</p>
-            <p id="statSales" class="text-2xl font-bold text-emerald-700 mt-1">₹0</p>
+            <p class="text-xs text-slate-500 uppercase font-semibold">Total Collection (Paid)</p>
+            <p id="statCollected" class="text-2xl font-bold text-emerald-700 mt-1">₹0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Advance / Received amount</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Cash vs PhonePe</p>
+            <div class="mt-1.5 space-y-1 text-sm font-bold">
+              <div class="flex items-center justify-between text-emerald-700">
+                <span><i class="fa-solid fa-money-bill-wave mr-1.5"></i>Cash</span>
+                <span id="statCash">₹0</span>
+              </div>
+              <div class="flex items-center justify-between text-purple-700">
+                <span><i class="fa-solid fa-mobile-screen-button mr-1.5"></i>PhonePe</span>
+                <span id="statPhonePe">₹0</span>
+              </div>
+            </div>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-red-500">
             <p class="text-xs text-slate-500 uppercase font-semibold">Total Balance Due</p>
             <p id="statBalance" class="text-2xl font-bold text-red-600 mt-1">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Pending from customers</p>
           </div>
         </div>
 
@@ -248,8 +312,14 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="relative flex-1 min-w-[220px]">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
-              <input id="searchInput" type="text" placeholder="Search customer, phone, invoice no, or staff name..." class="w-full pl-9 pr-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" oninput="renderHistory()" />
+              <input id="searchInput" type="text" placeholder="Search customer, phone, invoice no, staff, or Cash/PhonePe..." class="w-full pl-9 pr-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" oninput="renderHistory()" />
             </div>
+            <select id="payModeFilter" onchange="renderHistory()" class="px-3 py-2 border rounded-lg text-sm bg-white font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Payments</option>
+              <option value="Cash">Cash Only</option>
+              <option value="PhonePe">PhonePe Only</option>
+              <option value="Split">Cash + PhonePe (Split)</option>
+            </select>
             <button type="button" onclick="fetchBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
               <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
             </button>
@@ -263,7 +333,9 @@
                   <th class="p-3">Date</th>
                   <th class="p-3">Customer</th>
                   <th class="p-3">Staff / Taken By</th>
+                  <th class="p-3">Payment</th>
                   <th class="p-3 text-right">Total</th>
+                  <th class="p-3 text-right">Paid</th>
                   <th class="p-3 text-right">Balance</th>
                   <th class="p-3 text-center">Actions</th>
                 </tr>
@@ -271,7 +343,7 @@
               <tbody id="historyBody" class="divide-y"></tbody>
             </table>
           </div>
-          <p id="historyEmpty" class="text-center text-slate-400 py-6 text-sm hidden">No bills found.</p>
+          <p id="historyEmpty" class="text-center text-slate-400 py-6 text-sm hidden">No bills found for this period.</p>
         </div>
       </section>
 
@@ -378,6 +450,9 @@
     </main>
   </div>
 
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg no-print"></div>
+
   <script>
     const SUPABASE_URL = 'https://mfwblmieiefsmeiepzdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1md2JsbWllaWVmc21laWVwemRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODU3NjIsImV4cCI6MjExMzU2MTc2Mn0.w1310gSnOlATHvzuI3HbkCWc0AMD9jwC8qZMkpoOx5I';
@@ -391,8 +466,15 @@
     }
 
     let currentUser = null;
-    let editingBillId = null; // Tracks if editing an existing bill
+    let editingBillId = null;
     let viewingBillStaff = '';
+    let paymentMode = 'Cash';
+    let viewScope = 'month'; // 'month' or 'all'
+    let paymentModeMap = {};
+    try {
+      paymentModeMap = JSON.parse(localStorage.getItem('svd_payment_modes') || '{}') || {};
+    } catch (e) {}
+
     let settings = {
       brand: 'Sri Varsha Digital',
       tagline: 'Photo Studio & Flex Printing',
@@ -408,6 +490,146 @@
     let items = [];
     let bills = [];
     let usersList = [];
+
+    function showToast(message, isError = false) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.className = `fixed bottom-4 right-4 z-50 max-w-sm text-white text-sm px-4 py-3 rounded-xl shadow-lg no-print ${isError ? 'bg-red-600' : 'bg-emerald-700'}`;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function normalizePaymentMode(val) {
+      const v = String(val || '').toLowerCase();
+      if (v === 'phonepe') return 'PhonePe';
+      if (v === 'split' || v === 'both' || v === 'cash+phonepe') return 'Split';
+      return 'Cash';
+    }
+
+    function getBillPaymentDetails(b) {
+      const paid = Number(b && b.advance) || 0;
+      const cached = b && b.invoice_no ? paymentModeMap[b.invoice_no] : null;
+      const rawMode = (b && b.payment_mode)
+        ? b.payment_mode
+        : (cached && typeof cached === 'object' ? cached.mode : cached);
+      let mode = normalizePaymentMode(rawMode);
+
+      const hasCloudSplit = b && b.cash_paid !== undefined && b.cash_paid !== null && b.phonepe_paid !== undefined && b.phonepe_paid !== null;
+      let cash_paid = 0;
+      let phonepe_paid = 0;
+
+      if (hasCloudSplit) {
+        cash_paid = Number(b.cash_paid) || 0;
+        phonepe_paid = Number(b.phonepe_paid) || 0;
+      } else if (cached && typeof cached === 'object' && cached.mode === 'Split') {
+        cash_paid = Number(cached.cash_paid) || 0;
+        phonepe_paid = Number(cached.phonepe_paid) || 0;
+        mode = 'Split';
+      } else if (mode === 'PhonePe') {
+        phonepe_paid = paid;
+      } else {
+        cash_paid = paid;
+      }
+
+      if (mode === 'Split' && cash_paid === 0 && phonepe_paid === 0 && paid > 0) {
+        cash_paid = paid;
+      }
+
+      return { mode, cash_paid, phonepe_paid };
+    }
+
+    function getBillPaymentMode(b) {
+      return getBillPaymentDetails(b).mode;
+    }
+
+    function getCurrentSplitAmounts() {
+      const advance = parseFloat(document.getElementById('advanceInput').value) || 0;
+      if (paymentMode === 'Split') {
+        const cash_paid = Math.max(0, parseFloat(document.getElementById('splitCashInput').value) || 0);
+        const phonepe_paid = Math.max(0, parseFloat(document.getElementById('splitPhonePeInput').value) || 0);
+        return { cash_paid, phonepe_paid };
+      }
+      if (paymentMode === 'PhonePe') return { cash_paid: 0, phonepe_paid: Math.max(0, advance) };
+      return { cash_paid: Math.max(0, advance), phonepe_paid: 0 };
+    }
+
+    function onSplitAmountChange() {
+      if (paymentMode !== 'Split') return;
+      const cash = Math.max(0, parseFloat(document.getElementById('splitCashInput').value) || 0);
+      const phonePe = Math.max(0, parseFloat(document.getElementById('splitPhonePeInput').value) || 0);
+      document.getElementById('advanceInput').value = (cash + phonePe).toString();
+      renderPreview();
+    }
+
+    function setPaymentMode(mode) {
+      const prevMode = paymentMode;
+      paymentMode = normalizePaymentMode(mode);
+
+      const cashBtn = document.getElementById('payBtn-Cash');
+      const phonePeBtn = document.getElementById('payBtn-PhonePe');
+      const splitBtn = document.getElementById('payBtn-Split');
+      const splitBox = document.getElementById('splitPaymentBox');
+      const advInput = document.getElementById('advanceInput');
+      const advHint = document.getElementById('advanceAutoHint');
+
+      const base = 'flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border-2 font-semibold text-xs sm:text-sm transition cursor-pointer';
+      const inactive = `${base} border-slate-200 bg-white text-slate-600 hover:bg-slate-50`;
+
+      if (cashBtn && phonePeBtn && splitBtn) {
+        cashBtn.className = paymentMode === 'Cash' ? `${base} border-emerald-600 bg-emerald-50 text-emerald-700 font-bold shadow-sm` : inactive;
+        phonePeBtn.className = paymentMode === 'PhonePe' ? `${base} border-purple-600 bg-purple-50 text-purple-700 font-bold shadow-sm` : inactive;
+        splitBtn.className = paymentMode === 'Split' ? `${base} border-indigo-600 bg-indigo-50 text-indigo-700 font-bold shadow-sm` : inactive;
+      }
+
+      if (paymentMode === 'Split') {
+        splitBox.classList.remove('hidden');
+        advHint.classList.remove('hidden');
+        advInput.readOnly = true;
+        advInput.classList.add('bg-slate-100', 'font-semibold');
+        if (prevMode !== 'Split') {
+          const curAdv = parseFloat(advInput.value) || 0;
+          const sc = parseFloat(document.getElementById('splitCashInput').value) || 0;
+          const sp = parseFloat(document.getElementById('splitPhonePeInput').value) || 0;
+          if (sc === 0 && sp === 0 && curAdv > 0) {
+            if (prevMode === 'PhonePe') {
+              document.getElementById('splitCashInput').value = 0;
+              document.getElementById('splitPhonePeInput').value = curAdv;
+            } else {
+              document.getElementById('splitCashInput').value = curAdv;
+              document.getElementById('splitPhonePeInput').value = 0;
+            }
+          }
+          onSplitAmountChange();
+          return;
+        }
+      } else {
+        splitBox.classList.add('hidden');
+        advHint.classList.add('hidden');
+        advInput.readOnly = false;
+        advInput.classList.remove('bg-slate-100', 'font-semibold');
+      }
+      renderPreview();
+    }
+
+    function setViewScope(scope) {
+      viewScope = scope === 'all' ? 'all' : 'month';
+      const monthBtn = document.getElementById('scopeBtn-month');
+      const allBtn = document.getElementById('scopeBtn-all');
+      if (monthBtn && allBtn) {
+        monthBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${viewScope === 'month' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+        allBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${viewScope === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+      }
+      renderHistory();
+    }
+
+    function formatMonthName(ym) {
+      if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || 'Selected Month';
+      const [y, m] = ym.split('-').map(Number);
+      const dt = new Date(y, m - 1, 1);
+      return dt.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+    }
 
     function updateSaveButtonUI() {
       const btn = document.getElementById('saveBillBtn');
@@ -438,7 +660,7 @@
             phone: data.phone || '',
             upi: data.upi || ''
           };
-          localStorage.setItem('svd_settings', JSON.stringify(settings));
+          try { localStorage.setItem('svd_settings', JSON.stringify(settings)); } catch (e) {}
         }
       } catch (e) {}
     }
@@ -510,12 +732,20 @@
       document.getElementById('userBadge').innerHTML = `<i class="fa-solid ${isOwner ? 'fa-crown text-amber-300' : 'fa-user-tie text-sky-300'} mr-1"></i>${currentUser.full_name} (${currentUser.role.toUpperCase()})`;
       document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hidden', !isOwner));
 
+      const today = new Date().toISOString().split('T')[0];
+      if (!document.getElementById('invDate').value) {
+        document.getElementById('invDate').value = today;
+      }
+      const monthInput = document.getElementById('monthFilter');
+      if (monthInput && !monthInput.value) {
+        monthInput.value = today.slice(0, 7);
+      }
+
       await loadCloudSettings();
       applySettingsToUI();
-      if (!document.getElementById('invDate').value) {
-        document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
-      }
       if (items.length === 0) addItemRow();
+      setPaymentMode(paymentMode);
+      setViewScope(viewScope);
       updateSaveButtonUI();
       renderPreview();
       fetchBills();
@@ -591,6 +821,29 @@
       document.getElementById('pCustPhone').textContent = document.getElementById('custPhone').value || '';
       document.getElementById('pTakenBy').textContent = viewingBillStaff || (currentUser ? currentUser.full_name : '—');
 
+      const modeLabel = paymentMode === 'Split' ? 'Cash + PhonePe' : paymentMode;
+      const modeColor = paymentMode === 'PhonePe' ? 'text-purple-700' : (paymentMode === 'Split' ? 'text-indigo-700' : 'text-emerald-700');
+      const modeEl = document.getElementById('pPayMode');
+      const modeBottomEl = document.getElementById('pPayModeBottom');
+      const splitBreakEl = document.getElementById('pSplitBreakdown');
+      if (modeEl) {
+        modeEl.textContent = modeLabel;
+        modeEl.className = modeColor;
+      }
+      if (modeBottomEl) {
+        modeBottomEl.textContent = modeLabel;
+        modeBottomEl.className = modeColor;
+      }
+      if (splitBreakEl) {
+        if (paymentMode === 'Split') {
+          const sp = getCurrentSplitAmounts();
+          splitBreakEl.textContent = `Cash: ₹${sp.cash_paid.toFixed(2)} | PhonePe: ₹${sp.phonepe_paid.toFixed(2)}`;
+          splitBreakEl.classList.remove('hidden');
+        } else {
+          splitBreakEl.classList.add('hidden');
+        }
+      }
+
       document.getElementById('pItemsBody').innerHTML = items.map((it, i) => `
         <tr>
           <td class="border p-2">${i + 1}</td>
@@ -638,7 +891,10 @@
       document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
       document.getElementById('discountInput').value = 0;
       document.getElementById('advanceInput').value = 0;
+      document.getElementById('splitCashInput').value = 0;
+      document.getElementById('splitPhonePeInput').value = 0;
       items = [{ desc: '', qty: 1, rate: 0 }];
+      setPaymentMode('Cash');
       setNextInvoiceNo();
       updateSaveButtonUI();
       renderItems();
@@ -653,7 +909,7 @@
 
     async function fetchBills() {
       if (!db) {
-        bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]');
+        try { bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]'); } catch (e) { bills = []; }
         updateSyncBadge(false, 'Local Mode');
         if (!document.getElementById('invNo').value) setNextInvoiceNo();
         renderHistory();
@@ -663,11 +919,14 @@
       try {
         const { data, error } = await db.from('svd_bills').select('*').order('created_at', { ascending: false });
         if (error) throw error;
-        bills = data || [];
-        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+        bills = (data || []).map(b => {
+          const pd = getBillPaymentDetails(b);
+          return { ...b, payment_mode: pd.mode, cash_paid: pd.cash_paid, phonepe_paid: pd.phonepe_paid };
+        });
+        try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
         updateSyncBadge(true, 'Cloud Synced');
       } catch (err) {
-        bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]');
+        try { bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]'); } catch (e) { bills = []; }
         updateSyncBadge(false, 'Local Cache');
       }
       if (!document.getElementById('invNo').value) setNextInvoiceNo();
@@ -678,7 +937,7 @@
     async function saveBill() {
       const customer_name = document.getElementById('custName').value.trim();
       if (!customer_name) {
-        alert('Please enter Customer Name!');
+        showToast('Please enter Customer Name!', true);
         return;
       }
       const btn = document.getElementById('saveBillBtn');
@@ -686,9 +945,11 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Saving...';
 
       const t = calcTotals();
+      const sp = getCurrentSplitAmounts();
       const takenBy = viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin');
+      const invoice_no = document.getElementById('invNo').value.trim() || 'SVD-1001';
       const bill = {
-        invoice_no: document.getElementById('invNo').value.trim() || 'SVD-1001',
+        invoice_no,
         date: document.getElementById('invDate').value || new Date().toISOString().split('T')[0],
         customer_name,
         customer_phone: document.getElementById('custPhone').value.trim(),
@@ -698,41 +959,84 @@
         total: t.total,
         advance: t.advance,
         balance: t.balance,
-        created_by: takenBy
+        created_by: takenBy,
+        payment_mode: paymentMode,
+        cash_paid: sp.cash_paid,
+        phonepe_paid: sp.phonepe_paid
       };
+
+      // Cache payment mode & split amounts locally as fallback for older schemas
+      paymentModeMap[invoice_no] = { mode: paymentMode, cash_paid: sp.cash_paid, phonepe_paid: sp.phonepe_paid };
+      try { localStorage.setItem('svd_payment_modes', JSON.stringify(paymentModeMap)); } catch (e) {}
 
       const isEdit = editingBillId !== null;
 
       try {
         if (!db) throw new Error('Supabase client not loaded');
-        if (isEdit && !String(editingBillId).startsWith('local-')) {
-          const { data, error } = await db.from('svd_bills').update(bill).eq('id', editingBillId).select();
-          if (error) throw error;
-          const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
-          if (idx !== -1 && data && data[0]) bills[idx] = data[0];
-          localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
-          updateSyncBadge(true, 'Cloud Synced');
-          alert('✅ Bill updated in Supabase Cloud!');
-        } else {
-          const { data, error } = await db.from('svd_bills').insert([bill]).select();
-          if (error) throw error;
-          bills.unshift(data[0]);
-          localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
-          updateSyncBadge(true, 'Cloud Synced');
-          alert('✅ New bill saved to Supabase Cloud!');
+
+        const saveToCloud = async (payload) => {
+          if (isEdit && !String(editingBillId).startsWith('local-')) {
+            return await db.from('svd_bills').update(payload).eq('id', editingBillId).select();
+          }
+          return await db.from('svd_bills').insert([payload]).select();
+        };
+
+        let { data, error } = await saveToCloud(bill);
+        let usedFallback = false;
+
+        const missingPayCol = (msg) => {
+          const m = String(msg || '').toLowerCase();
+          return m.includes('cash_paid') || m.includes('phonepe_paid') || m.includes('payment_mode');
+        };
+
+        if (error && missingPayCol(error.message)) {
+          const fb1 = { ...bill };
+          delete fb1.cash_paid;
+          delete fb1.phonepe_paid;
+          const retry1 = await saveToCloud(fb1);
+          data = retry1.data;
+          error = retry1.error;
+          usedFallback = true;
+
+          if (error && missingPayCol(error.message)) {
+            const fb2 = { ...fb1 };
+            delete fb2.payment_mode;
+            const retry2 = await saveToCloud(fb2);
+            data = retry2.data;
+            error = retry2.error;
+          }
         }
+
+        if (error) throw error;
+
+        if (isEdit) {
+          const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
+          if (idx !== -1 && data && data[0]) {
+            bills[idx] = { ...data[0], payment_mode: paymentMode, cash_paid: sp.cash_paid, phonepe_paid: sp.phonepe_paid };
+          }
+          showToast(usedFallback
+            ? 'Bill updated! Add cash_paid & phonepe_paid columns in Supabase to sync split payments.'
+            : 'Bill updated in Supabase Cloud!');
+        } else if (data && data[0]) {
+          bills.unshift({ ...data[0], payment_mode: paymentMode, cash_paid: sp.cash_paid, phonepe_paid: sp.phonepe_paid });
+          showToast(usedFallback
+            ? 'Bill saved! Add cash_paid & phonepe_paid columns in Supabase to sync split payments.'
+            : 'New bill saved to Supabase Cloud!');
+        }
+        try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
+        updateSyncBadge(true, 'Cloud Synced');
       } catch (err) {
         if (isEdit) {
           const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
           if (idx !== -1) bills[idx] = { ...bills[idx], ...bill };
-          alert('⚠️ Cloud update failed (' + err.message + '). Updated locally instead.');
+          showToast('Cloud update failed. Updated locally instead.', true);
         } else {
           bill.id = 'local-' + Date.now();
           bill.created_at = new Date().toISOString();
           bills.unshift(bill);
-          alert('⚠️ Cloud save failed (' + err.message + '). Saved locally instead.');
+          showToast('Cloud save failed. Saved locally instead.', true);
         }
-        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+        try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
         updateSyncBadge(false, 'Saved Locally');
       }
 
@@ -746,27 +1050,27 @@
 
     async function deleteBill(id) {
       if (currentUser?.role !== 'owner') {
-        alert('Only Owner can delete bills!');
+        showToast('Only Owner can delete bills!', true);
         return;
       }
-      if (!confirm('Delete this bill permanently?')) return;
       try {
         if (db && !String(id).startsWith('local-')) {
           const { error } = await db.from('svd_bills').delete().eq('id', id);
           if (error) throw error;
         }
         bills = bills.filter(b => String(b.id) !== String(id));
-        localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+        try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
         renderHistory();
+        showToast('Bill deleted.');
       } catch (err) {
-        alert('Delete failed: ' + err.message);
+        showToast('Delete failed: ' + err.message, true);
       }
     }
 
     function viewBill(id) {
       const b = bills.find(x => String(x.id) === String(id));
       if (!b) return;
-      editingBillId = b.id; // Set edit mode so saving updates this bill instead of creating a new one
+      editingBillId = b.id;
       viewingBillStaff = b.created_by || 'admin';
       document.getElementById('invNo').value = b.invoice_no;
       document.getElementById('invDate').value = b.date;
@@ -776,6 +1080,10 @@
       document.getElementById('advanceInput').value = b.advance || 0;
       items = Array.isArray(b.items) ? JSON.parse(JSON.stringify(b.items)) : [];
       if (items.length === 0) items = [{ desc: '', qty: 1, rate: 0 }];
+      const pd = getBillPaymentDetails(b);
+      document.getElementById('splitCashInput').value = pd.cash_paid;
+      document.getElementById('splitPhonePeInput').value = pd.phonepe_paid;
+      setPaymentMode(pd.mode);
       updateSaveButtonUI();
       renderItems();
       renderPreview();
@@ -783,8 +1091,12 @@
     }
 
     function shareWhatsAppBill(b) {
+      const pd = getBillPaymentDetails(b);
+      const payText = pd.mode === 'Split'
+        ? `Cash + PhonePe (Cash: ₹${pd.cash_paid.toFixed(0)}, PhonePe: ₹${pd.phonepe_paid.toFixed(0)})`
+        : pd.mode;
       const lines = (b.items || []).map(it => `• ${it.desc}: ${it.qty} x ₹${it.rate} = ₹${(it.qty * it.rate).toFixed(0)}`).join('\n');
-      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}\nCustomer: ${b.customer_name}\nOrder By: ${b.created_by || 'Staff'}\n\n${lines}\n\nTotal: ₹${b.total}\nAdvance: ₹${b.advance}\n*Balance Due: ₹${b.balance}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
+      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}\nCustomer: ${b.customer_name}\nOrder By: ${b.created_by || 'Staff'}\nPayment Mode: ${payText}\n\n${lines}\n\nTotal: ₹${b.total}\nAdvance Paid: ₹${b.advance}\n*Balance Due: ₹${b.balance}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
       const phone = (b.customer_phone || '').replace(/\D/g, '');
       const url = phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank');
@@ -792,12 +1104,16 @@
 
     function shareWhatsAppCurrent() {
       const t = calcTotals();
+      const sp = getCurrentSplitAmounts();
       shareWhatsAppBill({
         invoice_no: document.getElementById('invNo').value,
         date: document.getElementById('invDate').value,
         customer_name: document.getElementById('custName').value || 'Customer',
         customer_phone: document.getElementById('custPhone').value,
         created_by: viewingBillStaff || (currentUser ? currentUser.full_name : 'Staff'),
+        payment_mode: paymentMode,
+        cash_paid: sp.cash_paid,
+        phonepe_paid: sp.phonepe_paid,
         items,
         ...t
       });
@@ -806,16 +1122,59 @@
     function renderHistory() {
       const isOwner = currentUser?.role === 'owner';
       const q = (document.getElementById('searchInput').value || '').toLowerCase();
-      const filtered = bills.filter(b =>
-        (b.customer_name || '').toLowerCase().includes(q) ||
-        (b.customer_phone || '').toLowerCase().includes(q) ||
-        (b.invoice_no || '').toLowerCase().includes(q) ||
-        (b.created_by || '').toLowerCase().includes(q)
-      );
+      const selectedMonth = document.getElementById('monthFilter').value || new Date().toISOString().slice(0, 7);
+      const payFilter = document.getElementById('payModeFilter').value || 'ALL';
+
+      const periodLabel = document.getElementById('periodLabel');
+      if (periodLabel) {
+        periodLabel.textContent = viewScope === 'month' ? `Showing: ${formatMonthName(selectedMonth)}` : 'Showing: All Time';
+      }
+
+      const periodBills = bills.filter(b => {
+        if (viewScope === 'month') {
+          return String(b.date || '').slice(0, 7) === selectedMonth;
+        }
+        return true;
+      });
+
+      const filtered = periodBills.filter(b => {
+        const mode = getBillPaymentMode(b);
+        if (payFilter !== 'ALL' && mode !== payFilter) return false;
+        if (!q) return true;
+        return (
+          (b.customer_name || '').toLowerCase().includes(q) ||
+          (b.customer_phone || '').toLowerCase().includes(q) ||
+          (b.invoice_no || '').toLowerCase().includes(q) ||
+          (b.created_by || '').toLowerCase().includes(q) ||
+          mode.toLowerCase().includes(q)
+        );
+      });
+
+      let totalSales = 0;
+      let totalCollected = 0;
+      let totalCash = 0;
+      let totalPhonePe = 0;
+      let totalBalance = 0;
+
+      filtered.forEach(b => {
+        const total = Number(b.total) || 0;
+        const paid = Number(b.advance) || 0;
+        const balance = Number(b.balance) || 0;
+        const pd = getBillPaymentDetails(b);
+
+        totalSales += total;
+        totalCollected += paid;
+        totalBalance += balance;
+        totalCash += pd.cash_paid;
+        totalPhonePe += pd.phonepe_paid;
+      });
 
       document.getElementById('statCount').textContent = filtered.length;
-      document.getElementById('statSales').textContent = `₹${filtered.reduce((s, b) => s + (Number(b.total) || 0), 0).toFixed(0)}`;
-      document.getElementById('statBalance').textContent = `₹${filtered.reduce((s, b) => s + (Number(b.balance) || 0), 0).toFixed(0)}`;
+      document.getElementById('statSales').textContent = `₹${totalSales.toFixed(0)}`;
+      document.getElementById('statCollected').textContent = `₹${totalCollected.toFixed(0)}`;
+      document.getElementById('statCash').textContent = `₹${totalCash.toFixed(0)}`;
+      document.getElementById('statPhonePe').textContent = `₹${totalPhonePe.toFixed(0)}`;
+      document.getElementById('statBalance').textContent = `₹${totalBalance.toFixed(0)}`;
 
       const body = document.getElementById('historyBody');
       const empty = document.getElementById('historyEmpty');
@@ -825,10 +1184,17 @@
         return;
       }
       empty.classList.add('hidden');
-      body.innerHTML = filtered.map(b => `
+      body.innerHTML = filtered.map(b => {
+        const pd = getBillPaymentDetails(b);
+        const modeBadge = pd.mode === 'PhonePe'
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700 whitespace-nowrap"><i class="fa-solid fa-mobile-screen-button mr-1"></i>PhonePe</span>'
+          : pd.mode === 'Split'
+            ? `<div class="space-y-0.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700 whitespace-nowrap"><i class="fa-solid fa-code-branch mr-1"></i>Split</span><div class="text-[10px] text-slate-500 whitespace-nowrap">₹${pd.cash_paid.toFixed(0)} Cash • ₹${pd.phonepe_paid.toFixed(0)} PhonePe</div></div>`
+            : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 whitespace-nowrap"><i class="fa-solid fa-money-bill-wave mr-1"></i>Cash</span>';
+        return `
         <tr class="hover:bg-slate-50">
-          <td class="p-3 font-semibold text-indigo-700">${b.invoice_no}</td>
-          <td class="p-3 text-slate-600">${b.date}</td>
+          <td class="p-3 font-semibold text-indigo-700 whitespace-nowrap">${b.invoice_no}</td>
+          <td class="p-3 text-slate-600 whitespace-nowrap">${b.date}</td>
           <td class="p-3">
             <div class="font-medium text-slate-800">${b.customer_name}</div>
             <div class="text-xs text-slate-500">${b.customer_phone || ''}</div>
@@ -838,7 +1204,9 @@
               ${b.created_by || 'admin'}
             </span>
           </td>
+          <td class="p-3">${modeBadge}</td>
           <td class="p-3 text-right font-semibold">₹${Number(b.total || 0).toFixed(0)}</td>
+          <td class="p-3 text-right font-semibold text-emerald-700">₹${Number(b.advance || 0).toFixed(0)}</td>
           <td class="p-3 text-right font-semibold ${Number(b.balance) > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${Number(b.balance || 0).toFixed(0)}</td>
           <td class="p-3 text-center whitespace-nowrap space-x-1">
             <button type="button" onclick="viewBill('${b.id}')" title="View / Edit" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded hover:bg-amber-100"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -846,7 +1214,8 @@
             ${isOwner ? `<button type="button" onclick="deleteBill('${b.id}')" title="Delete" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100"><i class="fa-solid fa-trash"></i></button>` : ''}
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function applySettingsToUI() {
@@ -876,7 +1245,7 @@
         phone: document.getElementById('setPhone').value.trim(),
         upi: document.getElementById('setUpi').value.trim()
       };
-      localStorage.setItem('svd_settings', JSON.stringify(settings));
+      try { localStorage.setItem('svd_settings', JSON.stringify(settings)); } catch (e) {}
       applySettingsToUI();
       renderPreview();
 
@@ -892,9 +1261,9 @@
             updated_at: new Date().toISOString()
           });
           if (error) throw error;
-          alert('✅ Studio settings saved to Cloud!');
+          showToast('Studio settings saved to Cloud!');
         } catch (err) {
-          alert('⚠️ Saved locally, cloud sync failed: ' + err.message);
+          showToast('Saved locally, cloud sync failed: ' + err.message, true);
         }
       }
       btn.disabled = false;
@@ -925,8 +1294,14 @@
       const username = document.getElementById('newUsername').value.trim();
       const password = document.getElementById('newPassword').value.trim();
       const role = document.getElementById('newRole').value;
-      if (!full_name || !username || !password) return alert('Name, Username, and Password anni enter cheyandi!');
-      if (!db) return alert('Supabase connect avvaledhu.');
+      if (!full_name || !username || !password) {
+        showToast('Name, Username, and Password anni enter cheyandi!', true);
+        return;
+      }
+      if (!db) {
+        showToast('Supabase connect avvaledhu.', true);
+        return;
+      }
       try {
         const { error } = await db.from('svd_users').upsert({ username, password, full_name, role }, { onConflict: 'username' });
         if (error) throw error;
@@ -934,20 +1309,20 @@
         document.getElementById('newUsername').value = '';
         document.getElementById('newPassword').value = '';
         fetchUsers();
-        alert('✅ Account saved to Supabase!');
+        showToast('Account saved to Supabase!');
       } catch (err) {
-        alert('Error: ' + err.message);
+        showToast('Error: ' + err.message, true);
       }
     }
 
     async function deleteUser(id) {
-      if (!confirm('Ee account ni delete cheyala?')) return;
       try {
         const { error } = await db.from('svd_users').delete().eq('id', id);
         if (error) throw error;
         fetchUsers();
+        showToast('Account deleted.');
       } catch (err) {
-        alert('Delete error: ' + err.message);
+        showToast('Delete error: ' + err.message, true);
       }
     }
 
@@ -975,13 +1350,13 @@
       }
       el.textContent = 'Testing connection...';
       try {
-        const { error: billsErr } = await db.from('svd_bills').select('id, created_by').limit(1);
+        const { error: billsErr } = await db.from('svd_bills').select('id, created_by, payment_mode, cash_paid, phonepe_paid').limit(1);
         if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
         const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
         if (usersErr) throw new Error('svd_users: ' + usersErr.message);
         const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
         if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables ready!</span>';
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables & payment_mode column ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${err.message}</span>`;
       }
@@ -1004,12 +1379,12 @@
           const imported = JSON.parse(reader.result);
           if (Array.isArray(imported)) {
             bills = imported;
-            localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+            try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (err) {}
             renderHistory();
-            alert(`Imported ${imported.length} bills locally.`);
+            showToast(`Imported ${imported.length} bills locally.`);
           }
         } catch {
-          alert('Invalid backup file.');
+          showToast('Invalid backup file.', true);
         }
       };
       reader.readAsText(file);
