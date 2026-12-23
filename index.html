@@ -18,7 +18,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
 
-  <!-- LOGIN SCREEN -->
+  <!-- LOGIN / REGISTER SCREEN -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-900 via-blue-900 to-slate-900">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
       <div class="text-center mb-6">
@@ -28,7 +28,9 @@
         <h1 id="loginBrand" class="text-2xl font-bold text-slate-800">Sri Varsha Digital</h1>
         <p id="loginTagline" class="text-sm text-slate-500">Photo Studio & Flex Printing • Billing Portal</p>
       </div>
-      <div class="space-y-4">
+
+      <!-- LOGIN FORM -->
+      <div id="loginForm" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
           <input id="loginUser" type="text" placeholder="admin or staff" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
@@ -41,17 +43,43 @@
         <button type="button" id="loginBtn" onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg transition shadow cursor-pointer">
           <i class="fa-solid fa-right-to-bracket mr-2"></i>Login
         </button>
+        <p class="text-center text-sm text-slate-600 pt-2">
+          New Staff? <button type="button" onclick="toggleAuthMode('register')" class="text-indigo-600 font-semibold hover:underline">Register here</button>
+        </p>
+        <div class="text-[11px] text-center text-slate-400 pt-2 space-y-0.5">
+          <p>Owner Default: <b>admin</b> / <b>varsha123</b></p>
+          <p>Staff Default: <b>staff</b> / <b>staff123</b></p>
+        </div>
       </div>
-      <div class="text-[11px] text-center text-slate-400 mt-5 space-y-0.5">
-        <p>Owner Default: <b>admin</b> / <b>varsha123</b></p>
-        <p>Staff Default: <b>staff</b> / <b>staff123</b></p>
+
+      <!-- REGISTRATION FORM -->
+      <div id="registerForm" class="space-y-4 hidden">
+        <h2 class="text-center font-bold text-slate-700 text-lg">Staff Registration</h2>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+          <input id="regName" type="text" placeholder="e.g. Suresh" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+          <input id="regUser" type="text" placeholder="e.g. suresh1" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input id="regPass" type="password" placeholder="Create password" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <p id="regError" class="text-red-600 text-sm hidden"></p>
+        <button type="button" id="regBtn" onclick="doRegister()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg transition shadow cursor-pointer">
+          <i class="fa-solid fa-user-plus mr-2"></i>Register Staff Account
+        </button>
+        <p class="text-center text-sm text-slate-600 pt-2">
+          Already have an account? <button type="button" onclick="toggleAuthMode('login')" class="text-indigo-600 font-semibold hover:underline">Back to Login</button>
+        </p>
       </div>
     </div>
   </div>
 
   <!-- MAIN APP -->
   <div id="mainApp" class="hidden min-h-screen flex flex-col">
-    <!-- Top Header -->
     <header class="bg-indigo-900 text-white shadow-md no-print">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -75,7 +103,6 @@
           </button>
         </div>
       </div>
-      <!-- Tabs -->
       <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
         <button type="button" onclick="switchTab('create')" id="tabBtn-create" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-white text-white">
           <i class="fa-solid fa-file-invoice mr-1.5"></i>Create Bill
@@ -183,6 +210,7 @@
                 <span class="inline-block bg-indigo-900 text-white text-xs font-bold px-3 py-1 rounded uppercase tracking-wider mb-2">Invoice</span>
                 <p class="text-xs text-slate-600">No: <b id="pInvNo">SVD-1001</b></p>
                 <p class="text-xs text-slate-600">Date: <b id="pDate">—</b></p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Taken By: <b id="pTakenBy">—</b></p>
               </div>
             </div>
 
@@ -245,7 +273,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="relative flex-1 min-w-[220px]">
               <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
-              <input id="searchInput" type="text" placeholder="Search customer name, phone, or invoice no..." class="w-full pl-9 pr-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" oninput="renderHistory()" />
+              <input id="searchInput" type="text" placeholder="Search customer, phone, invoice no, or staff name..." class="w-full pl-9 pr-4 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500" oninput="renderHistory()" />
             </div>
             <button type="button" onclick="fetchBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
               <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
@@ -259,6 +287,7 @@
                   <th class="p-3">Invoice No</th>
                   <th class="p-3">Date</th>
                   <th class="p-3">Customer</th>
+                  <th class="p-3">Staff / Taken By</th>
                   <th class="p-3 text-right">Total</th>
                   <th class="p-3 text-right">Balance</th>
                   <th class="p-3 text-center">Actions</th>
@@ -273,7 +302,6 @@
 
       <!-- TAB 3: SETTINGS & USERS (OWNER ONLY) -->
       <section id="tab-settings" class="hidden max-w-3xl mx-auto space-y-5">
-        <!-- Studio Details -->
         <div class="bg-white rounded-xl shadow p-6 space-y-4">
           <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Studio Details</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -303,7 +331,6 @@
           </button>
         </div>
 
-        <!-- Manage Owner & Staff Accounts -->
         <div class="bg-white rounded-xl shadow p-6 space-y-4">
           <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Manage Owner & Staff Logins (Supabase Cloud)</h2>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -334,7 +361,6 @@
           </div>
         </div>
 
-        <!-- Login History Logs -->
         <div class="bg-white rounded-xl shadow p-6 space-y-3">
           <div class="flex items-center justify-between border-b pb-2">
             <h2 class="text-lg font-bold text-slate-800">Recent Login History</h2>
@@ -357,7 +383,6 @@
           </div>
         </div>
 
-        <!-- Cloud & Backup -->
         <div class="bg-white rounded-xl shadow p-6 space-y-3">
           <h2 class="text-lg font-bold text-slate-800">Cloud & Backup</h2>
           <div class="flex flex-wrap gap-2">
@@ -379,9 +404,6 @@
   </div>
 
   <script>
-    // ==========================================
-    // SUPABASE CLOUD CONFIG
-    // ==========================================
     const SUPABASE_URL = 'https://mfwblmieiefsmeiepzdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1md2JsbWllaWVmc21laWVwemRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODU3NjIsImV4cCI6MjExMzU2MTc2Mn0.w1310gSnOlATHvzuI3HbkCWc0AMD9jwC8qZMkpoOx5I';
     let db = null;
@@ -393,8 +415,8 @@
       console.warn('Supabase init error:', e);
     }
 
-    // State
-    let currentUser = null; // { username, full_name, role: 'owner' | 'staff' }
+    let currentUser = null;
+    let viewingBillStaff = '';
     let settings = {
       brand: 'Sri Varsha Digital',
       tagline: 'Photo Studio & Flex Printing',
@@ -411,7 +433,55 @@
     let bills = [];
     let usersList = [];
 
-    // Load Cloud Studio Settings
+    function toggleAuthMode(mode) {
+      document.getElementById('loginForm').classList.toggle('hidden', mode === 'register');
+      document.getElementById('registerForm').classList.toggle('hidden', mode === 'login');
+      document.getElementById('loginError').classList.add('hidden');
+      document.getElementById('regError').classList.add('hidden');
+    }
+
+    async function doRegister() {
+      const full_name = document.getElementById('regName').value.trim();
+      const username = document.getElementById('regUser').value.trim();
+      const password = document.getElementById('regPass').value.trim();
+      const errEl = document.getElementById('regError');
+      const btn = document.getElementById('regBtn');
+
+      if (!full_name || !username || !password) {
+        errEl.textContent = 'Name, Username, and Password anni fill cheyandi!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!db) {
+        errEl.textContent = 'Supabase connect avvaledhu.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Registering...';
+      errEl.classList.add('hidden');
+
+      try {
+        const { error } = await db.from('svd_users').insert([{
+          username,
+          password,
+          full_name,
+          role: 'staff'
+        }]);
+        if (error) throw error;
+        alert('✅ Staff account registered! Ippudu login avvandi.');
+        document.getElementById('loginUser').value = username;
+        document.getElementById('loginPass').value = '';
+        toggleAuthMode('login');
+      } catch (err) {
+        errEl.textContent = err.message.includes('duplicate') ? 'Ee username already undhi. Vera username pettandi!' : ('Error: ' + err.message);
+        errEl.classList.remove('hidden');
+      }
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-user-plus mr-2"></i>Register Staff Account';
+    }
+
     async function loadCloudSettings() {
       if (!db) return;
       try {
@@ -426,12 +496,9 @@
           };
           localStorage.setItem('svd_settings', JSON.stringify(settings));
         }
-      } catch (e) {
-        console.warn('Settings load fallback:', e);
-      }
+      } catch (e) {}
     }
 
-    // Login (Owner or Staff from Supabase svd_users + log to svd_login_logs)
     async function doLogin() {
       const u = (document.getElementById('loginUser').value || '').trim();
       const p = document.getElementById('loginPass').value || '';
@@ -441,7 +508,6 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Checking...';
 
       let matched = null;
-
       if (db) {
         try {
           const { data, error } = await db
@@ -451,12 +517,9 @@
             .eq('password', p)
             .single();
           if (!error && data) matched = data;
-        } catch (e) {
-          console.warn('Supabase login check error:', e);
-        }
+        } catch (e) {}
       }
 
-      // Offline fallback default logins
       if (!matched) {
         if (u === 'admin' && p === 'varsha123') {
           matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
@@ -470,7 +533,6 @@
         errEl.classList.add('hidden');
         try { sessionStorage.setItem('svd_current_user', JSON.stringify(matched)); } catch (e) {}
 
-        // Save login info to Supabase svd_login_logs
         if (db) {
           try {
             await db.from('svd_login_logs').insert([{
@@ -478,9 +540,7 @@
               full_name: matched.full_name,
               role: matched.role
             }]);
-          } catch (e) {
-            console.warn('Login log save failed:', e);
-          }
+          } catch (e) {}
         }
 
         btn.disabled = false;
@@ -504,10 +564,7 @@
 
       const isOwner = currentUser && currentUser.role === 'owner';
       document.getElementById('userBadge').innerHTML = `<i class="fa-solid ${isOwner ? 'fa-crown text-amber-300' : 'fa-user-tie text-sky-300'} mr-1"></i>${currentUser.full_name} (${currentUser.role.toUpperCase()})`;
-
-      document.querySelectorAll('.owner-only').forEach(el => {
-        el.classList.toggle('hidden', !isOwner);
-      });
+      document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hidden', !isOwner));
 
       await loadCloudSettings();
       applySettingsToUI();
@@ -587,6 +644,7 @@
       document.getElementById('pDate').textContent = document.getElementById('invDate').value || '—';
       document.getElementById('pCustName').textContent = document.getElementById('custName').value || '—';
       document.getElementById('pCustPhone').textContent = document.getElementById('custPhone').value || '';
+      document.getElementById('pTakenBy').textContent = viewingBillStaff || (currentUser ? currentUser.full_name : '—');
 
       document.getElementById('pItemsBody').innerHTML = items.map((it, i) => `
         <tr>
@@ -628,6 +686,7 @@
     }
 
     function resetBill() {
+      viewingBillStaff = '';
       document.getElementById('custName').value = '';
       document.getElementById('custPhone').value = '';
       document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
@@ -661,7 +720,6 @@
         localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
         updateSyncBadge(true, 'Cloud Synced');
       } catch (err) {
-        console.warn('Supabase fetch fallback:', err.message);
         bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]');
         updateSyncBadge(false, 'Local Cache');
       }
@@ -681,6 +739,7 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Saving...';
 
       const t = calcTotals();
+      const takenBy = currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin';
       const bill = {
         invoice_no: document.getElementById('invNo').value.trim() || 'SVD-1001',
         date: document.getElementById('invDate').value || new Date().toISOString().split('T')[0],
@@ -691,7 +750,8 @@
         discount: t.discount,
         total: t.total,
         advance: t.advance,
-        balance: t.balance
+        balance: t.balance,
+        created_by: takenBy
       };
 
       try {
@@ -703,7 +763,6 @@
         updateSyncBadge(true, 'Cloud Synced');
         alert('✅ Bill saved to Supabase Cloud!');
       } catch (err) {
-        console.warn('Supabase save error:', err.message);
         bill.id = 'local-' + Date.now();
         bill.created_at = new Date().toISOString();
         bills.unshift(bill);
@@ -740,6 +799,7 @@
     function viewBill(id) {
       const b = bills.find(x => x.id === id);
       if (!b) return;
+      viewingBillStaff = b.created_by || 'admin';
       document.getElementById('invNo').value = b.invoice_no;
       document.getElementById('invDate').value = b.date;
       document.getElementById('custName').value = b.customer_name;
@@ -755,7 +815,7 @@
 
     function shareWhatsAppBill(b) {
       const lines = (b.items || []).map(it => `• ${it.desc}: ${it.qty} x ₹${it.rate} = ₹${(it.qty * it.rate).toFixed(0)}`).join('\n');
-      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}\nCustomer: ${b.customer_name}\n\n${lines}\n\nTotal: ₹${b.total}\nAdvance: ₹${b.advance}\n*Balance Due: ₹${b.balance}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
+      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}\nCustomer: ${b.customer_name}\nOrder By: ${b.created_by || 'Staff'}\n\n${lines}\n\nTotal: ₹${b.total}\nAdvance: ₹${b.advance}\n*Balance Due: ₹${b.balance}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
       const phone = (b.customer_phone || '').replace(/\D/g, '');
       const url = phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank');
@@ -768,6 +828,7 @@
         date: document.getElementById('invDate').value,
         customer_name: document.getElementById('custName').value || 'Customer',
         customer_phone: document.getElementById('custPhone').value,
+        created_by: viewingBillStaff || (currentUser ? currentUser.full_name : 'Staff'),
         items,
         ...t
       });
@@ -779,7 +840,8 @@
       const filtered = bills.filter(b =>
         (b.customer_name || '').toLowerCase().includes(q) ||
         (b.customer_phone || '').toLowerCase().includes(q) ||
-        (b.invoice_no || '').toLowerCase().includes(q)
+        (b.invoice_no || '').toLowerCase().includes(q) ||
+        (b.created_by || '').toLowerCase().includes(q)
       );
 
       document.getElementById('statCount').textContent = filtered.length;
@@ -801,6 +863,11 @@
           <td class="p-3">
             <div class="font-medium text-slate-800">${b.customer_name}</div>
             <div class="text-xs text-slate-500">${b.customer_phone || ''}</div>
+          </td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">
+              ${b.created_by || 'admin'}
+            </span>
           </td>
           <td class="p-3 text-right font-semibold">₹${Number(b.total || 0).toFixed(0)}</td>
           <td class="p-3 text-right font-semibold ${Number(b.balance) > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${Number(b.balance || 0).toFixed(0)}</td>
@@ -865,7 +932,6 @@
       btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Studio Settings';
     }
 
-    // USERS MANAGEMENT (OWNER ONLY)
     async function fetchUsers() {
       if (!db) return;
       try {
@@ -882,9 +948,7 @@
             </td>
           </tr>
         `).join('');
-      } catch (e) {
-        console.warn('Fetch users failed:', e);
-      }
+      } catch (e) {}
     }
 
     async function addUserAccount() {
@@ -892,10 +956,7 @@
       const username = document.getElementById('newUsername').value.trim();
       const password = document.getElementById('newPassword').value.trim();
       const role = document.getElementById('newRole').value;
-      if (!full_name || !username || !password) {
-        alert('Name, Username, and Password anni enter cheyandi!');
-        return;
-      }
+      if (!full_name || !username || !password) return alert('Name, Username, and Password anni enter cheyandi!');
       if (!db) return alert('Supabase connect avvaledhu.');
       try {
         const { error } = await db.from('svd_users').upsert({ username, password, full_name, role }, { onConflict: 'username' });
@@ -934,9 +995,7 @@
             <td class="p-2 text-xs text-slate-500">${new Date(l.login_time).toLocaleString('en-IN')}</td>
           </tr>
         `).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">No login records yet.</td></tr>';
-      } catch (e) {
-        console.warn('Fetch logs failed:', e);
-      }
+      } catch (e) {}
     }
 
     async function testCloudConnection() {
@@ -947,13 +1006,13 @@
       }
       el.textContent = 'Testing connection...';
       try {
-        const { error: billsErr } = await db.from('svd_bills').select('id').limit(1);
+        const { error: billsErr } = await db.from('svd_bills').select('id, created_by').limit(1);
         if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
         const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
         if (usersErr) throw new Error('svd_users: ' + usersErr.message);
         const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
         if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! svd_bills, svd_users & svd_login_logs anni ready ga unnai!</span>';
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${err.message}</span>`;
       }
@@ -987,7 +1046,6 @@
       reader.readAsText(file);
     }
 
-    // Auto-login if session active
     try {
       const savedUser = JSON.parse(sessionStorage.getItem('svd_current_user') || 'null');
       if (savedUser && savedUser.username) {
