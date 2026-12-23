@@ -334,10 +334,10 @@
 
   <script>
     // ==========================================
-    // SAFE INITIALIZATION (Login works even if Supabase fails to load)
+    // SUPABASE CLOUD CONFIG (Legacy anon public key)
     // ==========================================
     const SUPABASE_URL = 'https://mfwblmieiefsmeiepzdm.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_2G0U-suTcWi7yAGS8mcbAQ_wsvqwvPjOk';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1md2JsbWllaWVmc21laWVwemRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODU3NjIsImV4cCI6MjExMzU2MTc2Mn0.w1310gSnOlATHvzuI3HbkCWc0AMD9jwC8qZMkpoOx5I';
     let db = null;
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
@@ -365,7 +365,6 @@
     let items = [];
     let bills = [];
 
-    // Login Function (Guaranteed to work independently)
     function doLogin() {
       const u = (document.getElementById('loginUser').value || '').trim();
       const p = document.getElementById('loginPass').value || '';
@@ -408,7 +407,6 @@
       if (tab === 'history') fetchBills();
     }
 
-    // Items management
     function addItemRow(desc = '', qty = 1, rate = 0) {
       items.push({ desc, qty, rate });
       renderItems();
@@ -512,7 +510,6 @@
       b.className = `text-xs px-2.5 py-1 rounded-full border ${online ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30' : 'bg-amber-500/20 text-amber-200 border-amber-400/30'}`;
     }
 
-    // Supabase Operations
     async function fetchBills() {
       if (!db) {
         bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]');
@@ -676,7 +673,6 @@
       `).join('');
     }
 
-    // Settings
     function applySettingsToUI() {
       document.getElementById('headerBrand').textContent = settings.brand;
       document.getElementById('pBrand').textContent = settings.brand;
@@ -753,7 +749,6 @@
       reader.readAsText(file);
     }
 
-    // Auto-login if session active
     try {
       if (sessionStorage.getItem('svd_logged_in') === '1') {
         initApp();
