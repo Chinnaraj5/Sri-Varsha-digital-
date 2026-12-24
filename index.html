@@ -129,8 +129,11 @@
                 <input id="invNo" type="text" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold bg-slate-50" oninput="renderPreview()" />
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500">Date</label>
-                <input id="invDate" type="date" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
+                <label class="text-xs font-medium text-slate-500">Date & Time</label>
+                <div class="flex gap-1.5 mt-1">
+                  <input id="invDate" type="date" class="w-full px-2.5 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
+                  <input id="invTime" type="time" class="w-28 px-2 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
+                </div>
               </div>
               <div>
                 <label class="text-xs font-medium text-slate-500">Customer Name *</label>
@@ -250,7 +253,7 @@
               <div class="text-right">
                 <span class="inline-block bg-indigo-900 text-white text-xs font-bold px-3 py-1 rounded uppercase tracking-wider mb-2">Invoice</span>
                 <p class="text-xs text-slate-600">No: <b id="pInvNo">SVD-1001</b></p>
-                <p class="text-xs text-slate-600">Date: <b id="pDate">—</b></p>
+                <p class="text-xs text-slate-600">Date: <b id="pDate">—</b> <span id="pTime" class="text-[11px] text-slate-500 font-medium"></span></p>
                 <p class="text-[11px] text-slate-500 mt-0.5">Taken By: <b id="pTakenBy">—</b></p>
                 <p class="text-[11px] text-slate-500 mt-0.5">Payment: <b id="pPayMode" class="text-emerald-700">Cash</b></p>
               </div>
@@ -376,7 +379,7 @@
               <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
                 <tr>
                   <th class="p-3">Invoice No</th>
-                  <th class="p-3">Date</th>
+                  <th class="p-3">Date & Time</th>
                   <th class="p-3">Customer</th>
                   <th class="p-3">Staff / Taken By</th>
                   <th class="p-3">Payments</th>
@@ -713,6 +716,34 @@
       return new Date().toISOString().split('T')[0];
     }
 
+    function nowTimeHHMM() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function extractTimeHHMM(billTime, createdAt = null) {
+      if (billTime && /^\d{2}:\d{2}/.test(String(billTime))) {
+        return String(billTime).slice(0, 5);
+      }
+      if (createdAt) {
+        const dt = new Date(createdAt);
+        if (!isNaN(dt.getTime())) {
+          return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        }
+      }
+      return '';
+    }
+
+    function formatTime12h(hhmm, createdAt = null) {
+      const raw = extractTimeHHMM(hhmm, createdAt);
+      if (!raw) return '';
+      const [h, m] = raw.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return '';
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 || 12;
+      return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
     function offsetISO(days) {
       const d = new Date();
       d.setDate(d.getDate() + days);
@@ -732,6 +763,7 @@
           id: 'local-sample-1001',
           invoice_no: 'SVD-1001',
           date: today,
+          bill_time: '10:30',
           customer_name: 'Ramesh Kumar',
           customer_phone: '9848012345',
           items: [
@@ -757,6 +789,7 @@
           id: 'local-sample-1002',
           invoice_no: 'SVD-1002',
           date: yesterday,
+          bill_time: '16:15',
           customer_name: 'Suresh Reddy',
           customer_phone: '9010123456',
           items: [
@@ -782,6 +815,7 @@
           id: 'local-sample-1003',
           invoice_no: 'SVD-1003',
           date: today,
+          bill_time: '17:20',
           customer_name: 'Lakshmi Devi',
           customer_phone: '9440112233',
           items: [
@@ -928,7 +962,7 @@
       return { ...summarizePayments(list), payments: list };
     }
 
-    function cacheBillPaymentInfo(invoiceNo, list) {
+    function cacheBillPaymentInfo(invoiceNo, list, billTime = '') {
       if (!invoiceNo) return;
       const clean = normalizePaymentsList(list);
       const summary = summarizePayments(clean);
@@ -936,7 +970,8 @@
         mode: summary.mode,
         cash_paid: summary.cash_paid,
         phonepe_paid: summary.phonepe_paid,
-        payments: clean
+        payments: clean,
+        bill_time: billTime || (paymentModeMap[invoiceNo]?.bill_time || '')
       };
       try { localStorage.setItem('svd_payment_modes', JSON.stringify(paymentModeMap)); } catch (e) {}
     }
@@ -1145,6 +1180,9 @@
       if (!document.getElementById('invDate').value) {
         document.getElementById('invDate').value = today;
       }
+      if (!document.getElementById('invTime').value) {
+        document.getElementById('invTime').value = nowTimeHHMM();
+      }
       const monthInput = document.getElementById('monthFilter');
       if (monthInput && !monthInput.value) {
         monthInput.value = today.slice(0, 7);
@@ -1241,6 +1279,9 @@
     function renderPreview() {
       document.getElementById('pInvNo').textContent = document.getElementById('invNo').value || 'SVD-1001';
       document.getElementById('pDate').textContent = document.getElementById('invDate').value || '—';
+      const invTimeVal = document.getElementById('invTime')?.value || '';
+      const formattedTime = formatTime12h(invTimeVal);
+      document.getElementById('pTime').textContent = formattedTime ? `• ${formattedTime}` : '';
       document.getElementById('pCustName').textContent = document.getElementById('custName').value || '—';
       document.getElementById('pCustPhone').textContent = document.getElementById('custPhone').value || '';
       document.getElementById('pTakenBy').textContent = viewingBillStaff || (currentUser ? currentUser.full_name : '—');
@@ -1337,6 +1378,7 @@
       document.getElementById('custName').value = '';
       document.getElementById('custPhone').value = '';
       document.getElementById('invDate').value = today;
+      document.getElementById('invTime').value = nowTimeHHMM();
       document.getElementById('discountInput').value = 0;
       items = [{ desc: '', qty: 1, rate: 0 }];
       payments = [{ date: today, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser ? currentUser.full_name : '' }];
@@ -1369,8 +1411,10 @@
         if (data && data.length > 0) {
           bills = data.map(b => {
             const pd = getBillPaymentDetails(b);
+            const cachedTime = b.invoice_no && paymentModeMap[b.invoice_no]?.bill_time ? paymentModeMap[b.invoice_no].bill_time : '';
             return {
               ...b,
+              bill_time: b.bill_time || cachedTime || extractTimeHHMM('', b.created_at),
               payments: pd.payments,
               payment_mode: pd.mode,
               cash_paid: pd.cash_paid,
@@ -1403,32 +1447,37 @@
 
       const isMissingCol = (msg) => {
         const m = String(msg || '').toLowerCase();
-        return m.includes('payments') || m.includes('cash_paid') || m.includes('phonepe_paid') || m.includes('payment_mode');
+        return m.includes('bill_time') || m.includes('payments') || m.includes('cash_paid') || m.includes('phonepe_paid') || m.includes('payment_mode');
       };
 
-      let { data, error } = await runSave(payload);
+      let working = { ...payload };
+      let { data, error } = await runSave(working);
       let usedFallback = false;
+
+      if (error && String(error.message || '').toLowerCase().includes('bill_time')) {
+        delete working.bill_time;
+        const retryTime = await runSave(working);
+        data = retryTime.data;
+        error = retryTime.error;
+      }
 
       if (error && isMissingCol(error.message)) {
         usedFallback = true;
-        const fb1 = { ...payload };
-        delete fb1.payments;
-        const retry1 = await runSave(fb1);
+        delete working.payments;
+        const retry1 = await runSave(working);
         data = retry1.data;
         error = retry1.error;
 
         if (error && isMissingCol(error.message)) {
-          const fb2 = { ...fb1 };
-          delete fb2.cash_paid;
-          delete fb2.phonepe_paid;
-          const retry2 = await runSave(fb2);
+          delete working.cash_paid;
+          delete working.phonepe_paid;
+          const retry2 = await runSave(working);
           data = retry2.data;
           error = retry2.error;
 
           if (error && isMissingCol(error.message)) {
-            const fb3 = { ...fb2 };
-            delete fb3.payment_mode;
-            const retry3 = await runSave(fb3);
+            delete working.payment_mode;
+            const retry3 = await runSave(working);
             data = retry3.data;
             error = retry3.error;
           }
@@ -1453,10 +1502,12 @@
       const t = calcTotals();
       const takenBy = viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin');
       const invoice_no = document.getElementById('invNo').value.trim() || 'SVD-1001';
+      const bill_time = document.getElementById('invTime').value || nowTimeHHMM();
 
       const bill = {
         invoice_no,
         date: document.getElementById('invDate').value || todayISO(),
+        bill_time,
         customer_name,
         customer_phone: document.getElementById('custPhone').value.trim(),
         items: items.filter(it => it.desc || it.rate > 0),
@@ -1472,7 +1523,7 @@
         payments: cleanPayments
       };
 
-      cacheBillPaymentInfo(invoice_no, cleanPayments);
+      cacheBillPaymentInfo(invoice_no, cleanPayments, bill_time);
       const isEdit = editingBillId !== null;
 
       try {
@@ -1482,13 +1533,13 @@
         if (isEdit) {
           const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
           if (idx !== -1 && data && data[0]) {
-            bills[idx] = { ...data[0], payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid };
+            bills[idx] = { ...data[0], bill_time, payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid };
           }
           showToast(usedFallback
             ? 'Bill updated! Add payments JSONB column in Supabase to cloud-sync payment history.'
             : 'Bill & payment history updated in Supabase Cloud!');
         } else if (data && data[0]) {
-          bills.unshift({ ...data[0], payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid });
+          bills.unshift({ ...data[0], bill_time, payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid });
           showToast(usedFallback
             ? 'Bill saved! Add payments JSONB column in Supabase to cloud-sync payment history.'
             : 'New bill saved to Supabase Cloud!');
@@ -1618,7 +1669,7 @@
         payments: updatedPayments
       };
 
-      cacheBillPaymentInfo(b.invoice_no, updatedPayments);
+      cacheBillPaymentInfo(b.invoice_no, updatedPayments, b.bill_time || '');
 
       try {
         if (db && !String(b.id).startsWith('local-')) {
@@ -1673,6 +1724,7 @@
       viewingBillStaff = b.created_by || 'admin';
       document.getElementById('invNo').value = b.invoice_no;
       document.getElementById('invDate').value = b.date;
+      document.getElementById('invTime').value = extractTimeHHMM(b.bill_time, b.created_at) || nowTimeHHMM();
       document.getElementById('custName').value = b.customer_name;
       document.getElementById('custPhone').value = b.customer_phone || '';
       document.getElementById('discountInput').value = b.discount || 0;
@@ -1695,11 +1747,12 @@
 
     function shareWhatsAppBill(b) {
       const pd = getBillPaymentDetails(b);
+      const timeStr = formatTime12h(b.bill_time, b.created_at);
       const lines = (b.items || []).map(it => `• ${it.desc}: ${it.qty} x ₹${it.rate} = ₹${(it.qty * it.rate).toFixed(0)}`).join('\n');
       const payLines = pd.payments.length > 0
         ? '\n\n*Payments Received:*\n' + pd.payments.map(p => `• ${p.date}: ₹${p.amount.toFixed(0)} (${p.mode}${p.note ? ' - ' + p.note : ''})`).join('\n')
         : '';
-      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}\nCustomer: ${b.customer_name}\nOrder By: ${b.created_by || 'Staff'}\n\n${lines}\n\nTotal: ₹${b.total}${payLines}\n\nTotal Paid: ₹${pd.total_paid}\n*Balance Due: ₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid)}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
+      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}${timeStr ? ` ${timeStr}` : ''}\nCustomer: ${b.customer_name}\nOrder By: ${b.created_by || 'Staff'}\n\n${lines}\n\nTotal: ₹${b.total}${payLines}\n\nTotal Paid: ₹${pd.total_paid}\n*Balance Due: ₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid)}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
       const phone = (b.customer_phone || '').replace(/\D/g, '');
       const url = phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank');
@@ -1710,6 +1763,7 @@
       shareWhatsAppBill({
         invoice_no: document.getElementById('invNo').value,
         date: document.getElementById('invDate').value,
+        bill_time: document.getElementById('invTime').value || nowTimeHHMM(),
         customer_name: document.getElementById('custName').value || 'Customer',
         customer_phone: document.getElementById('custPhone').value,
         created_by: viewingBillStaff || (currentUser ? currentUser.full_name : 'Staff'),
@@ -1801,6 +1855,7 @@
         const paid = pd.total_paid;
         const balance = Math.max(0, total - paid);
         const isPrevMonthBill = viewScope === 'month' && String(b.date || '').slice(0, 7) !== selectedMonth;
+        const timeStr = formatTime12h(b.bill_time, b.created_at);
 
         const modeBadge = paid <= 0
           ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap">Unpaid</span>'
@@ -1816,7 +1871,10 @@
             ${escapeHtml(b.invoice_no)}
             ${isPrevMonthBill ? '<div class="text-[10px] font-medium text-amber-600">Paid this month</div>' : ''}
           </td>
-          <td class="p-3 text-slate-600 whitespace-nowrap">${escapeHtml(b.date)}</td>
+          <td class="p-3 text-slate-600 whitespace-nowrap">
+            <div>${escapeHtml(b.date)}</div>
+            ${timeStr ? `<div class="text-[10px] text-slate-400 font-medium">${escapeHtml(timeStr)}</div>` : ''}
+          </td>
           <td class="p-3">
             <div class="font-medium text-slate-800">${escapeHtml(b.customer_name)}</div>
             <div class="text-xs text-slate-500">${escapeHtml(b.customer_phone || '')}</div>
