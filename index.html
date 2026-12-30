@@ -822,6 +822,14 @@
       return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
     }
 
+    function formatDateDMY(iso) {
+      if (!iso) return '—';
+      const parts = String(iso).slice(0, 10).split('-');
+      if (parts.length !== 3) return iso;
+      const [y, m, d] = parts;
+      return `${d}-${m}-${y}`;
+    }
+
     function offsetISO(days) {
       const d = new Date();
       d.setDate(d.getDate() + days);
@@ -1391,7 +1399,7 @@
 
     function renderPreview() {
       document.getElementById('pInvNo').textContent = document.getElementById('invNo').value || 'SVD-1001';
-      document.getElementById('pDate').textContent = document.getElementById('invDate').value || '—';
+      document.getElementById('pDate').textContent = formatDateDMY(document.getElementById('invDate').value);
       const invTimeVal = document.getElementById('invTime')?.value || '';
       const formattedTime = formatTime12h(invTimeVal);
       document.getElementById('pTime').textContent = formattedTime ? `• ${formattedTime}` : '';
@@ -1441,7 +1449,7 @@
           return `
           <div class="flex justify-between items-start gap-2 border-b border-slate-200/70 last:border-b-0 pb-1">
             <div>
-              <div>• <b>${escapeHtml(p.date)}</b>${pTimeStr ? ` <span class="text-[11px] text-slate-500">(${escapeHtml(pTimeStr)})</span>` : ''} — ${escapeHtml(p.mode)}${p.note ? ` (${escapeHtml(p.note)})` : ''}</div>
+              <div>• <b>${escapeHtml(formatDateDMY(p.date))}</b>${pTimeStr ? ` <span class="text-[11px] text-slate-500">(${escapeHtml(pTimeStr)})</span>` : ''} — ${escapeHtml(p.mode)}${p.note ? ` (${escapeHtml(p.note)})` : ''}</div>
               <div class="text-[11px] text-slate-500 pl-2.5">Received by: <b>${escapeHtml(recBy)}</b></div>
             </div>
             <span class="font-semibold whitespace-nowrap">₹${p.amount.toFixed(2)}</span>
@@ -1728,7 +1736,7 @@
           <div class="flex items-center justify-between text-xs bg-slate-50 border rounded-lg px-2.5 py-2">
             <div>
               <div>
-                <span class="font-semibold text-slate-700">${escapeHtml(p.date)}</span>
+                <span class="font-semibold text-slate-700">${escapeHtml(formatDateDMY(p.date))}</span>
                 ${pTimeStr ? `<span class="text-[10px] text-slate-500 ml-1">${escapeHtml(pTimeStr)}</span>` : ''}
                 <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${p.mode === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(p.mode)}</span>
               </div>
@@ -1893,10 +1901,10 @@
         ? '\n\n*Payments Received:*\n' + pd.payments.map(p => {
             const pTime = formatTime12h(p.time);
             const recBy = p.received_by || b.created_by || '';
-            return `• ${p.date}${pTime ? ' ' + pTime : ''}: ₹${p.amount.toFixed(0)} (${p.mode}${p.note ? ' - ' + p.note : ''})${recBy ? ` [By: ${recBy}]` : ''}`;
+            return `• ${formatDateDMY(p.date)}${pTime ? ' ' + pTime : ''}: ₹${p.amount.toFixed(0)} (${p.mode}${p.note ? ' - ' + p.note : ''})${recBy ? ` [By: ${recBy}]` : ''}`;
           }).join('\n')
         : '';
-      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${b.date}${timeStr ? ` ${timeStr}` : ''}\nCustomer: ${b.customer_name}\nOrder By: ${b.created_by || 'Staff'}\n\n${lines}\n\nTotal: ₹${b.total}${payLines}\n\nTotal Paid: ₹${pd.total_paid}\n*Balance Due: ₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid)}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
+      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${formatDateDMY(b.date)}${timeStr ? ` ${timeStr}` : ''}\nCustomer: ${b.customer_name}\nOrder By: ${b.created_by || 'Staff'}\n\n${lines}\n\nTotal: ₹${b.total}${payLines}\n\nTotal Paid: ₹${pd.total_paid}\n*Balance Due: ₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid)}*${settings.upi ? `\nUPI: ${settings.upi}` : ''}\n\nThank you!`;
       const phone = (b.customer_phone || '').replace(/\D/g, '');
       const url = phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank');
@@ -2016,7 +2024,7 @@
             ${isPrevMonthBill ? '<div class="text-[10px] font-medium text-amber-600">Paid this month</div>' : ''}
           </td>
           <td class="p-3 text-slate-600 whitespace-nowrap">
-            <div>${escapeHtml(b.date)}</div>
+            <div>${escapeHtml(formatDateDMY(b.date))}</div>
             ${timeStr ? `<div class="text-[10px] text-slate-400 font-medium">${escapeHtml(timeStr)}</div>` : ''}
           </td>
           <td class="p-3">
@@ -2155,7 +2163,7 @@
         <tr class="hover:bg-slate-50">
           <td class="p-3 font-semibold text-indigo-700 whitespace-nowrap">${escapeHtml(b.invoice_no)}</td>
           <td class="p-3 text-slate-600 whitespace-nowrap">
-            <div>${escapeHtml(b.date)}</div>
+            <div>${escapeHtml(formatDateDMY(b.date))}</div>
             ${timeStr ? `<div class="text-[10px] text-slate-400 font-medium">${escapeHtml(timeStr)}</div>` : ''}
           </td>
           <td class="p-3">
@@ -2255,7 +2263,7 @@
           <td class="p-3 text-slate-500 text-xs">${i + 1}</td>
           <td class="p-3 font-semibold text-indigo-700 whitespace-nowrap">
             ${escapeHtml(e.invoice_no)}
-            ${e.bill_date !== selectedDate ? `<div class="text-[10px] font-medium text-amber-600">Old bill (${escapeHtml(e.bill_date)})</div>` : ''}
+            ${e.bill_date !== selectedDate ? `<div class="text-[10px] font-medium text-amber-600">Old bill (${escapeHtml(formatDateDMY(e.bill_date))})</div>` : ''}
           </td>
           <td class="p-3">
             <div class="font-medium text-slate-800">${escapeHtml(e.customer_name)}</div>
