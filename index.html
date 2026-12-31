@@ -577,10 +577,16 @@
           </button>
         </div>
 
+        <!-- SEPARATE STAFF TABS BAR -->
+        <div class="bg-white rounded-xl shadow p-2.5 overflow-x-auto">
+          <div id="salaryStaffTabs" class="flex items-center gap-2 min-w-max"></div>
+        </div>
+
         <!-- Add Salary Payment Form -->
         <div class="bg-white rounded-xl shadow p-5 space-y-4">
           <h3 class="font-bold text-slate-800 text-base border-b pb-2">
-            <i class="fa-solid fa-plus-circle text-emerald-600 mr-1.5"></i>Record Staff Salary / Advance
+            <i class="fa-solid fa-plus-circle text-emerald-600 mr-1.5"></i>
+            <span id="salFormHeading">Record Staff Salary / Advance</span>
           </h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <div class="lg:col-span-2">
@@ -622,7 +628,7 @@
         <!-- Salary Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
-            <p class="text-xs text-slate-500 uppercase font-semibold">Total Salary Paid</p>
+            <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTotalLabel">Total Salary Paid</p>
             <p id="salStatTotal" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p>
             <p id="salStatCount" class="text-[11px] text-slate-500 mt-1">0 payments</p>
           </div>
@@ -636,9 +642,6 @@
           </div>
         </div>
 
-        <!-- Staff-wise Salary Summary Cards -->
-        <div id="salaryStaffCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-
         <!-- Salary History Table -->
         <div class="bg-white rounded-xl shadow p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -646,14 +649,9 @@
               <i class="fa-solid fa-clock-rotate-left text-indigo-600 mr-1.5"></i>
               <span id="salTableHeading">All Salary Payments</span>
             </h3>
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <div class="relative flex-1 sm:w-64">
-                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
-                <input id="salSearchInput" type="text" placeholder="Search staff, note, mode..." oninput="renderSalaries()" class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-              <button type="button" onclick="selectedSalaryStaff = 'ALL'; renderSalaries()" class="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-700">
-                Show All
-              </button>
+            <div class="relative w-full sm:w-64">
+              <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+              <input id="salSearchInput" type="text" placeholder="Search staff, note, mode..." oninput="renderSalaries()" class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
           </div>
 
@@ -673,7 +671,7 @@
               <tbody id="salariesBody" class="divide-y"></tbody>
             </table>
           </div>
-          <p id="salariesEmpty" class="text-center text-slate-400 py-6 text-sm hidden">Ee period lo salary payments levu.</p>
+          <p id="salariesEmpty" class="text-center text-slate-400 py-6 text-sm hidden">Ee staff ki ee period lo salary payments levu.</p>
         </div>
       </section>
 
@@ -2180,7 +2178,7 @@
       }).join('');
     }
 
-    // --- STAFF SALARIES LOGIC (OWNER ONLY) ---
+    // --- STAFF SALARIES LOGIC WITH SEPARATE TABS (OWNER ONLY) ---
     function updateStaffNameSuggestions() {
       const dl = document.getElementById('staffNameSuggestions');
       if (!dl) return;
@@ -2188,6 +2186,15 @@
       usersList.forEach(u => { if (u.full_name) names.add(u.full_name); });
       salaries.forEach(s => { if (s.staff_name) names.add(s.staff_name); });
       dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+    }
+
+    function selectSalaryTab(name) {
+      selectedSalaryStaff = name;
+      const staffInput = document.getElementById('salStaffName');
+      if (staffInput && name !== 'ALL') {
+        staffInput.value = name;
+      }
+      renderSalaries();
     }
 
     async function fetchSalaries() {
@@ -2286,50 +2293,78 @@
 
       const periodRows = salaries.filter(s => salaryScope === 'all' || String(s.pay_date || '').slice(0, 7) === selectedMonth);
 
-      let totalPaid = 0, cashPaid = 0, phonepePaid = 0;
+      const allStaffSet = new Set();
+      usersList.forEach(u => { if (u.full_name && u.role !== 'owner') allStaffSet.add(u.full_name.trim()); });
+      periodRows.forEach(s => { if (s.staff_name) allStaffSet.add(s.staff_name.trim()); });
+
       const byStaff = {};
+      allStaffSet.forEach(name => {
+        byStaff[name] = { name, total: 0, cash: 0, phonepe: 0, count: 0 };
+      });
+
+      let grandTotal = 0;
       periodRows.forEach(s => {
         const amt = Number(s.amount) || 0;
         const name = (s.staff_name || 'Unknown').trim();
+        grandTotal += amt;
+        if (!byStaff[name]) byStaff[name] = { name, total: 0, cash: 0, phonepe: 0, count: 0 };
+        byStaff[name].total += amt;
+        byStaff[name].count += 1;
+        if (normalizeSingleMode(s.mode) === 'PhonePe') byStaff[name].phonepe += amt;
+        else byStaff[name].cash += amt;
+      });
+
+      const staffNames = Object.keys(byStaff).sort((a, b) => byStaff[b].total - byStaff[a].total);
+      if (selectedSalaryStaff !== 'ALL' && !byStaff[selectedSalaryStaff]) selectedSalaryStaff = 'ALL';
+
+      const tabsEl = document.getElementById('salaryStaffTabs');
+      if (tabsEl) {
+        const allActive = selectedSalaryStaff === 'ALL';
+        const allBtn = `
+          <button type="button" onclick="selectSalaryTab('ALL')"
+            class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${allActive ? 'bg-indigo-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+            <i class="fa-solid fa-users"></i>All Staff <span class="opacity-80">(₹${grandTotal.toFixed(0)})</span>
+          </button>`;
+        const staffBtns = staffNames.map(name => {
+          const st = byStaff[name];
+          const active = selectedSalaryStaff === name;
+          const safeJs = escapeHtml(name).replace(/'/g, "\\'");
+          return `
+            <button type="button" onclick="selectSalaryTab('${safeJs}')"
+              class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${active ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
+              <i class="fa-solid fa-user-tie"></i>${escapeHtml(st.name)} <span class="opacity-85">(₹${st.total.toFixed(0)})</span>
+            </button>`;
+        }).join('');
+        tabsEl.innerHTML = allBtn + staffBtns;
+      }
+
+      const tabRows = selectedSalaryStaff === 'ALL'
+        ? periodRows
+        : periodRows.filter(s => (s.staff_name || 'Unknown').trim() === selectedSalaryStaff);
+
+      let totalPaid = 0, cashPaid = 0, phonepePaid = 0;
+      tabRows.forEach(s => {
+        const amt = Number(s.amount) || 0;
         totalPaid += amt;
         if (normalizeSingleMode(s.mode) === 'PhonePe') phonepePaid += amt;
         else cashPaid += amt;
-        if (!byStaff[name]) byStaff[name] = { name, total: 0, count: 0 };
-        byStaff[name].total += amt;
-        byStaff[name].count += 1;
       });
 
+      document.getElementById('salStatTotalLabel').textContent =
+        selectedSalaryStaff === 'ALL' ? 'Total Salary Paid (All Staff)' : `${selectedSalaryStaff} — Total Paid`;
+      document.getElementById('salFormHeading').textContent =
+        selectedSalaryStaff === 'ALL' ? 'Record Staff Salary / Advance' : `Add Salary / Advance for ${selectedSalaryStaff}`;
       document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
-      document.getElementById('salStatCount').textContent = `${periodRows.length} payment${periodRows.length !== 1 ? 's' : ''}`;
+      document.getElementById('salStatCount').textContent = `${tabRows.length} payment${tabRows.length !== 1 ? 's' : ''}`;
       document.getElementById('salStatCash').textContent = `₹${cashPaid.toFixed(0)}`;
       document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
-
-      if (selectedSalaryStaff !== 'ALL' && !byStaff[selectedSalaryStaff]) selectedSalaryStaff = 'ALL';
-
-      const cardsEl = document.getElementById('salaryStaffCards');
-      const staffNames = Object.keys(byStaff).sort((a, b) => byStaff[b].total - byStaff[a].total);
-      cardsEl.innerHTML = staffNames.map(name => {
-        const st = byStaff[name];
-        const active = selectedSalaryStaff === name;
-        return `
-          <div onclick="selectedSalaryStaff='${escapeHtml(name).replace(/'/g, "\\'")}'; renderSalaries()" class="cursor-pointer bg-white rounded-xl shadow p-3.5 border-2 transition ${active ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-transparent hover:border-emerald-200'}">
-            <div class="flex justify-between items-center">
-              <span class="font-bold text-slate-800 text-sm truncate pr-2">${escapeHtml(st.name)}</span>
-              <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-semibold">${st.count}x</span>
-            </div>
-            <p class="text-lg font-extrabold text-emerald-700 mt-1">₹${st.total.toFixed(0)}</p>
-          </div>
-        `;
-      }).join('');
 
       document.getElementById('salTableHeading').textContent =
         selectedSalaryStaff === 'ALL' ? 'All Salary Payments' : `${selectedSalaryStaff} — Salary History`;
 
-      const filtered = periodRows.filter(s => {
-        const name = (s.staff_name || 'Unknown').trim();
-        if (selectedSalaryStaff !== 'ALL' && name !== selectedSalaryStaff) return false;
+      const filtered = tabRows.filter(s => {
         if (!q) return true;
-        return `${name} ${s.note || ''} ${s.mode || ''} ${formatDateDMY(s.pay_date)}`.toLowerCase().includes(q);
+        return `${s.staff_name || ''} ${s.note || ''} ${s.mode || ''} ${formatDateDMY(s.pay_date)}`.toLowerCase().includes(q);
       });
 
       const body = document.getElementById('salariesBody');
