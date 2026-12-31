@@ -582,26 +582,34 @@
           <div id="salaryStaffTabs" class="flex items-center gap-2 min-w-max"></div>
         </div>
 
-        <!-- Set Monthly Fixed Salary & Salary Day Bar (Supabase synced!) -->
+        <!-- Set Monthly Fixed Salary, Salary Day & Old Pending Bar (Supabase synced!) -->
         <div id="monthlyTargetBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="text-sm font-bold text-indigo-900">
-              <i class="fa-solid fa-sliders mr-1.5"></i><span id="targetStaffLabel">Staff</span> — Monthly Salary & Salary Day
+              <i class="fa-solid fa-sliders mr-1.5"></i><span id="targetStaffLabel">Staff</span> — Monthly Salary, Day & Old Pending
             </p>
-            <p class="text-xs text-indigo-700">Set chesina Salary Day roju automatic ga Pending Salary lo add avtundhi.</p>
+            <p class="text-xs text-indigo-700">Set chesina Salary Day roju automatic ga Pending Salary lo add avtundhi. Paatha pending amount & months ikkada add cheyochu.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex items-center gap-1">
               <span class="text-xs font-semibold text-slate-600">Salary ₹</span>
-              <input id="salTargetInput" type="number" min="0" step="100" placeholder="15000" class="w-28 px-2.5 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="salTargetInput" type="number" min="0" step="100" placeholder="15000" class="w-24 px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div class="flex items-center gap-1">
               <span class="text-xs font-semibold text-slate-600">Day (1-31)</span>
-              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-16 px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-14 px-1.5 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div class="flex items-center gap-1">
               <span class="text-xs font-semibold text-slate-600">Start</span>
               <input id="salStartDateInput" type="date" class="px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-semibold text-red-600">Old Due ₹</span>
+              <input id="salOldPendingInput" type="number" min="0" step="100" placeholder="0" class="w-24 px-2 py-1.5 border border-red-300 bg-white rounded-lg text-sm font-bold text-red-600 outline-none focus:ring-2 focus:ring-red-400" />
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-semibold text-red-600">Old Mo</span>
+              <input id="salOldMonthsInput" type="number" min="0" step="0.5" placeholder="0" class="w-14 px-1.5 py-1.5 border border-red-300 bg-white rounded-lg text-sm font-bold text-center text-red-600 outline-none focus:ring-2 focus:ring-red-400" />
             </div>
             <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
               Save
@@ -614,7 +622,7 @@
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Salary Due</p>
             <p id="salStatTarget" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p>
-            <p id="salStatTargetNote" class="text-[11px] text-slate-400 mt-1">As per Salary Day</p>
+            <p id="salStatTargetNote" class="text-[11px] text-slate-400 mt-1">As per Salary Day + Old Due</p>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTotalLabel">Total Paid</p>
@@ -988,9 +996,16 @@
       return `${d}-${m}-${y}`;
     }
 
-    function formatPendingMonths(pending, target) {
-      if (target <= 0 || pending <= 0) return '';
-      const months = Number((pending / target).toFixed(1));
+    function formatPendingMonths(pending, target, oldPendingMonths = 0) {
+      if (pending <= 0) return '';
+      let months = 0;
+      if (target > 0) {
+        months = Number((pending / target).toFixed(1));
+      } else if (oldPendingMonths > 0) {
+        months = oldPendingMonths;
+      } else {
+        return '';
+      }
       return months === 1 ? '1 month pending' : `${months} months pending`;
     }
 
@@ -999,7 +1014,9 @@
       return {
         target: Number(m.target ?? salaryTargets[name] ?? 0) || 0,
         salary_day: Math.min(31, Math.max(1, parseInt(m.salary_day, 10) || 1)),
-        start_date: m.start_date || todayISO()
+        start_date: m.start_date || todayISO(),
+        old_pending_amount: Math.max(0, Number(m.old_pending_amount) || 0),
+        old_pending_months: Math.max(0, Number(m.old_pending_months) || 0)
       };
     }
 
@@ -2211,13 +2228,14 @@
       }).join('');
     }
 
-    // --- STAFF SALARIES LOGIC (SALARY DAY + START DATE + PENDING MONTHS + SUPABASE SYNC) ---
+    // --- STAFF SALARIES LOGIC (SALARY DAY + START DATE + OLD PENDING + PENDING MONTHS + SUPABASE SYNC) ---
     function updateStaffNameSuggestions() {
       const dl = document.getElementById('staffNameSuggestions');
       if (!dl) return;
       const names = new Set(['Second Owner']);
       usersList.forEach(u => { if (u.full_name) names.add(u.full_name); });
       Object.keys(salaryTargets).forEach(n => { if (n) names.add(n); });
+      Object.keys(salaryMeta).forEach(n => { if (n) names.add(n); });
       salaries.forEach(s => { if (s.staff_name) names.add(s.staff_name); });
       dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
     }
@@ -2234,11 +2252,13 @@
       const val = Math.max(0, parseFloat(document.getElementById('salTargetInput').value) || 0);
       const day = Math.min(31, Math.max(1, parseInt(document.getElementById('salDayInput').value, 10) || 1));
       const start_date = document.getElementById('salStartDateInput').value || todayISO();
+      const old_pending_amount = Math.max(0, parseFloat(document.getElementById('salOldPendingInput').value) || 0);
+      const old_pending_months = Math.max(0, parseFloat(document.getElementById('salOldMonthsInput').value) || 0);
       const btn = document.getElementById('saveTargetBtn');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
 
       salaryTargets[selectedSalaryStaff] = val;
-      salaryMeta[selectedSalaryStaff] = { target: val, salary_day: day, start_date };
+      salaryMeta[selectedSalaryStaff] = { target: val, salary_day: day, start_date, old_pending_amount, old_pending_months };
       try {
         localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets));
         localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta));
@@ -2254,17 +2274,19 @@
                 monthly_target: val,
                 salary_day: day,
                 start_date,
+                old_pending_amount,
+                old_pending_months,
                 updated_at: new Date().toISOString()
               },
               { onConflict: 'staff_name' }
             );
           if (error) throw error;
-          showToast(`${selectedSalaryStaff}: ₹${val.toFixed(0)} (Day ${day}) Supabase lo save ayyindhi!`);
+          showToast(`${selectedSalaryStaff}: Salary ₹${val.toFixed(0)} (Day ${day}, Old Due ₹${old_pending_amount.toFixed(0)}) Supabase lo save ayyindhi!`);
         } catch (err) {
           showToast('Supabase error: ' + err.message, true);
         }
       } else {
-        showToast(`${selectedSalaryStaff}: ₹${val.toFixed(0)} (Day ${day}) saved locally.`);
+        showToast(`${selectedSalaryStaff}: Saved locally.`);
       }
 
       if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
@@ -2298,7 +2320,9 @@
               salaryMeta[row.staff_name] = {
                 target: t,
                 salary_day: Math.min(31, Math.max(1, parseInt(row.salary_day, 10) || 1)),
-                start_date: row.start_date || todayISO()
+                start_date: row.start_date || todayISO(),
+                old_pending_amount: Math.max(0, Number(row.old_pending_amount) || 0),
+                old_pending_months: Math.max(0, Number(row.old_pending_months) || 0)
               };
             }
           });
@@ -2404,8 +2428,10 @@
           count: 0,
           target: meta.target,
           salary_day: meta.salary_day,
+          old_pending_amount: meta.old_pending_amount,
+          old_pending_months: meta.old_pending_months,
           dueMonths,
-          dueAmount: meta.target * dueMonths
+          dueAmount: (meta.target * dueMonths) + meta.old_pending_amount
         };
       });
 
@@ -2419,7 +2445,9 @@
           const dueMonths = calcDueMonthsForStaff(name, salaryScope, selectedMonth);
           byStaff[name] = {
             name, total: 0, cash: 0, phonepe: 0, count: 0,
-            target: meta.target, salary_day: meta.salary_day, dueMonths, dueAmount: meta.target * dueMonths
+            target: meta.target, salary_day: meta.salary_day,
+            old_pending_amount: meta.old_pending_amount, old_pending_months: meta.old_pending_months,
+            dueMonths, dueAmount: (meta.target * dueMonths) + meta.old_pending_amount
           };
         }
         byStaff[name].total += amt;
@@ -2449,9 +2477,11 @@
           const st = byStaff[name];
           const active = selectedSalaryStaff === name;
           const pending = Math.max(0, st.dueAmount - st.total);
-          const pendingMonthsText = st.target > 0 && pending > 0
-            ? ` · ${Number((pending / st.target).toFixed(1))} mo`
-            : '';
+          let pendingMonthsText = '';
+          if (pending > 0) {
+            if (st.target > 0) pendingMonthsText = ` · ${Number((pending / st.target).toFixed(1))} mo`;
+            else if (st.old_pending_months > 0) pendingMonthsText = ` · ${st.old_pending_months} mo`;
+          }
           const safeJs = escapeHtml(name).replace(/'/g, "\\'");
           const badge = pending > 0
             ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/90 text-white text-[10px]">Due ₹${pending.toFixed(0)}${pendingMonthsText}</span>`
@@ -2475,6 +2505,8 @@
         document.getElementById('salTargetInput').value = meta.target || '';
         document.getElementById('salDayInput').value = meta.salary_day || 1;
         document.getElementById('salStartDateInput').value = meta.start_date || todayISO();
+        document.getElementById('salOldPendingInput').value = meta.old_pending_amount || '';
+        document.getElementById('salOldMonthsInput').value = meta.old_pending_months || '';
       }
 
       const tabRows = selectedSalaryStaff === 'ALL'
@@ -2493,27 +2525,35 @@
       const dueAmount = selectedSalaryStaff === 'ALL' ? grandTotalDue : (activeSt ? activeSt.dueAmount : 0);
       const pendingAmount = Math.max(0, dueAmount - totalPaid);
 
-      let targetNote = 'As per Salary Day';
-      let pendingMonthsNote = 'Set salary target above to track';
+      let targetNote = 'As per Salary Day + Old Due';
+      let pendingMonthsNote = 'Set salary target or old due above';
       if (selectedSalaryStaff === 'ALL') {
-        targetNote = salaryScope === 'all' ? 'All due cycles till today' : `Due in ${formatMonthName(selectedMonth)}`;
+        targetNote = salaryScope === 'all' ? 'All due cycles + old due' : `Due in ${formatMonthName(selectedMonth)} + old due`;
         if (dueAmount > 0) {
           if (pendingAmount > 0) {
             const totalPendingMo = staffNames.reduce((sum, n) => {
               const st = byStaff[n];
-              return sum + (st.target > 0 ? Math.max(0, (st.dueAmount - st.total) / st.target) : 0);
+              const p = Math.max(0, st.dueAmount - st.total);
+              if (p <= 0) return sum;
+              if (st.target > 0) return sum + (p / st.target);
+              return sum + (st.old_pending_months || 0);
             }, 0);
             const roundedMo = Number(totalPendingMo.toFixed(1));
-            pendingMonthsNote = roundedMo === 1 ? '1 month pending (combined)' : `${roundedMo} months pending (combined)`;
+            pendingMonthsNote = roundedMo > 0
+              ? (roundedMo === 1 ? '1 month pending (combined)' : `${roundedMo} months pending (combined)`)
+              : 'Pending amount due';
           } else {
             pendingMonthsNote = 'All due salaries paid!';
           }
         }
-      } else if (activeSt && activeSt.target > 0) {
-        targetNote = `₹${activeSt.target.toFixed(0)}/mo · Day ${activeSt.salary_day} (${activeSt.dueMonths} cycle${activeSt.dueMonths !== 1 ? 's' : ''} due)`;
+      } else if (activeSt && (activeSt.target > 0 || activeSt.old_pending_amount > 0)) {
+        const oldTxt = activeSt.old_pending_amount > 0 ? ` + Old ₹${activeSt.old_pending_amount.toFixed(0)}` : '';
+        targetNote = activeSt.target > 0
+          ? `₹${activeSt.target.toFixed(0)}/mo · Day ${activeSt.salary_day} (${activeSt.dueMonths} mo due)${oldTxt}`
+          : `Old Pending: ₹${activeSt.old_pending_amount.toFixed(0)}`;
         if (pendingAmount > 0) {
-          pendingMonthsNote = formatPendingMonths(pendingAmount, activeSt.target);
-        } else if (activeSt.dueMonths === 0) {
+          pendingMonthsNote = formatPendingMonths(pendingAmount, activeSt.target, activeSt.old_pending_months) || 'Pending amount due';
+        } else if (activeSt.dueMonths === 0 && activeSt.old_pending_amount === 0) {
           pendingMonthsNote = `Not due yet (Salary Day: ${activeSt.salary_day})`;
         } else {
           pendingMonthsNote = 'Salary fully paid!';
@@ -2771,13 +2811,13 @@
         if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
         const { error: salErr } = await db.from('svd_salaries').select('id').limit(1);
         if (salErr) throw new Error('svd_salaries: ' + salErr.message);
-        const { error: tgtErr } = await db.from('svd_salary_targets').select('staff_name, salary_day, start_date').limit(1);
+        const { error: tgtErr } = await db.from('svd_salary_targets').select('staff_name, salary_day, start_date, old_pending_amount, old_pending_months').limit(1);
         if (tgtErr) throw new Error('svd_salary_targets: ' + tgtErr.message);
         const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
         if (usersErr) throw new Error('svd_users: ' + usersErr.message);
         const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
         if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including salary_day & start_date) ready!</span>';
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including old_pending_amount & old_pending_months) ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${escapeHtml(err.message)}</span>`;
       }
