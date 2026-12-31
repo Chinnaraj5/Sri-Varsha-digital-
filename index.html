@@ -577,29 +577,29 @@
           </button>
         </div>
 
-        <!-- SEPARATE STAFF TABS BAR (includes Second Owner!) -->
+        <!-- SEPARATE STAFF TABS BAR (includes Second Owner + pending months!) -->
         <div class="bg-white rounded-xl shadow p-2.5 overflow-x-auto">
           <div id="salaryStaffTabs" class="flex items-center gap-2 min-w-max"></div>
         </div>
 
-        <!-- Set Monthly Fixed Salary Bar (shown when a specific staff tab is selected) -->
+        <!-- Set Monthly Fixed Salary Bar (Supabase synced!) -->
         <div id="monthlyTargetBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="text-sm font-bold text-indigo-900">
               <i class="fa-solid fa-sliders mr-1.5"></i><span id="targetStaffLabel">Staff</span> — Monthly Salary Target
             </p>
-            <p class="text-xs text-indigo-700">Ikkada fixed monthly salary set chesthe, Pending Salary automatic ga calculate avtundhi.</p>
+            <p class="text-xs text-indigo-700">Fixed monthly salary ikkada save chesthe Supabase lo sync ayyi Pending Salary & Months calculate avtundhi.</p>
           </div>
           <div class="flex items-center gap-2">
             <span class="text-sm font-bold text-slate-700">₹</span>
             <input id="salTargetInput" type="number" min="0" step="100" placeholder="e.g. 15000" class="w-32 px-3 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
-            <button type="button" onclick="saveMonthlySalaryTarget()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
+            <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
               Save Target
             </button>
           </div>
         </div>
 
-        <!-- Salary Summary Cards (Monthly Target, Paid, Pending, Cash/PhonePe) -->
+        <!-- Salary Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Monthly Salary Target</p>
@@ -614,7 +614,7 @@
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-red-500">
             <p class="text-xs text-slate-500 uppercase font-semibold">Pending Salary</p>
             <p id="salStatPending" class="text-2xl font-bold text-red-600 mt-1">₹0</p>
-            <p id="salStatPendingNote" class="text-[11px] text-slate-400 mt-1">Remaining to pay</p>
+            <p id="salStatPendingNote" class="text-[11px] font-semibold text-red-500 mt-1">Remaining to pay</p>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600">
             <p class="text-xs text-slate-500 uppercase font-semibold">Cash vs PhonePe</p>
@@ -973,6 +973,12 @@
       if (parts.length !== 3) return iso;
       const [y, m, d] = parts;
       return `${d}-${m}-${y}`;
+    }
+
+    function formatPendingMonths(pending, target) {
+      if (target <= 0 || pending <= 0) return '';
+      const months = Number((pending / target).toFixed(1));
+      return months === 1 ? '1 month pending' : `${months} months pending`;
     }
 
     function offsetISO(days) {
@@ -2149,12 +2155,13 @@
       }).join('');
     }
 
-    // --- STAFF SALARIES LOGIC WITH SECOND OWNER TAB + PENDING SALARY ---
+    // --- STAFF SALARIES LOGIC (SUPABASE SYNCED TARGETS + SECOND OWNER TAB + PENDING MONTHS) ---
     function updateStaffNameSuggestions() {
       const dl = document.getElementById('staffNameSuggestions');
       if (!dl) return;
       const names = new Set(['Second Owner']);
       usersList.forEach(u => { if (u.full_name) names.add(u.full_name); });
+      Object.keys(salaryTargets).forEach(n => { if (n) names.add(n); });
       salaries.forEach(s => { if (s.staff_name) names.add(s.staff_name); });
       dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
     }
@@ -2166,12 +2173,37 @@
       renderSalaries();
     }
 
-    function saveMonthlySalaryTarget() {
+    async function saveMonthlySalaryTarget() {
       if (selectedSalaryStaff === 'ALL') return;
       const val = Math.max(0, parseFloat(document.getElementById('salTargetInput').value) || 0);
+      const btn = document.getElementById('saveTargetBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
       salaryTargets[selectedSalaryStaff] = val;
       try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); } catch (e) {}
-      showToast(`Monthly salary ₹${val.toFixed(0)} saved for ${selectedSalaryStaff}!`);
+
+      if (db) {
+        try {
+          const { error } = await db
+            .from('svd_salary_targets')
+            .upsert(
+              {
+                staff_name: selectedSalaryStaff,
+                monthly_target: val,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: 'staff_name' }
+            );
+          if (error) throw error;
+          showToast(`Monthly salary ₹${val.toFixed(0)} Supabase lo save ayyindhi (${selectedSalaryStaff})!`);
+        } catch (err) {
+          showToast('Supabase error: ' + err.message, true);
+        }
+      } else {
+        showToast(`Monthly salary ₹${val.toFixed(0)} saved locally for ${selectedSalaryStaff}.`);
+      }
+
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Target'; }
       renderSalaries();
     }
 
@@ -2183,10 +2215,22 @@
         return;
       }
       try {
-        const { data, error } = await db.from('svd_salaries').select('*').order('pay_date', { ascending: false }).order('id', { ascending: false });
-        if (error) throw error;
-        salaries = data || [];
+        const [{ data: salData, error: salErr }, { data: targetData, error: targetErr }] = await Promise.all([
+          db.from('svd_salaries').select('*').order('pay_date', { ascending: false }).order('id', { ascending: false }),
+          db.from('svd_salary_targets').select('*')
+        ]);
+
+        if (salErr) throw salErr;
+        salaries = salData || [];
         try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
+
+        if (!targetErr && Array.isArray(targetData)) {
+          salaryTargets = {};
+          targetData.forEach(row => {
+            if (row.staff_name) salaryTargets[row.staff_name] = Number(row.monthly_target) || 0;
+          });
+          try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); } catch (e) {}
+        }
       } catch (err) {
         try { salaries = JSON.parse(localStorage.getItem('svd_salaries_cache') || '[]'); } catch (e) { salaries = []; }
       }
@@ -2309,8 +2353,13 @@
           const st = byStaff[name];
           const active = selectedSalaryStaff === name;
           const pending = Math.max(0, st.target - st.total);
+          const pendingMonthsText = st.target > 0 && pending > 0
+            ? ` · ${Number((pending / st.target).toFixed(1))} mo`
+            : '';
           const safeJs = escapeHtml(name).replace(/'/g, "\\'");
-          const badge = pending > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/90 text-white text-[10px]">Due ₹${pending.toFixed(0)}</span>` : '';
+          const badge = pending > 0
+            ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/90 text-white text-[10px]">Due ₹${pending.toFixed(0)}${pendingMonthsText}</span>`
+            : '';
           return `
             <button type="button" onclick="selectSalaryTab('${safeJs}')"
               class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${active ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
@@ -2344,6 +2393,24 @@
       const targetAmount = selectedSalaryStaff === 'ALL' ? grandTotalTarget : (Number(salaryTargets[selectedSalaryStaff]) || 0);
       const pendingAmount = Math.max(0, targetAmount - totalPaid);
 
+      let pendingMonthsNote = 'Set target above to track';
+      if (targetAmount > 0) {
+        if (pendingAmount > 0) {
+          if (selectedSalaryStaff === 'ALL') {
+            const totalPendingMo = staffNames.reduce((sum, n) => {
+              const st = byStaff[n];
+              return sum + (st.target > 0 ? Math.max(0, (st.target - st.total) / st.target) : 0);
+            }, 0);
+            const roundedMo = Number(totalPendingMo.toFixed(1));
+            pendingMonthsNote = roundedMo === 1 ? '1 month pending (combined)' : `${roundedMo} months pending (combined)`;
+          } else {
+            pendingMonthsNote = formatPendingMonths(pendingAmount, targetAmount);
+          }
+        } else {
+          pendingMonthsNote = 'Salary fully paid!';
+        }
+      }
+
       document.getElementById('salStatTargetLabel').textContent =
         selectedSalaryStaff === 'ALL' ? 'Total Monthly Salary Target' : `${selectedSalaryStaff} — Monthly Salary`;
       document.getElementById('salStatTarget').textContent = `₹${targetAmount.toFixed(0)}`;
@@ -2354,7 +2421,7 @@
       document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
       document.getElementById('salStatCount').textContent = `${tabRows.length} payment${tabRows.length !== 1 ? 's' : ''}`;
       document.getElementById('salStatPending').textContent = `₹${pendingAmount.toFixed(0)}`;
-      document.getElementById('salStatPendingNote').textContent = targetAmount > 0 ? (pendingAmount > 0 ? 'Remaining to pay' : 'Salary fully paid!') : 'Set target above to track';
+      document.getElementById('salStatPendingNote').textContent = pendingMonthsNote;
       document.getElementById('salStatCash').textContent = `₹${cashPaid.toFixed(0)}`;
       document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
 
@@ -2594,11 +2661,13 @@
         if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
         const { error: salErr } = await db.from('svd_salaries').select('id').limit(1);
         if (salErr) throw new Error('svd_salaries: ' + salErr.message);
+        const { error: tgtErr } = await db.from('svd_salary_targets').select('staff_name').limit(1);
+        if (tgtErr) throw new Error('svd_salary_targets: ' + tgtErr.message);
         const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
         if (usersErr) throw new Error('svd_users: ' + usersErr.message);
         const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
         if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including svd_salaries) ready!</span>';
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including svd_salaries & svd_salary_targets) ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${escapeHtml(err.message)}</span>`;
       }
