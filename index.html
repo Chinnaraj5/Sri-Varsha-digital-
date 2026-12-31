@@ -273,7 +273,7 @@
             </div>
             <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pt-3 border-t">
               <div id="qrBox" class="text-center">
-                <img id="pQrImg" src="" alt="UPI QR" class="w-24 h-24 mx-auto border rounded p-1 hidden" />
+                <img id="pQrImg" src="" alt="UPI QR" class="w-24 h-24 mx-auto border rounded p-1 hidden" onerror="this.classList.add('hidden')" />
                 <p id="pUpiText" class="text-[11px] text-slate-500 mt-1"></p>
               </div>
               <div class="w-full sm:w-56 space-y-1.5 text-sm">
@@ -917,11 +917,48 @@
       if (tab === 'settings' && currentUser?.role === 'owner') { fetchUsers(); fetchLoginLogs(); }
     }
 
+    // Bill Items & Presets
+    function renderPresets() {
+      const container = document.getElementById('presetsContainer');
+      if (!container) return;
+      const showDelete = !document.getElementById('presetManagerBox')?.classList.contains('hidden');
+      const tones = {
+        indigo: 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200',
+        blue: 'bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200',
+        purple: 'bg-purple-50 text-purple-700 hover:bg-purple-100 border-purple-200',
+        emerald: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-emerald-200'
+      };
+      container.innerHTML = quickPresets.map((p, idx) => {
+        const cls = tones[p.tone] || tones.indigo;
+        return `
+          <span class="inline-flex items-center gap-1 rounded-lg border text-xs font-medium ${cls}">
+            <button type="button" onclick='addPreset(${JSON.stringify(p.desc)}, ${Number(p.qty) || 1}, ${Number(p.rate) || 0})' class="px-2.5 py-1.5">
+              + ${escapeHtml(p.desc)}
+            </button>
+            ${showDelete ? `<button type="button" onclick="deletePreset(${idx})" class="pr-2 py-1.5 text-red-600 hover:text-red-800" title="Remove">&times;</button>` : ''}
+          </span>
+        `;
+      }).join('');
+    }
     function addItemRow(desc = '', qty = 1, rate = 0) { items.push({ desc, qty, rate }); renderItems(); renderPreview(); }
+    function removeItemRow(idx) { items.splice(idx, 1); if (!items.length) items.push({ desc: '', qty: 1, rate: 0 }); renderItems(); renderPreview(); }
+    function renderItems() {
+      const c = document.getElementById('itemsContainer');
+      if (!c) return;
+      c.innerHTML = items.map((it, idx) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input type="text" value="${escapeHtml(it.desc)}" placeholder="Description" oninput="items[${idx}].desc=this.value;renderPreview()" class="col-span-6 px-2.5 py-2 border rounded-lg text-sm" />
+          <input type="number" step="0.01" min="0" value="${it.qty}" placeholder="Qty" oninput="items[${idx}].qty=parseFloat(this.value)||0;renderItems();renderPreview()" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
+          <input type="number" step="0.01" min="0" value="${it.rate}" placeholder="Rate" oninput="items[${idx}].rate=parseFloat(this.value)||0;renderItems();renderPreview()" class="col-span-3 px-2 py-2 border rounded-lg text-sm text-right" />
+          <button type="button" onclick="removeItemRow(${idx})" class="col-span-1 text-red-500 hover:text-red-700 text-center py-2"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join('');
+    }
     function addPreset(desc, qty, rate) { if (items.length === 1 && !items[0].desc && items[0].rate === 0) items = []; addItemRow(desc, qty, rate); }
     function togglePresetManager() {
       const box = document.getElementById('presetManagerBox');
       if (box) box.classList.toggle('hidden');
+      renderPresets();
     }
     function savePresetsCache() {
       try { localStorage.setItem('svd_quick_presets', JSON.stringify(quickPresets)); } catch (e) {}
@@ -961,6 +998,163 @@
       syncPresetsToCloud();
       renderPresets();
       showToast('Default presets restored!');
+    }
+
+    // Payments Form
+    function addPaymentRow(mode = 'Cash', amount = 0, note = '') {
+      payments.push({
+        date: document.getElementById('invDate')?.value || todayISO(),
+        time: nowTimeHHMM(),
+        amount: Math.max(0, Number(amount) || 0),
+        mode: normalizeSingleMode(mode),
+        note: note || (payments.length === 0 ? 'Advance' : 'Installment'),
+        received_by: currentUser?.full_name || 'admin'
+      });
+      renderPaymentsForm();
+      renderPreview();
+    }
+    function removePaymentRow(idx) {
+      payments.splice(idx, 1);
+      renderPaymentsForm();
+      renderPreview();
+    }
+    function payRemainingQuick(mode) {
+      const t = calcTotals();
+      const rem = Math.max(0, t.total - t.advance);
+      if (rem <= 0) { showToast('No balance remaining!'); return; }
+      addPaymentRow(mode, rem, 'Final Payment');
+    }
+    function renderPaymentsForm() {
+      const c = document.getElementById('paymentsContainer');
+      if (!c) return;
+      if (!payments.length) {
+        c.innerHTML = '<p class="text-xs text-slate-400">No payments added yet.</p>';
+        return;
+      }
+      c.innerHTML = payments.map((p, idx) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 border rounded-lg p-2">
+          <input type="date" value="${escapeHtml(p.date || todayISO())}" onchange="payments[${idx}].date=this.value;renderPreview()" class="col-span-4 px-2 py-1.5 border rounded text-xs bg-white" />
+          <input type="number" step="0.01" min="0" value="${p.amount || 0}" placeholder="₹" oninput="payments[${idx}].amount=parseFloat(this.value)||0;renderPreview()" class="col-span-3 px-2 py-1.5 border rounded text-xs bg-white text-right font-semibold" />
+          <select onchange="payments[${idx}].mode=this.value;renderPreview()" class="col-span-3 px-1.5 py-1.5 border rounded text-xs bg-white font-medium">
+            <option value="Cash" ${normalizeSingleMode(p.mode) === 'Cash' ? 'selected' : ''}>Cash</option>
+            <option value="PhonePe" ${normalizeSingleMode(p.mode) === 'PhonePe' ? 'selected' : ''}>PhonePe</option>
+          </select>
+          <button type="button" onclick="removePaymentRow(${idx})" class="col-span-2 text-red-600 hover:text-red-800 text-xs font-semibold py-1.5">Del</button>
+        </div>
+      `).join('');
+    }
+
+    function calcTotals() {
+      const subtotal = items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
+      const discount = Math.max(0, parseFloat(document.getElementById('discountInput')?.value) || 0);
+      const total = Math.max(0, subtotal - discount);
+      const clean = normalizePaymentsList(payments, document.getElementById('invDate')?.value || todayISO());
+      const sum = summarizePayments(clean);
+      const balance = Math.max(0, total - sum.total_paid);
+      return { subtotal, discount, total, advance: sum.total_paid, balance, mode: sum.mode, cash_paid: sum.cash_paid, phonepe_paid: sum.phonepe_paid };
+    }
+
+    function renderPreview() {
+      const t = calcTotals();
+      const invNo = document.getElementById('invNo')?.value || 'SVD-1001';
+      const invDate = document.getElementById('invDate')?.value || todayISO();
+      const invTime = document.getElementById('invTime')?.value || '';
+      const custName = document.getElementById('custName')?.value || '—';
+      const custPhone = document.getElementById('custPhone')?.value || '';
+      const takenBy = viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : '—');
+
+      document.getElementById('formTotalDisplay').textContent = `₹${t.total.toFixed(2)}`;
+      document.getElementById('formPaidDisplay').textContent = `₹${t.advance.toFixed(2)}`;
+      document.getElementById('formModeSplitDisplay').textContent = `₹${t.cash_paid.toFixed(0)} Cash • ₹${t.phonepe_paid.toFixed(0)} PhonePe`;
+      document.getElementById('formBalanceDisplay').textContent = `₹${t.balance.toFixed(2)}`;
+
+      document.getElementById('pInvNo').textContent = invNo;
+      document.getElementById('pDate').textContent = formatDateDMY(invDate);
+      document.getElementById('pTime').textContent = invTime ? `• ${formatTime12h(invTime)}` : '';
+      document.getElementById('pTakenBy').textContent = takenBy;
+      document.getElementById('pPayMode').textContent = t.mode;
+      document.getElementById('pPayModeBottom').textContent = t.mode;
+      document.getElementById('pCustName').textContent = custName;
+      document.getElementById('pCustPhone').textContent = custPhone ? `Ph: ${custPhone}` : '';
+
+      const body = document.getElementById('pItemsBody');
+      body.innerHTML = items.filter(it => it.desc || Number(it.rate) > 0).map((it, i) => {
+        const amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+        return `<tr><td class="border p-2 text-xs">${i + 1}</td><td class="border p-2">${escapeHtml(it.desc || 'Item')}</td><td class="border p-2 text-right">${Number(it.qty) || 0}</td><td class="border p-2 text-right">₹${(Number(it.rate) || 0).toFixed(2)}</td><td class="border p-2 text-right font-semibold">₹${amt.toFixed(2)}</td></tr>`;
+      }).join('') || '<tr><td colspan="5" class="border p-3 text-center text-slate-400 text-xs">No items</td></tr>';
+
+      const cleanPays = normalizePaymentsList(payments, invDate);
+      const histBox = document.getElementById('pPaymentsHistoryBox');
+      const histList = document.getElementById('pPaymentsHistoryList');
+      if (cleanPays.length) {
+        histBox.classList.remove('hidden');
+        histList.innerHTML = cleanPays.map(p => `<div class="flex justify-between"><span>${escapeHtml(formatDateDMY(p.date))} • ${escapeHtml(p.mode)} (${escapeHtml(p.note || 'Payment')})</span><b>₹${p.amount.toFixed(0)}</b></div>`).join('');
+      } else {
+        histBox.classList.add('hidden');
+      }
+
+      document.getElementById('pSubtotal').textContent = `₹${t.subtotal.toFixed(2)}`;
+      document.getElementById('pDiscount').textContent = `-₹${t.discount.toFixed(2)}`;
+      document.getElementById('pTotal').textContent = `₹${t.total.toFixed(2)}`;
+      document.getElementById('pAdvance').textContent = `₹${t.advance.toFixed(2)}`;
+      document.getElementById('pBalance').textContent = `₹${t.balance.toFixed(2)}`;
+
+      const splitEl = document.getElementById('pSplitBreakdown');
+      if (t.cash_paid > 0 && t.phonepe_paid > 0) {
+        splitEl.classList.remove('hidden');
+        splitEl.textContent = `Cash: ₹${t.cash_paid.toFixed(0)} | PhonePe: ₹${t.phonepe_paid.toFixed(0)}`;
+      } else {
+        splitEl.classList.add('hidden');
+      }
+
+      const qrImg = document.getElementById('pQrImg');
+      const upiText = document.getElementById('pUpiText');
+      if (settings.upi) {
+        const amtParam = t.balance > 0 ? `&am=${t.balance.toFixed(2)}` : '';
+        const upiUrl = encodeURIComponent(`upi://pay?pa=${settings.upi}&pn=${settings.brand}${amtParam}&cu=INR`);
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${upiUrl}`;
+        qrImg.classList.remove('hidden');
+        upiText.textContent = `UPI: ${settings.upi}`;
+      } else {
+        qrImg.classList.add('hidden');
+        upiText.textContent = '';
+      }
+    }
+
+    function updateSaveButtonUI() {
+      const banner = document.getElementById('editBanner');
+      const btn = document.getElementById('saveBillBtn');
+      if (editingBillId) {
+        banner.classList.remove('hidden');
+        document.getElementById('editBannerNo').textContent = document.getElementById('invNo').value || 'Bill';
+        btn.innerHTML = '<i class="fa-solid fa-check mr-2"></i>Update Bill in Cloud';
+      } else {
+        banner.classList.add('hidden');
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud';
+      }
+    }
+
+    function setNextInvoiceNo() {
+      const nums = bills.map(b => parseInt(String(b.invoice_no || '').replace(/\D+/g, ''), 10)).filter(n => !isNaN(n));
+      const next = nums.length ? Math.max(...nums) + 1 : 1001;
+      document.getElementById('invNo').value = `SVD-${next}`;
+    }
+
+    function resetBill() {
+      editingBillId = null;
+      viewingBillStaff = '';
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      document.getElementById('discountInput').value = 0;
+      document.getElementById('invDate').value = todayISO();
+      document.getElementById('invTime').value = nowTimeHHMM();
+      items = [{ desc: 'Flex Banner Printing (sq.ft)', qty: 20, rate: 15 }];
+      payments = [{ date: todayISO(), time: nowTimeHHMM(), amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser?.full_name || 'admin' }];
+      setNextInvoiceNo();
+      updateSaveButtonUI();
+      renderItems();
+      renderPaymentsForm();
+      renderPreview();
     }
 
     async function fetchBills() {
@@ -1085,16 +1279,12 @@
             renderFrameStock();
             return;
           }
-        } catch (e) {
-          console.warn('fetchFrameStock error:', e);
-        }
+        } catch (e) {}
       }
       try {
         const cached = JSON.parse(localStorage.getItem('svd_frames_cache') || '[]');
         frameStock = Array.isArray(cached) ? cached : [];
-      } catch (e) {
-        frameStock = [];
-      }
+      } catch (e) { frameStock = []; }
       renderFrameStock();
     }
 
@@ -1111,11 +1301,8 @@
       const row = { frame_size: size, frame_type: type, quantity: qty, rate, updated_at: new Date().toISOString() };
       let targetId = existingIdx !== -1 ? frameStock[existingIdx].id : ('local-' + Date.now());
 
-      if (existingIdx !== -1) {
-        frameStock[existingIdx] = { ...frameStock[existingIdx], ...row };
-      } else {
-        frameStock.push({ id: targetId, ...row });
-      }
+      if (existingIdx !== -1) frameStock[existingIdx] = { ...frameStock[existingIdx], ...row };
+      else frameStock.push({ id: targetId, ...row });
       try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
 
       if (db) {
@@ -1126,25 +1313,15 @@
             if (existingRow && existingRow.id && !String(existingRow.id).startsWith('local-')) {
               res = await db.from('svd_frame_stock').update(row).eq('id', existingRow.id).select();
             } else {
-              const fallbackPayload = { frame_size: `${size} (${type})`, quantity: qty, rate, updated_at: row.updated_at };
-              res = await db.from('svd_frame_stock').insert([fallbackPayload]).select();
+              res = await db.from('svd_frame_stock').insert([{ frame_size: `${size} (${type})`, quantity: qty, rate, updated_at: row.updated_at }]).select();
             }
           }
           if (!res.error && Array.isArray(res.data) && res.data[0]) {
             const idx = frameStock.findIndex(f => String(f.id) === String(targetId));
-            if (idx !== -1) {
-              frameStock[idx] = {
-                ...frameStock[idx],
-                ...res.data[0],
-                frame_size: size,
-                frame_type: type
-              };
-            }
+            if (idx !== -1) frameStock[idx] = { ...frameStock[idx], ...res.data[0], frame_size: size, frame_type: type };
             try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
           }
-        } catch (e) {
-          console.warn('saveFrameStockItem cloud sync error:', e);
-        }
+        } catch (e) {}
       }
 
       document.getElementById('frameSizeInput').value = '';
@@ -1161,12 +1338,7 @@
       f.quantity = nextQty;
       try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
       if (db && f.id && !String(f.id).startsWith('local-') && !String(f.id).startsWith('db-')) {
-        try {
-          const { error } = await db.from('svd_frame_stock').update({ quantity: nextQty, updated_at: new Date().toISOString() }).eq('id', f.id);
-          if (error) throw error;
-        } catch (e) {
-          console.warn('adjustFrameQty sync error:', e);
-        }
+        try { await db.from('svd_frame_stock').update({ quantity: nextQty, updated_at: new Date().toISOString() }).eq('id', f.id); } catch (e) {}
       }
       renderFrameStock();
     }
@@ -1190,10 +1362,7 @@
           target.quantity = Math.max(0, (Number(target.quantity) || 0) - qty);
           changed = true;
           if (db && target.id && !String(target.id).startsWith('local-') && !String(target.id).startsWith('db-')) {
-            db.from('svd_frame_stock')
-              .update({ quantity: target.quantity, updated_at: new Date().toISOString() })
-              .eq('id', target.id)
-              .then(({ error }) => { if (error) console.warn('deductFrames sync error:', error); });
+            db.from('svd_frame_stock').update({ quantity: target.quantity, updated_at: new Date().toISOString() }).eq('id', target.id);
           }
         }
       });
@@ -1205,16 +1374,10 @@
 
     function renderFrameStock() {
       const listAll = Array.isArray(frameStock) ? frameStock : [];
-      const allQty = listAll.reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
-      const normalQty = listAll.filter(f => f?.frame_type !== 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
-      const mountQty = listAll.filter(f => f?.frame_type === 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
-      const totalEl = document.getElementById('frameTotalQty');
-      const normalEl = document.getElementById('frameNormalQty');
-      const mountEl = document.getElementById('frameMountQty');
+      document.getElementById('frameTotalQty').textContent = listAll.reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
+      document.getElementById('frameNormalQty').textContent = listAll.filter(f => f?.frame_type !== 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
+      document.getElementById('frameMountQty').textContent = listAll.filter(f => f?.frame_type === 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
       const gridEl = document.getElementById('frameCardsGrid');
-      if (totalEl) totalEl.textContent = allQty;
-      if (normalEl) normalEl.textContent = normalQty;
-      if (mountEl) mountEl.textContent = mountQty;
       if (!gridEl) return;
 
       const list = listAll.filter(f => frameTypeFilter === 'ALL' || (f?.frame_type || 'Normal') === frameTypeFilter);
@@ -1240,41 +1403,23 @@
               <i class="fa-solid fa-plus mr-1"></i>Add to Bill
             </button>
           </div>
-        </div>
-      `;
+        </div>`;
       }).join('') || '<p class="col-span-full text-center text-slate-400 text-sm py-6">No frame stock entries yet.</p>';
     }
 
     function addFrameToBill(keyOrId) {
       const raw = decodeURIComponent(String(keyOrId ?? ''));
-      const parts = raw.split('||');
-      const idPart = parts[0] ?? '';
-      const sizePart = (parts[1] ?? '').trim().toLowerCase();
-      const typePart = parts[2] === 'Mount' ? 'Mount' : 'Normal';
-
+      const [idPart, sizePartRaw, typePartRaw] = raw.split('||');
+      const sizePart = (sizePartRaw ?? '').trim().toLowerCase();
+      const typePart = typePartRaw === 'Mount' ? 'Mount' : 'Normal';
       let f = frameStock.find(x => String(x?.id ?? '') === idPart);
-      if (!f && sizePart) {
-        f = frameStock.find(x =>
-          String(x?.frame_size || '').trim().toLowerCase() === sizePart &&
-          (x?.frame_type === 'Mount' ? 'Mount' : 'Normal') === typePart
-        );
-      }
-      if (!f) {
-        showToast('Frame item not found!', true);
-        return;
-      }
-
+      if (!f && sizePart) f = frameStock.find(x => String(x?.frame_size || '').trim().toLowerCase() === sizePart && (x?.frame_type === 'Mount' ? 'Mount' : 'Normal') === typePart);
+      if (!f) { showToast('Frame item not found!', true); return; }
       const fType = f.frame_type === 'Mount' ? 'Mount' : 'Normal';
       const desc = `${fType} Photo Frame (${f.frame_size})`;
-      const rate = Number(f.rate) || 0;
-
-      if (!Array.isArray(items) || (items.length === 1 && !items[0].desc && Number(items[0].rate || 0) === 0)) {
-        items = [];
-      }
-      items.push({ desc, qty: 1, rate });
-      renderItems();
-      renderPreview();
-      switchTab('create');
+      if (!items.length || (items.length === 1 && !items[0].desc && Number(items[0].rate || 0) === 0)) items = [];
+      items.push({ desc, qty: 1, rate: Number(f.rate) || 0 });
+      renderItems(); renderPreview(); switchTab('create');
       showToast(`${desc} added to bill!`);
     }
 
@@ -1316,7 +1461,7 @@
       showToast(`₹${amt} (${quickPayMode}) saved!`);
     }
 
-    // History & Daily & Staff
+    // History, Daily & Staff
     function setViewScope(s) { viewScope = s; document.getElementById('scopeBtn-month').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${s === 'month' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`; document.getElementById('scopeBtn-all').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${s === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`; renderHistory(); }
     function setStaffScope(s) { staffScope = s; document.getElementById('staffScopeBtn-month').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${s === 'month' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`; document.getElementById('staffScopeBtn-all').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${s === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`; renderStaffOrders(); }
     function setSalaryScope(s) { salaryScope = s; document.getElementById('salaryScopeBtn-month').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${s === 'month' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`; document.getElementById('salaryScopeBtn-all').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${s === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`; renderSalaries(); }
@@ -1435,14 +1580,11 @@
         if (!stats[n]) stats[n] = { name: n, count: 0, sales: 0, paid: 0, balance: 0 };
         const pd = getBillPaymentDetails(b);
         const total = Number(b.total) || 0;
-        stats[n].count++;
-        stats[n].sales += total;
-        stats[n].paid += pd.total_paid;
-        stats[n].balance += Math.max(0, total - pd.total_paid);
+        stats[n].count++; stats[n].sales += total; stats[n].paid += pd.total_paid; stats[n].balance += Math.max(0, total - pd.total_paid);
       });
       const names = Object.keys(stats);
       document.getElementById('staffSelectFilter').innerHTML = `<option value="ALL">All Staff</option>` + names.map(n => `<option value="${escapeHtml(n)}" ${selectedStaffFilter === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
-      document.getElementById('staffCardsContainer').innerHTML = names.map(n => `<div onclick="selectedStaffFilter='${escapeHtml(n).replace(/'/g, "\\'")}';renderStaffOrders();" class="cursor-pointer bg-white rounded-xl shadow p-4 border-2 ${selectedStaffFilter === n ? 'border-indigo-600' : 'border-transparent'}"><div class="flex justify-between"><b>${escapeHtml(n)}</b><span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${stats[n].count} orders</span></div><div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 mt-2"><span>Sales: <b>₹${stats[n].sales.toFixed(0)}</b></span><span>Paid: <b class="text-emerald-700">₹${stats[n].paid.toFixed(0)}</b></span><span>Due: <b class="${stats[n].balance > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${stats[n].balance.toFixed(0)}</b></span></div></div>`).join('');
+      document.getElementById('staffCardsContainer').innerHTML = names.map(n => `<div onclick='selectedStaffFilter=${JSON.stringify(n)};renderStaffOrders();' class="cursor-pointer bg-white rounded-xl shadow p-4 border-2 ${selectedStaffFilter === n ? 'border-indigo-600' : 'border-transparent'}"><div class="flex justify-between"><b>${escapeHtml(n)}</b><span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${stats[n].count} orders</span></div><div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 mt-2"><span>Sales: <b>₹${stats[n].sales.toFixed(0)}</b></span><span>Paid: <b class="text-emerald-700">₹${stats[n].paid.toFixed(0)}</b></span><span>Due: <b class="${stats[n].balance > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${stats[n].balance.toFixed(0)}</b></span></div></div>`).join('');
       const rows = periodBills.filter(b => (selectedStaffFilter === 'ALL' || (b.created_by || 'Unknown').trim() === selectedStaffFilter) && (!q || `${b.invoice_no} ${b.customer_name}`.toLowerCase().includes(q)));
       const body = document.getElementById('staffOrdersBody'), empty = document.getElementById('staffOrdersEmpty');
       if (!rows.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
@@ -1546,12 +1688,12 @@
         const dueMonths = calcDueMonthsForStaff(n, salaryScope, month);
         byStaff[n] = { name: n, total: 0, cash: 0, phonepe: 0, held: 0, dueAmount: (meta.target * dueMonths) + meta.old_pending_amount, target: meta.target, old_pending_months: meta.old_pending_months };
       });
-      let grandPaid = 0, grandDue = 0;
+      let grandDue = 0;
       rows.forEach(s => {
         const n = String(s.staff_name || 'Unknown').trim(), amt = Number(s.amount) || 0, m = String(s.mode || 'Cash');
         if (!byStaff[n]) byStaff[n] = { name: n, total: 0, cash: 0, phonepe: 0, held: 0, dueAmount: 0, target: 0, old_pending_months: 0 };
         if (m === 'Hold') byStaff[n].held += amt;
-        else { grandPaid += amt; byStaff[n].total += amt; if (normalizeSingleMode(m) === 'PhonePe') byStaff[n].phonepe += amt; else byStaff[n].cash += amt; }
+        else { byStaff[n].total += amt; if (normalizeSingleMode(m) === 'PhonePe') byStaff[n].phonepe += amt; else byStaff[n].cash += amt; }
       });
       names.forEach(n => { grandDue += byStaff[n].dueAmount; });
 
@@ -1595,17 +1737,13 @@
           }, 0);
           const rMo = Number(totalMo.toFixed(1));
           pendingNote = rMo > 0 ? (rMo === 1 ? '1 month pending (combined)' : `${rMo} months pending (combined)`) : 'Pending amount due';
-        } else if (dueAmt > 0) {
-          pendingNote = 'All due salaries paid!';
-        }
+        } else if (dueAmt > 0) pendingNote = 'All due salaries paid!';
       } else {
         const st = byStaff[selectedSalaryStaff];
         if (pendingAmt > 0) {
           const mo = st?.target > 0 ? Number((pendingAmt / st.target).toFixed(1)) : (st?.old_pending_months || 0);
           pendingNote = mo > 0 ? (mo === 1 ? '1 month pending' : `${mo} months pending`) : 'Pending amount due';
-        } else if (dueAmt > 0) {
-          pendingNote = 'Salary fully paid!';
-        }
+        } else if (dueAmt > 0) pendingNote = 'Salary fully paid!';
       }
 
       document.getElementById('salStatTarget').textContent = `₹${dueAmt.toFixed(0)}`;
