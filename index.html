@@ -942,17 +942,36 @@
     }
     function addItemRow(desc = '', qty = 1, rate = 0) { items.push({ desc, qty, rate }); renderItems(); renderPreview(); }
     function removeItemRow(idx) { items.splice(idx, 1); if (!items.length) items.push({ desc: '', qty: 1, rate: 0 }); renderItems(); renderPreview(); }
+    function updateItemField(idx, field, rawVal) {
+      if (!items[idx]) return;
+      if (field === 'desc') {
+        items[idx].desc = rawVal;
+      } else {
+        const num = parseFloat(rawVal);
+        items[idx][field] = Number.isFinite(num) && num >= 0 ? num : 0;
+        const amtEl = document.getElementById(`itemAmt-${idx}`);
+        if (amtEl) {
+          const lineAmt = (Number(items[idx].qty) || 0) * (Number(items[idx].rate) || 0);
+          amtEl.textContent = `₹${lineAmt.toFixed(0)}`;
+        }
+      }
+      renderPreview();
+    }
     function renderItems() {
       const c = document.getElementById('itemsContainer');
       if (!c) return;
-      c.innerHTML = items.map((it, idx) => `
+      c.innerHTML = items.map((it, idx) => {
+        const lineAmt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+        return `
         <div class="grid grid-cols-12 gap-2 items-center">
-          <input type="text" value="${escapeHtml(it.desc)}" placeholder="Description" oninput="items[${idx}].desc=this.value;renderPreview()" class="col-span-6 px-2.5 py-2 border rounded-lg text-sm" />
-          <input type="number" step="0.01" min="0" value="${it.qty}" placeholder="Qty" oninput="items[${idx}].qty=parseFloat(this.value)||0;renderItems();renderPreview()" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
-          <input type="number" step="0.01" min="0" value="${it.rate}" placeholder="Rate" oninput="items[${idx}].rate=parseFloat(this.value)||0;renderItems();renderPreview()" class="col-span-3 px-2 py-2 border rounded-lg text-sm text-right" />
+          <input type="text" value="${escapeHtml(it.desc)}" placeholder="Description" oninput="updateItemField(${idx}, 'desc', this.value)" class="col-span-5 px-2.5 py-2 border rounded-lg text-sm" />
+          <input type="number" step="0.01" min="0" value="${it.qty}" placeholder="Qty" oninput="updateItemField(${idx}, 'qty', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
+          <input type="number" step="0.01" min="0" value="${it.rate}" placeholder="Rate" oninput="updateItemField(${idx}, 'rate', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
+          <span id="itemAmt-${idx}" class="col-span-2 text-right text-xs font-bold text-slate-700 pr-1">₹${lineAmt.toFixed(0)}</span>
           <button type="button" onclick="removeItemRow(${idx})" class="col-span-1 text-red-500 hover:text-red-700 text-center py-2"><i class="fa-solid fa-trash"></i></button>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
     function addPreset(desc, qty, rate) { if (items.length === 1 && !items[0].desc && items[0].rate === 0) items = []; addItemRow(desc, qty, rate); }
     function togglePresetManager() {
