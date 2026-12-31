@@ -810,6 +810,99 @@
       try { localStorage.setItem('svd_payment_modes', JSON.stringify(paymentModeMap)); } catch (e) {}
     }
 
+    // Frame Stock Lookup & Warning Helper
+    function findFrameStockEntry(rawDesc) {
+      const desc = String(rawDesc || '').trim().toLowerCase();
+      if (!desc.includes('frame')) return null;
+      const hasMount = desc.includes('mount');
+      const hasNormal = desc.includes('normal');
+      const type = hasMount ? 'Mount' : 'Normal';
+      const sizeMatch = desc.match(/(\d+\s*x\s*\d+)/i);
+      const normSize = sizeMatch ? sizeMatch[1].toLowerCase().replace(/\s+/g, '') : '';
+      if (!normSize) return null;
+
+      let target = frameStock.find(f => {
+        const fType = f?.frame_type === 'Mount' ? 'Mount' : 'Normal';
+        const fSize = String(f?.frame_size || '').toLowerCase().replace(/\s+/g, '');
+        return fType === type && (fSize === normSize || fSize.includes(normSize));
+      });
+
+      if (!target && !hasMount && !hasNormal) {
+        target = frameStock.find(f => {
+          const fSize = String(f?.frame_size || '').toLowerCase().replace(/\s+/g, '');
+          return fSize === normSize || fSize.includes(normSize);
+        });
+      }
+
+      return { target: target || null, type, normSize };
+    }
+
+    function getFrameStockStatus(rawDesc, qty = 1) {
+      const info = findFrameStockEntry(rawDesc);
+      if (!info) return null;
+      const reqQty = Math.max(1, Number(qty) || 1);
+      if (!info.target) {
+        return {
+          status: 'missing',
+          available: 0,
+          requested: reqQty,
+          size: info.normSize,
+          type: info.type,
+          message: `${info.normSize} (${info.type}) Frame stock ledhu!`
+        };
+      }
+      const avail = Math.max(0, Number(info.target.quantity) || 0);
+      const labelType = info.target.frame_type === 'Mount' ? 'Mount' : 'Normal';
+      const labelSize = info.target.frame_size || info.normSize;
+      if (avail <= 0) {
+        return {
+          status: 'out',
+          available: 0,
+          requested: reqQty,
+          size: labelSize,
+          type: labelType,
+          message: `${labelSize} (${labelType}) Frame stock ledhu! (0 pcs)`
+        };
+      }
+      if (reqQty > avail) {
+        return {
+          status: 'low',
+          available: avail,
+          requested: reqQty,
+          size: labelSize,
+          type: labelType,
+          message: `${labelSize} (${labelType}) Frame stock only ${avail} pcs undhi! (Order: ${reqQty})`
+        };
+      }
+      return {
+        status: 'ok',
+        available: avail,
+        requested: reqQty,
+        size: labelSize,
+        type: labelType,
+        message: `Stock available: ${avail} pcs (${labelSize} ${labelType})`
+      };
+    }
+
+    function getItemStockBadgeHtml(it) {
+      const st = getFrameStockStatus(it?.desc, it?.qty);
+      if (!st) return '';
+      if (st.status === 'ok') {
+        return `<div class="mt-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-0.5 inline-flex items-center gap-1"><i class="fa-solid fa-circle-check"></i>${escapeHtml(st.message)}</div>`;
+      }
+      return `<div class="mt-1 text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-md px-2 py-1 inline-flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i>${escapeHtml(st.message)}</div>`;
+    }
+
+    function updateItemStockWarning(idx, notify = false) {
+      const it = items[idx];
+      const warnEl = document.getElementById(`itemStockWarn-${idx}`);
+      if (warnEl) warnEl.innerHTML = it ? getItemStockBadgeHtml(it) : '';
+      if (notify && it) {
+        const st = getFrameStockStatus(it.desc, it.qty);
+        if (st && st.status !== 'ok') showToast(`⚠️ ${st.message}`, true);
+      }
+    }
+
     async function doLogin() {
       const u = (document.getElementById('loginUser').value || '').trim();
       const p = document.getElementById('loginPass').value || '';
@@ -884,7 +977,7 @@
       await loadCloudSettings();
       applySettingsToUI();
       renderPresets();
-      if (items.length === 0) addItemRow('Flex Banner Printing (sq.ft)', 20, 15);
+      if (items.length === 0) addItemRow('Flex Banner Printing (sq.ft)', 20, 15, false);
       if (payments.length === 0) payments = [{ date: today, time: timeNow, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser.full_name }];
       renderPaymentsForm();
       setViewScope(viewScope);
@@ -949,10 +1042,19 @@
         `;
       }).join('');
     }
-    function addItemRow(desc = '', qty = 1, rate = 0) {
-      items.push({ desc: String(desc || ''), qty: Math.max(0, Number(qty) || 0), rate: Math.max(0, Number(rate) || 0) });
+    function addItemRow(desc = '', qty = 1, rate = 0, checkStock = true) {
+      const cleanDesc = String(desc || '');
+      const cleanQty = Math.max(0, Number(qty) || 0);
+      const cleanRate = Math.max(0, Number(rate) || 0);
+      items.push({ desc: cleanDesc, qty: cleanQty, rate: cleanRate });
       renderItems();
       renderPreview();
+      if (checkStock && cleanDesc) {
+        const st = getFrameStockStatus(cleanDesc, cleanQty);
+        if (st && st.status !== 'ok') {
+          showToast(`⚠️ ${st.message}`, true);
+        }
+      }
     }
     function removeItemRow(idx) {
       items.splice(idx, 1);
@@ -964,6 +1066,7 @@
       if (!items[idx]) return;
       if (field === 'desc') {
         items[idx].desc = String(rawVal ?? '');
+        updateItemStockWarning(idx, false);
       } else {
         const cleaned = String(rawVal ?? '').replace(/,/g, '').trim();
         const num = cleaned === '' ? 0 : parseFloat(cleaned);
@@ -973,6 +1076,7 @@
           const lineAmt = (Number(items[idx].qty) || 0) * (Number(items[idx].rate) || 0);
           amtEl.textContent = `₹${lineAmt.toFixed(0)}`;
         }
+        if (field === 'qty') updateItemStockWarning(idx, true);
       }
       renderPreview();
     }
@@ -984,19 +1088,22 @@
         const rate = Number(it.rate) || 0;
         const lineAmt = qty * rate;
         return `
-        <div class="grid grid-cols-12 gap-2 items-center">
-          <input type="text" value="${escapeHtml(it.desc)}" placeholder="Description" oninput="updateItemField(${idx}, 'desc', this.value)" class="col-span-5 px-2.5 py-2 border rounded-lg text-sm" />
-          <input type="number" step="0.01" min="0" value="${qty}" placeholder="Qty" oninput="updateItemField(${idx}, 'qty', this.value)" onchange="updateItemField(${idx}, 'qty', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
-          <input type="number" step="0.01" min="0" value="${rate}" placeholder="Rate" oninput="updateItemField(${idx}, 'rate', this.value)" onchange="updateItemField(${idx}, 'rate', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
-          <span id="itemAmt-${idx}" class="col-span-2 text-right text-xs font-bold text-slate-700 pr-1">₹${lineAmt.toFixed(0)}</span>
-          <button type="button" onclick="removeItemRow(${idx})" class="col-span-1 text-red-500 hover:text-red-700 text-center py-2"><i class="fa-solid fa-trash"></i></button>
+        <div>
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <input type="text" value="${escapeHtml(it.desc)}" placeholder="Description" oninput="updateItemField(${idx}, 'desc', this.value)" onblur="updateItemStockWarning(${idx}, true)" class="col-span-5 px-2.5 py-2 border rounded-lg text-sm" />
+            <input type="number" step="0.01" min="0" value="${qty}" placeholder="Qty" oninput="updateItemField(${idx}, 'qty', this.value)" onchange="updateItemField(${idx}, 'qty', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
+            <input type="number" step="0.01" min="0" value="${rate}" placeholder="Rate" oninput="updateItemField(${idx}, 'rate', this.value)" onchange="updateItemField(${idx}, 'rate', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
+            <span id="itemAmt-${idx}" class="col-span-2 text-right text-xs font-bold text-slate-700 pr-1">₹${lineAmt.toFixed(0)}</span>
+            <button type="button" onclick="removeItemRow(${idx})" class="col-span-1 text-red-500 hover:text-red-700 text-center py-2"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          <div id="itemStockWarn-${idx}">${getItemStockBadgeHtml(it)}</div>
         </div>
       `;
       }).join('');
     }
     function addPreset(desc, qty, rate) {
       if (items.length === 1 && !String(items[0].desc || '').trim() && (Number(items[0].rate) || 0) === 0) items = [];
-      addItemRow(desc, qty, rate);
+      addItemRow(desc, qty, rate, true);
     }
     function togglePresetManager() {
       const box = document.getElementById('presetManagerBox');
@@ -1318,32 +1425,15 @@
       const updates = [];
 
       billItems.forEach(it => {
-        const rawDesc = String(it?.desc || '').trim();
-        const desc = rawDesc.toLowerCase();
-        if (!desc.includes('frame')) return;
-
-        const type = desc.includes('mount') ? 'Mount' : 'Normal';
-        const sizeMatch = desc.match(/(\d+\s*x\s*\d+)/i);
-        const normSize = sizeMatch ? sizeMatch[1].toLowerCase().replace(/\s+/g, '') : '';
+        const info = findFrameStockEntry(it?.desc);
+        if (!info || !info.target) return;
+        const target = info.target;
         const qty = Math.max(1, Number(it?.qty) || 1);
-
-        let target = frameStock.find(f => {
-          const fType = f.frame_type === 'Mount' ? 'Mount' : 'Normal';
-          const fSize = String(f.frame_size || '').toLowerCase().replace(/\s+/g, '');
-          return fType === type && normSize && (fSize === normSize || fSize.includes(normSize));
-        });
-
-        if (!target && normSize) {
-          target = frameStock.find(f => String(f.frame_size || '').toLowerCase().replace(/\s+/g, '').includes(normSize));
-        }
-
-        if (target) {
-          const nextQty = Math.max(0, (Number(target.quantity) || 0) - qty);
-          target.quantity = nextQty;
-          target.updated_at = new Date().toISOString();
-          changed = true;
-          updates.push(target);
-        }
+        const nextQty = Math.max(0, (Number(target.quantity) || 0) - qty);
+        target.quantity = nextQty;
+        target.updated_at = new Date().toISOString();
+        changed = true;
+        updates.push(target);
       });
 
       if (!changed) return;
@@ -1378,6 +1468,18 @@
 
       renderFrameStock();
     }
+
+    function setFrameTypeFilter(type) {
+      frameTypeFilter = type || 'ALL';
+      ['ALL', 'Normal', 'Mount'].forEach(t => {
+        const btn = document.getElementById('frameFilter-' + t);
+        if (btn) {
+          btn.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold ${frameTypeFilter === t ? 'bg-indigo-900 text-white' : 'bg-slate-100 text-slate-700'}`;
+        }
+      });
+      renderFrameStock();
+    }
+
     async function fetchFrameStock() {
       if (db) {
         try {
@@ -1393,6 +1495,7 @@
             })).filter(r => r.frame_size);
             try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
             renderFrameStock();
+            if (items.length) renderItems();
             return;
           }
         } catch (e) {}
@@ -1402,6 +1505,7 @@
         frameStock = Array.isArray(cached) ? cached : [];
       } catch (e) { frameStock = []; }
       renderFrameStock();
+      if (items.length) renderItems();
     }
 
     async function saveFrameStockItem() {
@@ -1444,6 +1548,7 @@
       document.getElementById('frameQtyInput').value = '';
       document.getElementById('frameRateInput').value = '';
       renderFrameStock();
+      if (items.length) renderItems();
       showToast('Frame stock saved!');
     }
 
@@ -1457,6 +1562,7 @@
         try { await db.from('svd_frame_stock').update({ quantity: nextQty, updated_at: new Date().toISOString() }).eq('id', f.id); } catch (e) {}
       }
       renderFrameStock();
+      if (items.length) renderItems();
     }
 
     function renderFrameStock() {
@@ -1473,13 +1579,13 @@
         const stockQty = Math.max(0, Number(f?.quantity) || 0);
         const frameKey = encodeURIComponent(`${f?.id ?? ''}||${f?.frame_size ?? ''}||${fType}`);
         return `
-        <div class="bg-white rounded-xl shadow p-4 border">
+        <div class="bg-white rounded-xl shadow p-4 border ${stockQty <= 0 ? 'border-red-300 bg-red-50/30' : ''}">
           <div class="flex justify-between items-center mb-2">
             <span class="font-bold text-slate-800">${escapeHtml(f?.frame_size || '—')}</span>
             <span class="px-2 py-0.5 rounded-full text-xs font-bold ${fType === 'Mount' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(fType)}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-2xl font-extrabold text-indigo-900">${stockQty} <span class="text-xs font-normal text-slate-500">pcs in stock</span></span>
+            <span class="text-2xl font-extrabold ${stockQty <= 0 ? 'text-red-600' : 'text-indigo-900'}">${stockQty} <span class="text-xs font-normal text-slate-500">${stockQty <= 0 ? 'Stock Ledhu' : 'pcs in stock'}</span></span>
             <div class="flex gap-1.5">
               <button type="button" onclick="adjustFrameQty(${JSON.stringify(String(f?.id ?? ''))}, -1)" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold">-</button>
               <button type="button" onclick="adjustFrameQty(${JSON.stringify(String(f?.id ?? ''))}, 1)" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+</button>
@@ -1487,8 +1593,8 @@
           </div>
           <div class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2">
             <span class="text-xs text-slate-500">Rate: <b class="text-slate-700">₹${(Number(f?.rate) || 0).toFixed(0)}</b></span>
-            <button type="button" onclick="addFrameToBill('${frameKey}')" class="px-3 py-1.5 rounded-lg ${stockQty > 0 ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-amber-600 hover:bg-amber-700'} text-white text-xs font-semibold">
-              <i class="fa-solid fa-plus mr-1"></i>Add to Bill
+            <button type="button" onclick="addFrameToBill('${frameKey}')" class="px-3 py-1.5 rounded-lg ${stockQty > 0 ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-red-600 hover:bg-red-700'} text-white text-xs font-semibold">
+              <i class="fa-solid fa-plus mr-1"></i>${stockQty > 0 ? 'Add to Bill' : 'No Stock (Add)'}
             </button>
           </div>
         </div>`;
@@ -1507,13 +1613,12 @@
       const stockQty = Math.max(0, Number(f.quantity) || 0);
       const desc = `${fType} Photo Frame (${f.frame_size})`;
       if (!items.length || (items.length === 1 && !String(items[0]?.desc || '').trim() && Number(items[0]?.rate || 0) === 0)) items = [];
-      // Order qty defaults to 1 (not total stock quantity)
       const orderQty = 1;
       const rate = Math.max(0, Number(f.rate) || 0);
       items.push({ desc, qty: orderQty, rate });
       renderItems(); renderPreview(); switchTab('create');
       if (stockQty <= 0) {
-        showToast(`${desc} added (Qty: 1), but stock is 0!`, true);
+        showToast(`⚠️ ${f.frame_size} (${fType}) Frame stock ledhu! (0 pcs)`, true);
       } else {
         showToast(`${desc} added (Qty: 1, Stock: ${stockQty})`);
       }
