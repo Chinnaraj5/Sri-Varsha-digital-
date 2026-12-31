@@ -424,27 +424,44 @@
             <button type="button" id="frameFilter-ALL" onclick="setFrameTypeFilter('ALL')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-900 text-white">All Frames</button>
             <button type="button" id="frameFilter-Normal" onclick="setFrameTypeFilter('Normal')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Normal Frames</button>
             <button type="button" id="frameFilter-Mount" onclick="setFrameTypeFilter('Mount')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Mount Frames</button>
+            <input id="frameSearchInput" type="text" placeholder="Search size..." oninput="renderFrameStock()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs w-36 sm:w-44" />
           </div>
-          <button type="button" onclick="fetchFrameStock()" class="bg-indigo-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg"><i class="fa-solid fa-rotate mr-1.5"></i>Sync Stock</button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="frameSyncStatus" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Loading...</span>
+            <button type="button" onclick="fetchFrameStock(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg"><i class="fa-solid fa-rotate mr-1.5"></i>Sync Stock</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600"><p class="text-xs text-slate-500 uppercase font-semibold">Total Stock</p><p id="frameTotalQty" class="text-2xl font-bold text-indigo-900 mt-1">0</p></div>
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-blue-600"><p class="text-xs text-slate-500 uppercase font-semibold">Normal Stock</p><p id="frameNormalQty" class="text-2xl font-bold text-blue-700 mt-1">0</p></div>
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600"><p class="text-xs text-slate-500 uppercase font-semibold">Mount Stock</p><p id="frameMountQty" class="text-2xl font-bold text-purple-700 mt-1">0</p></div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Total Stock</p>
+            <p id="frameTotalQty" class="text-2xl font-bold text-indigo-900 mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">Out of stock sizes: <b id="frameOutOfStockCount" class="text-red-600">0</b></p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-blue-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Normal Stock</p>
+            <p id="frameNormalQty" class="text-2xl font-bold text-blue-700 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Mount Stock</p>
+            <p id="frameMountQty" class="text-2xl font-bold text-purple-700 mt-1">0</p>
+          </div>
         </div>
 
         <div class="bg-white rounded-xl shadow p-5 space-y-3">
-          <h3 class="font-bold text-slate-800 text-sm">Add / Update Frame Size Stock</h3>
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 id="frameFormHeading" class="font-bold text-slate-800 text-sm">Add / Update Frame Size Stock</h3>
+            <button type="button" id="frameCancelEditBtn" onclick="cancelFrameEdit()" class="hidden text-xs font-semibold text-red-600 hover:underline">Cancel Edit</button>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
-            <input id="frameSizeInput" type="text" placeholder="Size (e.g. 12x18)" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="frameSizeInput" type="text" placeholder="Size (e.g. 12x18)" onkeypress="if(event.key==='Enter') saveFrameStockItem()" class="px-3 py-2 border rounded-lg text-sm" />
             <select id="frameTypeInput" class="px-3 py-2 border rounded-lg text-sm bg-white">
               <option value="Normal">Normal</option>
               <option value="Mount">Mount</option>
             </select>
-            <input id="frameQtyInput" type="number" min="0" placeholder="Qty" class="px-3 py-2 border rounded-lg text-sm" />
-            <input id="frameRateInput" type="number" min="0" placeholder="Rate ₹" class="px-3 py-2 border rounded-lg text-sm" />
-            <button type="button" onclick="saveFrameStockItem()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-sm py-2">Save Stock</button>
+            <input id="frameQtyInput" type="number" min="0" step="1" placeholder="Qty" onkeypress="if(event.key==='Enter') saveFrameStockItem()" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="frameRateInput" type="number" min="0" step="0.01" placeholder="Rate ₹" onkeypress="if(event.key==='Enter') saveFrameStockItem()" class="px-3 py-2 border rounded-lg text-sm" />
+            <button type="button" id="saveFrameBtn" onclick="saveFrameStockItem()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-sm py-2 transition">Save Stock</button>
           </div>
         </div>
 
@@ -675,6 +692,7 @@
 
     let currentUser = null;
     let editingBillId = null;
+    let editingFrameId = null;
     let viewingBillStaff = '';
     let viewScope = 'month';
     let staffScope = 'month';
@@ -810,25 +828,79 @@
       try { localStorage.setItem('svd_payment_modes', JSON.stringify(paymentModeMap)); } catch (e) {}
     }
 
+    // Frame Stock Helpers
+    function normalizeFrameSize(str) {
+      const m = String(str || '').match(/(\d+(?:\.\d+)?)\s*["”'′]?\s*[x×*]\s*(\d+(?:\.\d+)?)/i);
+      if (m) return `${m[1]}x${m[2]}`.toLowerCase();
+      return String(str || '').trim().toLowerCase().replace(/\s+/g, '');
+    }
+    function isCloudFrameId(id) {
+      const s = String(id ?? '');
+      return Boolean(s) && !s.startsWith('local-') && !s.startsWith('db-');
+    }
+    function parseFrameRow(r) {
+      let rawSize = String(r?.frame_size || '').trim();
+      let fType = r?.frame_type === 'Mount' ? 'Mount' : 'Normal';
+      if (!r?.frame_type) {
+        if (/\(mount\)/i.test(rawSize)) {
+          fType = 'Mount';
+          rawSize = rawSize.replace(/\s*\(mount\)\s*/i, '').trim();
+        } else if (/\(normal\)/i.test(rawSize)) {
+          fType = 'Normal';
+          rawSize = rawSize.replace(/\s*\(normal\)\s*/i, '').trim();
+        }
+      }
+      return {
+        ...r,
+        id: (r?.id !== undefined && r?.id !== null && r?.id !== '') ? String(r.id) : ('local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        frame_size: rawSize,
+        frame_type: fType,
+        quantity: Math.max(0, parseInt(r?.quantity, 10) || 0),
+        rate: Math.max(0, Number(r?.rate) || 0)
+      };
+    }
+    function saveFrameCache() {
+      try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
+    }
+    function setFrameSyncStatus(msg, isError = false, isPending = false) {
+      const el = document.getElementById('frameSyncStatus');
+      if (!el) return;
+      el.textContent = msg;
+      if (isError) el.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200';
+      else if (isPending) el.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+      else el.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+    }
+    function sortFrameStockList(list) {
+      return list.slice().sort((a, b) => {
+        const na = normalizeFrameSize(a.frame_size).split('x').map(Number);
+        const nb = normalizeFrameSize(b.frame_size).split('x').map(Number);
+        if (na.length === 2 && nb.length === 2 && !isNaN(na[0]) && !isNaN(nb[0])) {
+          const areaDiff = (na[0] * na[1]) - (nb[0] * nb[1]);
+          if (areaDiff !== 0) return areaDiff;
+        }
+        return String(a.frame_size || '').localeCompare(String(b.frame_size || '')) || String(a.frame_type || '').localeCompare(String(b.frame_type || ''));
+      });
+    }
+
     function findFrameStockEntry(rawDesc) {
       const desc = String(rawDesc || '').trim().toLowerCase();
       if (!desc.includes('frame')) return null;
       const hasMount = desc.includes('mount');
       const hasNormal = desc.includes('normal');
       const type = hasMount ? 'Mount' : 'Normal';
-      const sizeMatch = desc.match(/(\d+\s*x\s*\d+)/i);
-      const normSize = sizeMatch ? sizeMatch[1].toLowerCase().replace(/\s+/g, '') : '';
+      const sizeMatch = desc.match(/(\d+(?:\.\d+)?)\s*["”'′]?\s*[x×*]\s*(\d+(?:\.\d+)?)/i);
+      const normSize = sizeMatch ? `${sizeMatch[1]}x${sizeMatch[2]}`.toLowerCase() : '';
       if (!normSize) return null;
 
       let target = frameStock.find(f => {
         const fType = f?.frame_type === 'Mount' ? 'Mount' : 'Normal';
-        const fSize = String(f?.frame_size || '').toLowerCase().replace(/\s+/g, '');
+        const fSize = normalizeFrameSize(f?.frame_size);
         return fType === type && (fSize === normSize || fSize.includes(normSize));
       });
 
       if (!target && !hasMount && !hasNormal) {
         target = frameStock.find(f => {
-          const fSize = String(f?.frame_size || '').toLowerCase().replace(/\s+/g, '');
+          const fSize = normalizeFrameSize(f?.frame_size);
           return fSize === normSize || fSize.includes(normSize);
         });
       }
@@ -846,9 +918,16 @@
       const avail = Math.max(0, Number(info.target.quantity) || 0);
       const labelType = info.target.frame_type === 'Mount' ? 'Mount' : 'Normal';
       const labelSize = info.target.frame_size || info.normSize;
-      if (avail <= 0) return { status: 'out', available: 0, requested: reqQty, size: labelSize, type: labelType, message: `${labelSize} (${labelType}) Frame stock ledhu! (0 pcs)` };
-      if (reqQty > avail) return { status: 'low', available: avail, requested: reqQty, size: labelSize, type: labelType, message: `${labelSize} (${labelType}) Frame stock only ${avail} pcs undhi! (Order: ${reqQty})` };
-      return { status: 'ok', available: avail, requested: reqQty, size: labelSize, type: labelType, message: `Stock available: ${avail} pcs (${labelSize} ${labelType})` };
+      const totalReq = items.reduce((sum, it) => {
+        const itInfo = findFrameStockEntry(it?.desc);
+        if (itInfo && itInfo.target && String(itInfo.target.id) === String(info.target.id)) {
+          return sum + Math.max(1, Number(it?.qty) || 1);
+        }
+        return sum;
+      }, 0) || reqQty;
+      if (avail <= 0) return { status: 'out', available: 0, requested: totalReq, size: labelSize, type: labelType, message: `${labelSize} (${labelType}) Frame stock ledhu! (0 pcs)` };
+      if (totalReq > avail) return { status: 'low', available: avail, requested: totalReq, size: labelSize, type: labelType, message: `${labelSize} (${labelType}) Frame stock only ${avail} pcs undhi! (Order: ${totalReq})` };
+      return { status: 'ok', available: avail, requested: totalReq, size: labelSize, type: labelType, message: `Stock available: ${avail} pcs (${labelSize} ${labelType})` };
     }
 
     function getItemStockBadgeHtml(it) {
@@ -866,6 +945,9 @@
         const st = getFrameStockStatus(it.desc, it.qty);
         if (st && st.status !== 'ok') showToast(`⚠️ ${st.message}`, true);
       }
+    }
+    function refreshAllItemStockWarnings() {
+      items.forEach((_, i) => updateItemStockWarning(i, false));
     }
 
     async function doLogin() {
@@ -952,7 +1034,7 @@
       renderPreview();
       switchTab('create');
       fetchBills();
-      fetchFrameStock();
+      fetchFrameStock(false);
       if (isOwner) { await fetchUsers(); fetchSalaries(); fetchLoginLogs(); }
     }
 
@@ -976,7 +1058,7 @@
       });
       if (tab === 'history') fetchBills();
       if (tab === 'daily') { renderDailyCollection(); fetchBills(); }
-      if (tab === 'frames') { renderFrameStock(); fetchFrameStock(); }
+      if (tab === 'frames') { renderFrameStock(); fetchFrameStock(false); }
       if (tab === 'staff' && currentUser?.role === 'owner') { renderStaffOrders(); fetchBills(); }
       if (tab === 'salaries' && currentUser?.role === 'owner') { renderSalaries(); fetchSalaries(); }
       if (tab === 'settings' && currentUser?.role === 'owner') { fetchUsers(); fetchLoginLogs(); }
@@ -997,13 +1079,18 @@
         const cls = tones[p.tone] || tones.indigo;
         return `
           <span class="inline-flex items-center gap-1 rounded-lg border text-xs font-medium ${cls}">
-            <button type="button" onclick='addPreset(${JSON.stringify(String(p.desc || ''))}, ${Number(p.qty) || 1}, ${Number(p.rate) || 0})' class="px-2.5 py-1.5">
+            <button type="button" onclick="addPresetByIndex(${idx})" class="px-2.5 py-1.5">
               + ${escapeHtml(p.desc)}
             </button>
             ${showDelete ? `<button type="button" onclick="deletePreset(${idx})" class="pr-2 py-1.5 text-red-600 hover:text-red-800" title="Remove">&times;</button>` : ''}
           </span>
         `;
       }).join('');
+    }
+    function addPresetByIndex(idx) {
+      const p = quickPresets[idx];
+      if (!p) return;
+      addPreset(String(p.desc || ''), Number(p.qty) || 1, Number(p.rate) || 0);
     }
     function addItemRow(desc = '', qty = 1, rate = 0, checkStock = true) {
       const cleanDesc = String(desc || '');
@@ -1027,14 +1114,18 @@
       if (!items[idx]) return;
       if (field === 'desc') {
         items[idx].desc = String(rawVal ?? '');
-        updateItemStockWarning(idx, false);
+        refreshAllItemStockWarnings();
       } else {
         const cleaned = String(rawVal ?? '').replace(/,/g, '').trim();
         const num = cleaned === '' ? 0 : parseFloat(cleaned);
         items[idx][field] = Number.isFinite(num) && num >= 0 ? num : 0;
         const amtEl = document.getElementById(`itemAmt-${idx}`);
         if (amtEl) amtEl.textContent = `₹${((Number(items[idx].qty) || 0) * (Number(items[idx].rate) || 0)).toFixed(0)}`;
-        if (field === 'qty') updateItemStockWarning(idx, true);
+        if (field === 'qty') {
+          refreshAllItemStockWarnings();
+          const st = getFrameStockStatus(items[idx].desc, items[idx].qty);
+          if (st && st.status !== 'ok') showToast(`⚠️ ${st.message}`, true);
+        }
       }
       renderPreview();
     }
@@ -1297,8 +1388,10 @@
           showToast('Bill updated in Cloud!');
         } else {
           bills.unshift(savedRow);
-          await deductFramesForBillItems(bill.items);
-          showToast('New bill saved to Cloud & frame stock updated!');
+          const stockRes = await deductFramesForBillItems(bill.items);
+          if (stockRes.failedSync) showToast('Bill saved, but frame stock cloud sync failed!', true);
+          else if (stockRes.updated > 0) showToast('New bill saved to Cloud & frame stock updated!');
+          else showToast('New bill saved to Cloud!');
         }
       } catch (e) {
         if (isEdit) {
@@ -1307,8 +1400,9 @@
           showToast('Updated locally.');
         } else {
           bill.id = 'local-' + Date.now(); bill.created_at = new Date().toISOString();
-          bills.unshift(bill); await deductFramesForBillItems(bill.items);
-          showToast('Saved locally & frame stock updated.');
+          bills.unshift(bill);
+          const stockRes = await deductFramesForBillItems(bill.items);
+          showToast(stockRes.updated > 0 ? 'Saved locally & frame stock updated.' : 'Saved locally.');
         }
       } finally {
         btn.disabled = false;
@@ -1318,35 +1412,95 @@
       if (currentUser?.role === 'owner') renderStaffOrders();
     }
 
-    async function deductFramesForBillItems(billItems) {
-      if (!Array.isArray(billItems) || !billItems.length) return;
-      if (!frameStock.length) await fetchFrameStock();
-      if (!frameStock.length) return;
+    // Frame Stock Cloud Helpers
+    async function saveFrameRowToSupabase(row, targetId) {
+      let working = { ...row };
+      const attemptWrite = async (payload, idToUpdate) => {
+        if (isCloudFrameId(idToUpdate)) {
+          const upd = await db.from('svd_frame_stock').update(payload).eq('id', idToUpdate).select();
+          if (upd.error) return upd;
+          if (Array.isArray(upd.data) && upd.data.length > 0) return upd;
+        }
+        let res = ('frame_type' in payload)
+          ? await db.from('svd_frame_stock').upsert(payload, { onConflict: 'frame_size,frame_type' }).select()
+          : await db.from('svd_frame_stock').upsert(payload, { onConflict: 'frame_size' }).select();
 
-      let changed = false;
-      const updates = [];
+        if (res.error && /constraint|conflict|42P10/i.test(`${res.error.code || ''} ${res.error.message || ''}`)) {
+          const normKey = normalizeFrameSize(payload.frame_size);
+          const sel = await db.from('svd_frame_stock').select('*');
+          if (!sel.error && Array.isArray(sel.data)) {
+            const match = sel.data.find(r => {
+              const p = parseFrameRow(r);
+              return normalizeFrameSize(p.frame_size) === normKey && (!('frame_type' in payload) || p.frame_type === payload.frame_type);
+            });
+            if (match && match.id !== undefined && match.id !== null) {
+              return await db.from('svd_frame_stock').update(payload).eq('id', match.id).select();
+            }
+          }
+          res = await db.from('svd_frame_stock').insert([payload]).select();
+        }
+        return res;
+      };
+
+      let res = await attemptWrite(working, targetId);
+      for (let i = 0; i < 2 && res.error; i++) {
+        const msg = `${res.error.message || ''} ${res.error.details || ''}`;
+        if (/updated_at/i.test(msg) && 'updated_at' in working) {
+          delete working.updated_at;
+          res = await attemptWrite(working, targetId);
+        } else if (/frame_type/i.test(msg) && 'frame_type' in working) {
+          delete working.frame_type;
+          res = await attemptWrite(working, targetId);
+        } else {
+          break;
+        }
+      }
+      return res;
+    }
+
+    async function updateFrameQtyInSupabase(frameObj, nextQty) {
+      if (!db || !isCloudFrameId(frameObj?.id)) return { data: null, error: null, skipped: true };
+      const nowIso = new Date().toISOString();
+      let res = await db.from('svd_frame_stock').update({ quantity: nextQty, updated_at: nowIso }).eq('id', frameObj.id).select();
+      if (res.error && /updated_at/i.test(`${res.error.message || ''} ${res.error.details || ''}`)) {
+        res = await db.from('svd_frame_stock').update({ quantity: nextQty }).eq('id', frameObj.id).select();
+      }
+      return res;
+    }
+
+    async function deductFramesForBillItems(billItems) {
+      if (!Array.isArray(billItems) || !billItems.length) return { updated: 0, failedSync: false };
+      if (!frameStock.length) await fetchFrameStock(false);
+      if (!frameStock.length) return { updated: 0, failedSync: false };
+
+      const deltaByTarget = new Map();
       billItems.forEach(it => {
         const info = findFrameStockEntry(it?.desc);
         if (!info || !info.target) return;
-        const target = info.target;
+        const tid = String(info.target.id);
         const qty = Math.max(1, Number(it?.qty) || 1);
-        target.quantity = Math.max(0, (Number(target.quantity) || 0) - qty);
-        target.updated_at = new Date().toISOString();
-        changed = true;
-        updates.push(target);
+        deltaByTarget.set(tid, (deltaByTarget.get(tid) || 0) + qty);
       });
-      if (!changed) return;
-      try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-      if (db) {
-        for (const target of updates) {
+      if (!deltaByTarget.size) return { updated: 0, failedSync: false };
+
+      let failedSync = false;
+      for (const [tid, totalDeduct] of deltaByTarget.entries()) {
+        const target = frameStock.find(f => String(f.id) === tid);
+        if (!target) continue;
+        const nextQty = Math.max(0, (Number(target.quantity) || 0) - totalDeduct);
+        target.quantity = nextQty;
+        target.updated_at = new Date().toISOString();
+        if (db && isCloudFrameId(target.id)) {
           try {
-            if (target.id && !String(target.id).startsWith('local-') && !String(target.id).startsWith('db-')) {
-              await db.from('svd_frame_stock').update({ quantity: target.quantity, updated_at: target.updated_at }).eq('id', target.id);
-            }
-          } catch (e) {}
+            const res = await updateFrameQtyInSupabase(target, nextQty);
+            if (res.error) { failedSync = true; console.warn('Frame deduct error:', res.error); }
+          } catch (e) { failedSync = true; console.warn('Frame deduct failed:', e); }
         }
       }
+      saveFrameCache();
       renderFrameStock();
+      if (items.length) refreshAllItemStockWarnings();
+      return { updated: deltaByTarget.size, failedSync };
     }
 
     function setFrameTypeFilter(type) {
@@ -1358,150 +1512,271 @@
       renderFrameStock();
     }
 
-    async function fetchFrameStock() {
+    async function fetchFrameStock(showNotice = false) {
       if (db) {
+        setFrameSyncStatus('Syncing...', false, true);
         try {
           const { data, error } = await db.from('svd_frame_stock').select('*').order('frame_size');
-          if (!error && Array.isArray(data)) {
-            frameStock = data.map(r => ({
-              ...r,
-              id: r?.id ?? ('db-' + Math.random().toString(36).slice(2, 8)),
-              frame_size: String(r?.frame_size || '').trim(),
-              frame_type: r?.frame_type === 'Mount' ? 'Mount' : 'Normal',
-              quantity: Math.max(0, Number(r?.quantity) || 0),
-              rate: Math.max(0, Number(r?.rate) || 0)
-            })).filter(r => r.frame_size);
-            try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-            renderFrameStock();
-            if (items.length) renderItems();
-            return;
-          }
-        } catch (e) {}
+          if (error) throw error;
+          const cloudList = (Array.isArray(data) ? data : []).map(parseFrameRow).filter(r => r.frame_size);
+          const localOnly = frameStock.filter(f => !isCloudFrameId(f.id) && !cloudList.some(c =>
+            normalizeFrameSize(c.frame_size) === normalizeFrameSize(f.frame_size) && c.frame_type === f.frame_type
+          ));
+          frameStock = sortFrameStockList([...cloudList, ...localOnly]);
+          saveFrameCache();
+          if (localOnly.length) setFrameSyncStatus(`${localOnly.length} local item(s) unsynced`, false, true);
+          else setFrameSyncStatus(`Cloud Synced (${frameStock.length})`, false, false);
+          renderFrameStock();
+          if (items.length) refreshAllItemStockWarnings();
+          if (showNotice) showToast('Frame stock synced!');
+          return;
+        } catch (e) {
+          console.warn('fetchFrameStock error:', e);
+          const msg = e?.message || 'Cloud error';
+          setFrameSyncStatus(`Sync Error (Local Cache)`, true, false);
+          if (showNotice) showToast(`Frame stock sync failed: ${msg}`, true);
+        }
+      } else {
+        setFrameSyncStatus('Local Mode', false, true);
       }
-      try {
-        const cached = JSON.parse(localStorage.getItem('svd_frames_cache') || '[]');
-        frameStock = Array.isArray(cached) ? cached : [];
-      } catch (e) { frameStock = []; }
+
+      if (!frameStock.length) {
+        try {
+          const cached = JSON.parse(localStorage.getItem('svd_frames_cache') || '[]');
+          frameStock = sortFrameStockList((Array.isArray(cached) ? cached : []).map(parseFrameRow).filter(r => r.frame_size));
+        } catch (e) { frameStock = []; }
+      }
       renderFrameStock();
-      if (items.length) renderItems();
+      if (items.length) refreshAllItemStockWarnings();
+    }
+
+    function editFrameStock(id) {
+      const f = frameStock.find(x => String(x.id) === String(id));
+      if (!f) { showToast('Frame item not found!', true); return; }
+      editingFrameId = String(f.id);
+      document.getElementById('frameSizeInput').value = f.frame_size || '';
+      document.getElementById('frameTypeInput').value = f.frame_type === 'Mount' ? 'Mount' : 'Normal';
+      document.getElementById('frameQtyInput').value = Number(f.quantity) || 0;
+      document.getElementById('frameRateInput').value = Number(f.rate) || 0;
+      document.getElementById('frameFormHeading').textContent = `Editing: ${f.frame_size} (${f.frame_type})`;
+      document.getElementById('saveFrameBtn').textContent = 'Update Stock';
+      document.getElementById('frameCancelEditBtn').classList.remove('hidden');
+      const qtyEl = document.getElementById('frameQtyInput');
+      qtyEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      qtyEl.focus();
+      qtyEl.select();
+    }
+
+    function cancelFrameEdit() {
+      editingFrameId = null;
+      document.getElementById('frameSizeInput').value = '';
+      document.getElementById('frameTypeInput').value = 'Normal';
+      document.getElementById('frameQtyInput').value = '';
+      document.getElementById('frameRateInput').value = '';
+      document.getElementById('frameFormHeading').textContent = 'Add / Update Frame Size Stock';
+      document.getElementById('saveFrameBtn').textContent = 'Save Stock';
+      document.getElementById('frameCancelEditBtn').classList.add('hidden');
     }
 
     async function saveFrameStockItem() {
       const size = (document.getElementById('frameSizeInput')?.value || '').trim();
       const type = document.getElementById('frameTypeInput')?.value === 'Mount' ? 'Mount' : 'Normal';
-      const qty = Math.max(0, parseInt(document.getElementById('frameQtyInput')?.value, 10) || 0);
-      const rate = Math.max(0, parseFloat(document.getElementById('frameRateInput')?.value) || 0);
-      if (!size) { showToast('Enter frame size!', true); return; }
+      const qtyRaw = document.getElementById('frameQtyInput')?.value;
+      const rateRaw = document.getElementById('frameRateInput')?.value;
+      const qty = Math.max(0, parseInt(qtyRaw, 10) || 0);
+      const rate = Math.max(0, parseFloat(rateRaw) || 0);
+      if (!size) { showToast('Enter frame size (e.g. 12x18)!', true); document.getElementById('frameSizeInput')?.focus(); return; }
 
-      const existingIdx = frameStock.findIndex(
-        f => String(f.frame_size || '').toLowerCase() === size.toLowerCase() && (f.frame_type || 'Normal') === type
-      );
-      const row = { frame_size: size, frame_type: type, quantity: qty, rate, updated_at: new Date().toISOString() };
-      let targetId = existingIdx !== -1 ? frameStock[existingIdx].id : ('local-' + Date.now());
+      const btn = document.getElementById('saveFrameBtn');
+      if (btn) btn.disabled = true;
 
-      if (existingIdx !== -1) frameStock[existingIdx] = { ...frameStock[existingIdx], ...row };
-      else frameStock.push({ id: targetId, ...row });
-      try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-
-      if (db) {
-        try {
-          let res;
-          if (existingIdx !== -1 && targetId && !String(targetId).startsWith('local-') && !String(targetId).startsWith('db-')) {
-            res = await db.from('svd_frame_stock').update(row).eq('id', targetId).select();
-          } else {
-            res = await db.from('svd_frame_stock').upsert(row, { onConflict: 'frame_size,frame_type' }).select();
-            if (res.error) res = await db.from('svd_frame_stock').insert([row]).select();
-          }
-          if (!res.error && Array.isArray(res.data) && res.data[0]) {
-            const idx = frameStock.findIndex(f => String(f.id) === String(targetId));
-            if (idx !== -1) frameStock[idx] = { ...frameStock[idx], ...res.data[0], frame_size: size, frame_type: type };
-            try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-          }
-        } catch (e) {}
+      const normNewSize = normalizeFrameSize(size);
+      let existingIdx = -1;
+      if (editingFrameId) {
+        existingIdx = frameStock.findIndex(f => String(f.id) === String(editingFrameId));
+      }
+      if (existingIdx === -1) {
+        existingIdx = frameStock.findIndex(f =>
+          normalizeFrameSize(f.frame_size) === normNewSize && (f.frame_type === 'Mount' ? 'Mount' : 'Normal') === type
+        );
       }
 
-      document.getElementById('frameSizeInput').value = '';
-      document.getElementById('frameQtyInput').value = '';
-      document.getElementById('frameRateInput').value = '';
-      renderFrameStock();
-      if (items.length) renderItems();
-      showToast('Frame stock saved!');
+      const row = { frame_size: size, frame_type: type, quantity: qty, rate, updated_at: new Date().toISOString() };
+      const targetId = existingIdx !== -1 ? String(frameStock[existingIdx].id) : ('local-' + Date.now());
+      const prevEntry = existingIdx !== -1 ? { ...frameStock[existingIdx] } : null;
+
+      if (existingIdx !== -1) frameStock[existingIdx] = { ...frameStock[existingIdx], ...row, id: targetId };
+      else frameStock.push({ id: targetId, ...row });
+      frameStock = sortFrameStockList(frameStock);
+      saveFrameCache();
+
+      let cloudOk = false;
+      let cloudErrMsg = '';
+      if (db) {
+        try {
+          const res = await saveFrameRowToSupabase(row, prevEntry ? prevEntry.id : null);
+          if (res.error) {
+            cloudErrMsg = res.error.message || 'Database error';
+          } else {
+            cloudOk = true;
+            if (Array.isArray(res.data) && res.data[0]) {
+              const saved = parseFrameRow({ ...res.data[0], frame_size: size, frame_type: res.data[0].frame_type || type, quantity: qty, rate });
+              const idx = frameStock.findIndex(f => String(f.id) === String(targetId));
+              if (idx !== -1) frameStock[idx] = saved;
+              frameStock = sortFrameStockList(frameStock);
+              saveFrameCache();
+            }
+          }
+        } catch (e) {
+          cloudErrMsg = e?.message || 'Network error';
+        }
+      }
+
+      if (btn) btn.disabled = false;
+      cancelFrameEdit();
+      if (frameTypeFilter !== 'ALL' && frameTypeFilter !== type) setFrameTypeFilter('ALL');
+      else renderFrameStock();
+      if (items.length) refreshAllItemStockWarnings();
+
+      if (!db) {
+        setFrameSyncStatus('Local Mode', false, true);
+        showToast('Frame stock saved locally.');
+      } else if (cloudOk) {
+        setFrameSyncStatus(`Cloud Synced (${frameStock.length})`, false, false);
+        showToast(prevEntry ? 'Frame stock updated in Cloud!' : 'Frame stock saved to Cloud!');
+      } else {
+        setFrameSyncStatus('Cloud Save Failed (Local Only)', true, false);
+        showToast(`Saved locally only! Cloud error: ${cloudErrMsg}`, true);
+      }
     }
 
     async function adjustFrameQty(id, delta) {
       const f = frameStock.find(x => String(x.id) === String(id));
-      if (!f) return;
-      const nextQty = Math.max(0, (Number(f.quantity) || 0) + Number(delta || 0));
+      if (!f) { showToast('Frame item not found!', true); return; }
+      const prevQty = Math.max(0, Number(f.quantity) || 0);
+      const nextQty = Math.max(0, prevQty + Number(delta || 0));
+      if (nextQty === prevQty && delta < 0) {
+        showToast(`${f.frame_size} (${f.frame_type}) already 0 pcs!`, true);
+        return;
+      }
+
       f.quantity = nextQty;
       f.updated_at = new Date().toISOString();
-      try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-      if (db && f.id && !String(f.id).startsWith('local-') && !String(f.id).startsWith('db-')) {
-        try { await db.from('svd_frame_stock').update({ quantity: nextQty, updated_at: f.updated_at }).eq('id', f.id); } catch (e) {}
-      }
+      saveFrameCache();
       renderFrameStock();
-      if (items.length) renderItems();
+      if (items.length) refreshAllItemStockWarnings();
+
+      if (db && isCloudFrameId(f.id)) {
+        try {
+          const res = await updateFrameQtyInSupabase(f, nextQty);
+          if (res.error) {
+            f.quantity = prevQty;
+            saveFrameCache();
+            renderFrameStock();
+            if (items.length) refreshAllItemStockWarnings();
+            setFrameSyncStatus('Cloud Update Failed', true, false);
+            showToast(`Stock update failed: ${res.error.message}`, true);
+            return;
+          }
+          if (Array.isArray(res.data) && res.data.length === 0) {
+            showToast('Item not found in Cloud, refreshing...', true);
+            await fetchFrameStock(false);
+            return;
+          }
+          setFrameSyncStatus(`Cloud Synced (${frameStock.length})`, false, false);
+        } catch (e) {
+          f.quantity = prevQty;
+          saveFrameCache();
+          renderFrameStock();
+          if (items.length) refreshAllItemStockWarnings();
+          setFrameSyncStatus('Cloud Update Failed', true, false);
+          showToast(`Stock update failed: ${e?.message || 'Network error'}`, true);
+        }
+      }
     }
 
     async function deleteFrameStock(id) {
       const f = frameStock.find(x => String(x.id) === String(id));
-      if (!f) return;
-      if (db && f.id && !String(f.id).startsWith('local-') && !String(f.id).startsWith('db-')) {
-        try { await db.from('svd_frame_stock').delete().eq('id', f.id); } catch (e) {}
+      if (!f) { showToast('Frame item not found!', true); return; }
+      if (!confirm(`Delete ${f.frame_size} (${f.frame_type}) from stock?`)) return;
+
+      if (db && isCloudFrameId(f.id)) {
+        try {
+          const { error } = await db.from('svd_frame_stock').delete().eq('id', f.id);
+          if (error) {
+            showToast(`Delete failed: ${error.message}`, true);
+            return;
+          }
+        } catch (e) {
+          showToast(`Delete failed: ${e?.message || 'Network error'}`, true);
+          return;
+        }
       }
-      frameStock = frameStock.filter(x => String(x.id) !== String(id));
-      try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
+
+      if (String(editingFrameId) === String(f.id)) cancelFrameEdit();
+      frameStock = frameStock.filter(x => String(x.id) !== String(f.id));
+      saveFrameCache();
       renderFrameStock();
-      if (items.length) renderItems();
+      if (items.length) refreshAllItemStockWarnings();
+      setFrameSyncStatus(db ? `Cloud Synced (${frameStock.length})` : 'Local Mode', false, !db);
       showToast('Frame stock deleted.');
     }
 
     function renderFrameStock() {
       const listAll = Array.isArray(frameStock) ? frameStock : [];
       document.getElementById('frameTotalQty').textContent = listAll.reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
+      document.getElementById('frameOutOfStockCount').textContent = listAll.filter(f => (Number(f?.quantity) || 0) <= 0).length;
       document.getElementById('frameNormalQty').textContent = listAll.filter(f => f?.frame_type !== 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
       document.getElementById('frameMountQty').textContent = listAll.filter(f => f?.frame_type === 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
       const gridEl = document.getElementById('frameCardsGrid');
       if (!gridEl) return;
 
-      const list = listAll.filter(f => frameTypeFilter === 'ALL' || (f?.frame_type || 'Normal') === frameTypeFilter);
+      const q = (document.getElementById('frameSearchInput')?.value || '').trim().toLowerCase();
+      const list = listAll.filter(f => {
+        const typeOk = frameTypeFilter === 'ALL' || (f?.frame_type || 'Normal') === frameTypeFilter;
+        const searchOk = !q || `${f?.frame_size || ''} ${f?.frame_type || ''}`.toLowerCase().includes(q);
+        return typeOk && searchOk;
+      });
+
       gridEl.innerHTML = list.map(f => {
         const fType = f?.frame_type === 'Mount' ? 'Mount' : 'Normal';
         const stockQty = Math.max(0, Number(f?.quantity) || 0);
-        const frameKey = encodeURIComponent(`${f?.id ?? ''}||${f?.frame_size ?? ''}||${fType}`);
-        const safeId = JSON.stringify(String(f?.id ?? ''));
+        const idAttr = escapeHtml(String(f?.id ?? ''));
+        const unsyncedBadge = !isCloudFrameId(f?.id)
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Local</span>'
+          : '';
         return `
-        <div class="bg-white rounded-xl shadow p-4 border ${stockQty <= 0 ? 'border-red-300 bg-red-50/30' : ''}">
-          <div class="flex justify-between items-center mb-2">
-            <span class="font-bold text-slate-800">${escapeHtml(f?.frame_size || '—')}</span>
-            <div class="flex items-center gap-1.5">
+        <div class="bg-white rounded-xl shadow p-4 border ${stockQty <= 0 ? 'border-red-300 bg-red-50/30' : 'border-slate-200'}">
+          <div class="flex justify-between items-center mb-2 gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-bold text-slate-800 truncate">${escapeHtml(f?.frame_size || '—')}</span>
+              ${unsyncedBadge}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
               <span class="px-2 py-0.5 rounded-full text-xs font-bold ${fType === 'Mount' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(fType)}</span>
-              <button type="button" onclick="deleteFrameStock(${safeId})" class="text-red-500 hover:text-red-700 text-xs px-1" title="Delete"><i class="fa-solid fa-trash"></i></button>
+              <button type="button" data-id="${idAttr}" onclick="editFrameStock(this.dataset.id)" class="text-amber-600 hover:text-amber-800 text-xs px-1" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button type="button" data-id="${idAttr}" onclick="deleteFrameStock(this.dataset.id)" class="text-red-500 hover:text-red-700 text-xs px-1" title="Delete"><i class="fa-solid fa-trash"></i></button>
             </div>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-2xl font-extrabold ${stockQty <= 0 ? 'text-red-600' : 'text-indigo-900'}">${stockQty} <span class="text-xs font-normal text-slate-500">${stockQty <= 0 ? 'Stock Ledhu' : 'pcs in stock'}</span></span>
+            <span class="text-2xl font-extrabold ${stockQty <= 0 ? 'text-red-600' : 'text-indigo-900'}">${stockQty} <span class="text-xs font-normal ${stockQty <= 0 ? 'text-red-500' : 'text-slate-500'}">${stockQty <= 0 ? 'Stock Ledhu' : 'pcs in stock'}</span></span>
             <div class="flex gap-1.5">
-              <button type="button" onclick="adjustFrameQty(${safeId}, -1)" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold">-</button>
-              <button type="button" onclick="adjustFrameQty(${safeId}, 1)" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+</button>
+              <button type="button" data-id="${idAttr}" onclick="adjustFrameQty(this.dataset.id, -1)" class="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold border border-red-200 transition">-</button>
+              <button type="button" data-id="${idAttr}" onclick="adjustFrameQty(this.dataset.id, 1)" class="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border border-emerald-200 transition">+</button>
             </div>
           </div>
           <div class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2">
             <span class="text-xs text-slate-500">Rate: <b class="text-slate-700">₹${(Number(f?.rate) || 0).toFixed(0)}</b></span>
-            <button type="button" onclick="addFrameToBill('${frameKey}')" class="px-3 py-1.5 rounded-lg ${stockQty > 0 ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-red-600 hover:bg-red-700'} text-white text-xs font-semibold">
+            <button type="button" data-id="${idAttr}" onclick="addFrameToBill(this.dataset.id)" class="px-3 py-1.5 rounded-lg ${stockQty > 0 ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-red-600 hover:bg-red-700'} text-white text-xs font-semibold transition">
               <i class="fa-solid fa-plus mr-1"></i>${stockQty > 0 ? 'Add to Bill' : 'No Stock (Add)'}
             </button>
           </div>
         </div>`;
-      }).join('') || '<p class="col-span-full text-center text-slate-400 text-sm py-6">No frame stock entries yet.</p>';
+      }).join('') || '<p class="col-span-full text-center text-slate-400 text-sm py-6">No frame stock entries found.</p>';
     }
 
-    function addFrameToBill(keyOrId) {
-      const raw = decodeURIComponent(String(keyOrId ?? ''));
-      const [idPart, sizePartRaw, typePartRaw] = raw.split('||');
-      const sizePart = (sizePartRaw ?? '').trim().toLowerCase();
-      const typePart = typePartRaw === 'Mount' ? 'Mount' : 'Normal';
-      let f = frameStock.find(x => String(x?.id ?? '') === idPart);
-      if (!f && sizePart) f = frameStock.find(x => String(x?.frame_size || '').trim().toLowerCase() === sizePart && (x?.frame_type === 'Mount' ? 'Mount' : 'Normal') === typePart);
+    function addFrameToBill(id) {
+      const f = frameStock.find(x => String(x?.id ?? '') === String(id));
       if (!f) { showToast('Frame item not found!', true); return; }
       const fType = f.frame_type === 'Mount' ? 'Mount' : 'Normal';
       const stockQty = Math.max(0, Number(f.quantity) || 0);
@@ -1509,7 +1784,8 @@
       if (!items.length || (items.length === 1 && !String(items[0]?.desc || '').trim() && Number(items[0]?.rate || 0) === 0)) items = [];
       items.push({ desc, qty: 1, rate: Math.max(0, Number(f.rate) || 0) });
       renderItems(); renderPreview(); switchTab('create');
-      if (stockQty <= 0) showToast(`⚠️ ${f.frame_size} (${fType}) Frame stock ledhu! (0 pcs)`, true);
+      const st = getFrameStockStatus(desc, 1);
+      if (st && st.status !== 'ok') showToast(`⚠️ ${st.message}`, true);
       else showToast(`${desc} added (Qty: 1, Stock: ${stockQty})`);
     }
 
@@ -1871,7 +2147,19 @@
     function importBackup(e) {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = () => { try { const d = JSON.parse(r.result); if (d.bills) bills = d.bills; if (d.salaries) salaries = d.salaries; if (d.salaryMeta) salaryMeta = d.salaryMeta; if (d.frameStock) frameStock = d.frameStock; renderHistory(); renderFrameStock(); renderSalaries(); showToast('Backup imported!'); } catch { showToast('Invalid file', true); } };
+      r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (d.bills) bills = d.bills;
+          if (d.salaries) salaries = d.salaries;
+          if (d.salaryMeta) salaryMeta = d.salaryMeta;
+          if (d.frameStock) {
+            frameStock = sortFrameStockList(d.frameStock.map(parseFrameRow).filter(x => x.frame_size));
+            saveFrameCache();
+          }
+          renderHistory(); renderFrameStock(); renderSalaries(); showToast('Backup imported!');
+        } catch { showToast('Invalid file', true); }
+      };
       r.readAsText(f);
     }
 
