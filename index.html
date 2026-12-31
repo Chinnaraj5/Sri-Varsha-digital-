@@ -136,10 +136,19 @@
                 <input id="invNo" type="text" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold bg-slate-50" oninput="renderPreview()" />
               </div>
               <div>
-                <label class="text-xs font-medium text-slate-500">Date & Time</label>
-                <div class="flex gap-1.5 mt-1">
-                  <input id="invDate" type="date" class="w-full px-2.5 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
-                  <input id="invTime" type="time" class="w-28 px-2 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
+                <label class="text-xs font-medium text-slate-500">Date & Time (12-Hour)</label>
+                <div class="flex flex-wrap sm:flex-nowrap gap-1.5 mt-1">
+                  <input id="invDate" type="date" class="w-full sm:w-36 px-2.5 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
+                  <input id="invTime" type="hidden" />
+                  <div class="flex items-center gap-1 shrink-0">
+                    <select id="invTimeHour" onchange="syncTimePicker12h('inv', true)" class="px-1.5 py-2 border rounded-lg text-xs bg-white font-semibold"></select>
+                    <span class="font-bold text-slate-400">:</span>
+                    <select id="invTimeMin" onchange="syncTimePicker12h('inv', true)" class="px-1.5 py-2 border rounded-lg text-xs bg-white font-semibold"></select>
+                    <select id="invTimeAmPm" onchange="syncTimePicker12h('inv', true)" class="px-1.5 py-2 border rounded-lg text-xs bg-indigo-50 text-indigo-800 font-bold">
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                    </select>
+                  </div>
                 </div>
               </div>
               <div>
@@ -491,7 +500,7 @@
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
               <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
-                <tr><th class="p-3">Invoice No</th><th class="p-3">Date</th><th class="p-3">Customer</th><th class="p-3">Taken By</th><th class="p-3">Payments</th><th class="p-3 text-right">Total</th><th class="p-3 text-right">Paid</th><th class="p-3 text-right">Balance</th><th class="p-3 text-center">Actions</th></tr>
+                <tr><th class="p-3">Invoice No</th><th class="p-3">Date & Time</th><th class="p-3">Customer</th><th class="p-3">Taken By</th><th class="p-3">Payments</th><th class="p-3 text-right">Total</th><th class="p-3 text-right">Paid</th><th class="p-3 text-right">Balance</th><th class="p-3 text-center">Actions</th></tr>
               </thead>
               <tbody id="staffOrdersBody" class="divide-y"></tbody>
             </table>
@@ -519,26 +528,60 @@
           <div id="salaryStaffTabs" class="flex items-center gap-2 min-w-max"></div>
         </div>
 
-        <div id="monthlyTargetBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p class="text-sm font-bold text-indigo-900"><span id="targetStaffLabel">Staff</span> — Monthly Salary, Day & Old Pending</p>
-            <p class="text-xs text-indigo-700">Salary Day roju automatic ga Pending Salary lo add avtundhi.</p>
+        <div id="monthlyTargetBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold text-indigo-900"><span id="targetStaffLabel">Staff</span> — Monthly Salary, Day & Old Pending</p>
+              <p class="text-xs text-indigo-700">Salary Day roju automatic ga Pending Salary & Months lo add avtundhi.</p>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="salTargetInput" type="number" min="0" step="100" placeholder="Salary ₹" class="w-24 px-2 py-1.5 border bg-white rounded-lg text-sm font-bold" />
-            <input id="salDayInput" type="number" min="1" max="31" placeholder="Day" class="w-14 px-1.5 py-1.5 border bg-white rounded-lg text-sm font-bold text-center" />
-            <input id="salStartDateInput" type="date" class="px-2 py-1.5 border bg-white rounded-lg text-xs" />
-            <input id="salOldPendingInput" type="number" min="0" step="100" placeholder="Old Due ₹" class="w-24 px-2 py-1.5 border bg-white rounded-lg text-sm font-bold text-red-600" />
-            <input id="salOldMonthsInput" type="number" min="0" step="0.5" placeholder="Old Mo" class="w-14 px-1.5 py-1.5 border bg-white rounded-lg text-sm font-bold text-center text-red-600" />
-            <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="bg-indigo-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Save</button>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end">
+            <div>
+              <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Monthly Salary (₹)</label>
+              <input id="salTargetInput" type="number" min="0" step="100" oninput="onSalaryTargetFieldChange('target')" placeholder="e.g. 10000" class="w-full px-2.5 py-1.5 border bg-white rounded-lg text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Salary Day (1–31)</label>
+              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-full px-2 py-1.5 border bg-white rounded-lg text-sm font-bold text-center" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Start Date</label>
+              <input id="salStartDateInput" type="date" class="w-full px-2 py-1.5 border bg-white rounded-lg text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-red-700 mb-1">Old Pending (₹)</label>
+              <input id="salOldPendingInput" type="number" min="0" step="100" oninput="onSalaryTargetFieldChange('amount')" placeholder="Old Due ₹" class="w-full px-2.5 py-1.5 border bg-white rounded-lg text-sm font-bold text-red-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-red-700 mb-1">Old Pending Months</label>
+              <input id="salOldMonthsInput" type="number" min="0" step="0.5" oninput="onSalaryTargetFieldChange('months')" placeholder="Old Mo" class="w-full px-2 py-1.5 border bg-white rounded-lg text-sm font-bold text-center text-red-600" />
+            </div>
+            <div>
+              <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Save Target</button>
+            </div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600"><p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Salary Due</p><p id="salStatTarget" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p><p id="salStatTargetNote" class="text-[11px] text-slate-400 mt-1">—</p></div>
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600"><p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTotalLabel">Total Paid</p><p id="salStatTotal" class="text-2xl font-bold text-emerald-700 mt-1">₹0</p><p id="salStatCount" class="text-[11px] text-slate-500 mt-1">0 payments</p></div>
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-red-500"><p class="text-xs text-slate-500 uppercase font-semibold">Pending Salary</p><p id="salStatPending" class="text-2xl font-bold text-red-600 mt-1">₹0</p><p id="salStatPendingNote" class="text-[11px] text-red-500 mt-1">—</p></div>
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-amber-500"><p class="text-xs text-slate-500 uppercase font-semibold">Held (With Owner)</p><p id="salStatHeld" class="text-2xl font-bold text-amber-600 mt-1">₹0</p></div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Salary Due</p>
+            <p id="salStatTarget" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p>
+            <p id="salStatTargetNote" class="text-[11px] text-indigo-700 font-semibold mt-1">—</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTotalLabel">Total Paid</p>
+            <p id="salStatTotal" class="text-2xl font-bold text-emerald-700 mt-1">₹0</p>
+            <p id="salStatCount" class="text-[11px] text-slate-500 mt-1">0 payments</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-red-500">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Pending Salary</p>
+            <p id="salStatPending" class="text-2xl font-bold text-red-600 mt-1">₹0</p>
+            <p id="salStatPendingNote" class="text-xs font-bold text-red-600 mt-1">0 Months Pending</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-amber-500">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Held (With Owner)</p>
+            <p id="salStatHeld" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
+          </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600">
             <p class="text-xs text-slate-500 uppercase font-semibold">Cash vs PhonePe</p>
             <div class="mt-1 text-sm font-bold">
@@ -557,7 +600,19 @@
               <datalist id="staffNameSuggestions"></datalist>
             </div>
             <div><label class="text-xs font-medium text-slate-500">Date *</label><input id="salDate" type="date" class="w-full mt-1 px-2.5 py-2 border rounded-lg text-sm" /></div>
-            <div><label class="text-xs font-medium text-slate-500">Time</label><input id="salTime" type="time" class="w-full mt-1 px-2.5 py-2 border rounded-lg text-sm" /></div>
+            <div>
+              <label class="text-xs font-medium text-slate-500">Time (12-Hour)</label>
+              <input id="salTime" type="hidden" />
+              <div class="flex items-center gap-1 mt-1">
+                <select id="salTimeHour" onchange="syncTimePicker12h('sal', false)" class="w-full px-1.5 py-2 border rounded-lg text-xs bg-white font-semibold"></select>
+                <span class="font-bold text-slate-400">:</span>
+                <select id="salTimeMin" onchange="syncTimePicker12h('sal', false)" class="w-full px-1.5 py-2 border rounded-lg text-xs bg-white font-semibold"></select>
+                <select id="salTimeAmPm" onchange="syncTimePicker12h('sal', false)" class="px-1.5 py-2 border rounded-lg text-xs bg-indigo-50 text-indigo-800 font-bold">
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </div>
             <div><label class="text-xs font-medium text-slate-500">Amount (₹) *</label><input id="salAmount" type="number" min="0" step="0.01" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold" /></div>
             <div>
               <label class="text-xs font-medium text-slate-500">Mode</label>
@@ -738,8 +793,26 @@
     function nowTimeHHMM() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
     function offsetISO(days) { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().split('T')[0]; }
     function extractTimeHHMM(t, createdAt = null) {
-      if (t && /^\d{2}:\d{2}/.test(String(t))) return String(t).slice(0, 5);
-      if (createdAt) { const dt = new Date(createdAt); if (!isNaN(dt.getTime())) return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`; }
+      if (t) {
+        const s = String(t).trim();
+        const ampmMatch = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+        if (ampmMatch) {
+          let h = parseInt(ampmMatch[1], 10);
+          const m = ampmMatch[2];
+          const mer = ampmMatch[3].toUpperCase();
+          if (mer === 'PM' && h < 12) h += 12;
+          if (mer === 'AM' && h === 12) h = 0;
+          return `${String(h).padStart(2, '0')}:${m}`;
+        }
+        if (/^\d{1,2}:\d{2}/.test(s)) {
+          const [hh, mm] = s.split(':');
+          return `${String(parseInt(hh, 10) || 0).padStart(2, '0')}:${String(mm).slice(0, 2)}`;
+        }
+      }
+      if (createdAt) {
+        const dt = new Date(createdAt);
+        if (!isNaN(dt.getTime())) return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      }
       return '';
     }
     function formatTime12h(t, createdAt = null) {
@@ -751,6 +824,59 @@
       const hour12 = h % 12 || 12;
       return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
     }
+
+    // 12-Hour Time Picker Helpers
+    function initTimePickerOptions(prefix) {
+      const hEl = document.getElementById(`${prefix}TimeHour`);
+      const mEl = document.getElementById(`${prefix}TimeMin`);
+      if (hEl && !hEl.options.length) {
+        for (let h = 1; h <= 12; h++) {
+          const opt = document.createElement('option');
+          opt.value = String(h);
+          opt.textContent = String(h);
+          hEl.appendChild(opt);
+        }
+      }
+      if (mEl && !mEl.options.length) {
+        for (let m = 0; m < 60; m++) {
+          const opt = document.createElement('option');
+          const val = String(m).padStart(2, '0');
+          opt.value = val;
+          opt.textContent = val;
+          mEl.appendChild(opt);
+        }
+      }
+    }
+    function setTimePicker12h(prefix, hhmm24) {
+      initTimePickerOptions(prefix);
+      const raw = extractTimeHHMM(hhmm24) || nowTimeHHMM();
+      const [h24, m] = raw.split(':').map(Number);
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 || 12;
+      const hEl = document.getElementById(`${prefix}TimeHour`);
+      const mEl = document.getElementById(`${prefix}TimeMin`);
+      const apEl = document.getElementById(`${prefix}TimeAmPm`);
+      const hiddenEl = document.getElementById(`${prefix}Time`);
+      if (hEl) hEl.value = String(h12);
+      if (mEl) mEl.value = String(isNaN(m) ? 0 : m).padStart(2, '0');
+      if (apEl) apEl.value = ampm;
+      if (hiddenEl) hiddenEl.value = raw;
+    }
+    function syncTimePicker12h(prefix, triggerPreview = false) {
+      const hEl = document.getElementById(`${prefix}TimeHour`);
+      const mEl = document.getElementById(`${prefix}TimeMin`);
+      const apEl = document.getElementById(`${prefix}TimeAmPm`);
+      const hiddenEl = document.getElementById(`${prefix}Time`);
+      if (!hEl || !mEl || !apEl || !hiddenEl) return;
+      let h12 = parseInt(hEl.value, 10) || 12;
+      const minStr = String(mEl.value || '00').padStart(2, '0');
+      const ampm = apEl.value === 'PM' ? 'PM' : 'AM';
+      let h24 = h12 % 12;
+      if (ampm === 'PM') h24 += 12;
+      hiddenEl.value = `${String(h24).padStart(2, '0')}:${minStr}`;
+      if (triggerPreview) renderPreview();
+    }
+
     function formatDateDMY(iso) {
       if (!iso) return '—';
       const p = String(iso).slice(0, 10).split('-');
@@ -765,6 +891,12 @@
       if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || 'Selected Month';
       const [y, m] = ym.split('-').map(Number);
       return new Date(y, m - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+    }
+    function formatMonthsLabel(val) {
+      const num = Math.max(0, Number(val) || 0);
+      if (num <= 0) return '0 Months';
+      const clean = Math.round(num * 10) / 10;
+      return `${clean} ${clean === 1 ? 'Month' : 'Months'}`;
     }
     function togglePassword() {
       const el = document.getElementById('loginPass'), ic = document.getElementById('loginPassIcon');
@@ -794,7 +926,7 @@
       if (!Array.isArray(raw)) return [];
       return raw.map(p => ({
         date: p?.date ? String(p.date).slice(0, 10) : fallbackDate,
-        time: p?.time ? String(p.time).slice(0, 5) : '',
+        time: p?.time ? extractTimeHHMM(p.time) : '',
         amount: Math.max(0, Number(p?.amount) || 0),
         mode: normalizeSingleMode(p?.mode),
         note: p?.note ? String(p.note) : '',
@@ -811,12 +943,22 @@
     function getBillPayments(b) {
       if (!b) return [];
       const fallbackDate = b.date || todayISO();
-      if (Array.isArray(b.payments) && b.payments.length > 0) return normalizePaymentsList(b.payments, fallbackDate);
+      const fallbackTime = extractTimeHHMM(b.bill_time, b.created_at);
+      if (Array.isArray(b.payments) && b.payments.length > 0) {
+        return normalizePaymentsList(b.payments, fallbackDate).map((p, i) => ({
+          ...p,
+          time: p.time || (i === 0 ? fallbackTime : '')
+        }));
+      }
       const cached = b.invoice_no ? paymentModeMap[b.invoice_no] : null;
-      if (cached && Array.isArray(cached.payments) && cached.payments.length > 0) return normalizePaymentsList(cached.payments, fallbackDate);
+      if (cached && Array.isArray(cached.payments) && cached.payments.length > 0) {
+        return normalizePaymentsList(cached.payments, fallbackDate).map((p, i) => ({
+          ...p,
+          time: p.time || (i === 0 ? fallbackTime : '')
+        }));
+      }
       const paid = Number(b.advance) || 0;
       if (paid <= 0) return [];
-      const fallbackTime = extractTimeHHMM(b.bill_time, b.created_at);
       return [{ date: fallbackDate, time: fallbackTime, amount: paid, mode: normalizeSingleMode(b.payment_mode || cached?.mode || 'Cash'), note: 'Advance', received_by: b.created_by || '' }];
     }
     function getBillPaymentDetails(b) { const list = getBillPayments(b); return { ...summarizePayments(list), payments: list }; }
@@ -1013,13 +1155,13 @@
 
       const today = todayISO(), timeNow = nowTimeHHMM();
       if (!document.getElementById('invDate').value) document.getElementById('invDate').value = today;
-      if (!document.getElementById('invTime').value) document.getElementById('invTime').value = timeNow;
+      setTimePicker12h('inv', document.getElementById('invTime').value || timeNow);
       if (!document.getElementById('monthFilter').value) document.getElementById('monthFilter').value = today.slice(0, 7);
       if (!document.getElementById('staffMonthFilter').value) document.getElementById('staffMonthFilter').value = today.slice(0, 7);
       if (!document.getElementById('salaryMonthFilter').value) document.getElementById('salaryMonthFilter').value = today.slice(0, 7);
       if (!document.getElementById('dailyDateFilter').value) document.getElementById('dailyDateFilter').value = today;
       if (!document.getElementById('salDate').value) document.getElementById('salDate').value = today;
-      if (!document.getElementById('salTime').value) document.getElementById('salTime').value = timeNow;
+      setTimePicker12h('sal', document.getElementById('salTime').value || timeNow);
 
       await loadCloudSettings();
       applySettingsToUI();
@@ -1180,7 +1322,7 @@
 
     // Payments Form
     function addPaymentRow(mode = 'Cash', amount = 0, note = '') {
-      payments.push({ date: document.getElementById('invDate')?.value || todayISO(), time: nowTimeHHMM(), amount: Math.max(0, Number(amount) || 0), mode: normalizeSingleMode(mode), note: note || (payments.length === 0 ? 'Advance' : 'Installment'), received_by: currentUser?.full_name || 'admin' });
+      payments.push({ date: document.getElementById('invDate')?.value || todayISO(), time: document.getElementById('invTime')?.value || nowTimeHHMM(), amount: Math.max(0, Number(amount) || 0), mode: normalizeSingleMode(mode), note: note || (payments.length === 0 ? 'Advance' : 'Installment'), received_by: currentUser?.full_name || 'admin' });
       renderPaymentsForm(); renderPreview();
     }
     function removePaymentRow(idx) { payments.splice(idx, 1); renderPaymentsForm(); renderPreview(); }
@@ -1253,7 +1395,9 @@
         histBox.classList.remove('hidden');
         histList.innerHTML = cleanPays.map(p => {
           const recBy = p.received_by ? ` • Received by: <b>${escapeHtml(p.received_by)}</b>` : '';
-          return `<div class="flex justify-between gap-2"><span>${escapeHtml(formatDateDMY(p.date))} • ${escapeHtml(p.mode)} (${escapeHtml(p.note || 'Payment')})${recBy}</span><b class="whitespace-nowrap">₹${p.amount.toFixed(0)}</b></div>`;
+          const t12 = formatTime12h(p.time);
+          const timePart = t12 ? ` (${escapeHtml(t12)})` : '';
+          return `<div class="flex justify-between gap-2"><span>${escapeHtml(formatDateDMY(p.date))}${timePart} • ${escapeHtml(p.mode)} (${escapeHtml(p.note || 'Payment')})${recBy}</span><b class="whitespace-nowrap">₹${p.amount.toFixed(0)}</b></div>`;
         }).join('');
       } else {
         histBox.classList.add('hidden');
@@ -1305,7 +1449,7 @@
       editingBillId = null; viewingBillStaff = '';
       document.getElementById('custName').value = ''; document.getElementById('custPhone').value = '';
       document.getElementById('discountInput').value = 0; document.getElementById('invDate').value = todayISO();
-      document.getElementById('invTime').value = nowTimeHHMM();
+      setTimePicker12h('inv', nowTimeHHMM());
       items = [{ desc: 'Flex Banner Printing (sq.ft)', qty: 20, rate: 15 }];
       payments = [{ date: todayISO(), time: nowTimeHHMM(), amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser?.full_name || 'admin' }];
       setNextInvoiceNo(); updateSaveButtonUI(); renderItems(); renderPaymentsForm(); renderPreview();
@@ -1360,10 +1504,10 @@
       const customer_name = document.getElementById('custName').value.trim();
       if (!customer_name) { showToast('Please enter Customer Name!', true); return; }
       const btn = document.getElementById('saveBillBtn'); btn.disabled = true;
-      const cleanPayments = normalizePaymentsList(payments, document.getElementById('invDate').value || todayISO()).map(p => ({ ...p, time: p.time || nowTimeHHMM(), received_by: p.received_by || currentUser?.full_name || 'admin' }));
+      const bill_time = document.getElementById('invTime').value || nowTimeHHMM();
+      const cleanPayments = normalizePaymentsList(payments, document.getElementById('invDate').value || todayISO()).map(p => ({ ...p, time: p.time || bill_time, received_by: p.received_by || currentUser?.full_name || 'admin' }));
       const t = calcTotals();
       const invoice_no = document.getElementById('invNo').value.trim() || 'SVD-1001';
-      const bill_time = document.getElementById('invTime').value || nowTimeHHMM();
       const bill = {
         invoice_no, date: document.getElementById('invDate').value || todayISO(), bill_time,
         customer_name, customer_phone: document.getElementById('custPhone').value.trim(),
@@ -1802,7 +1946,10 @@
       document.getElementById('qpAmount').value = bal > 0 ? bal.toFixed(2) : '';
       document.getElementById('qpNote').value = '';
       setQuickPayMode('Cash');
-      document.getElementById('qpHistoryList').innerHTML = pd.payments.map(p => `<div class="flex justify-between text-xs bg-slate-50 border rounded-lg px-2.5 py-2"><span><b>${escapeHtml(formatDateDMY(p.date))}</b> • ${escapeHtml(p.mode)} (${escapeHtml(p.received_by || b.created_by || '—')})</span><b class="text-emerald-700">₹${p.amount.toFixed(0)}</b></div>`).join('');
+      document.getElementById('qpHistoryList').innerHTML = pd.payments.map(p => {
+        const t12 = formatTime12h(p.time);
+        return `<div class="flex justify-between text-xs bg-slate-50 border rounded-lg px-2.5 py-2"><span><b>${escapeHtml(formatDateDMY(p.date))}</b>${t12 ? ` (${escapeHtml(t12)})` : ''} • ${escapeHtml(p.mode)} (${escapeHtml(p.received_by || b.created_by || '—')})</span><b class="text-emerald-700">₹${p.amount.toFixed(0)}</b></div>`;
+      }).join('');
       document.getElementById('quickPayModal').classList.remove('hidden');
     }
     function closeQuickPay() { quickPayBillId = null; document.getElementById('quickPayModal').classList.add('hidden'); }
@@ -1871,7 +2018,8 @@
       empty.classList.add('hidden');
       body.innerHTML = filtered.map(b => {
         const pd = getBillPaymentDetails(b), total = Number(b.total) || 0, bal = Math.max(0, total - pd.total_paid);
-        return `<tr class="hover:bg-slate-50"><td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td><td class="p-3 text-xs">${escapeHtml(formatDateDMY(b.date))}</td><td class="p-3"><b>${escapeHtml(b.customer_name)}</b><div class="text-xs text-slate-500">${escapeHtml(b.customer_phone || '')}</div></td><td class="p-3 text-xs">${escapeHtml(b.created_by || 'admin')}</td><td class="p-3 text-xs font-semibold">${escapeHtml(pd.mode)}</td><td class="p-3 text-right font-semibold">₹${total.toFixed(0)}</td><td class="p-3 text-right text-emerald-700 font-semibold">₹${pd.total_paid.toFixed(0)}</td><td class="p-3 text-right font-semibold ${bal > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${bal.toFixed(0)}</td><td class="p-3 text-center whitespace-nowrap space-x-1"><button type="button" onclick="openQuickPay('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-emerald-600 text-white rounded">₹ Pay</button><button type="button" onclick="viewBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded"><i class="fa-solid fa-pen-to-square"></i></button><button type="button" onclick="shareWhatsAppById('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded"><i class="fa-brands fa-whatsapp"></i></button>${isOwner ? `<button type="button" onclick="deleteBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded"><i class="fa-solid fa-trash"></i></button>` : ''}</td></tr>`;
+        const t12 = formatTime12h(b.bill_time, b.created_at);
+        return `<tr class="hover:bg-slate-50"><td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td><td class="p-3 text-xs"><div>${escapeHtml(formatDateDMY(b.date))}</div>${t12 ? `<div class="text-[11px] text-slate-500 font-medium">${escapeHtml(t12)}</div>` : ''}</td><td class="p-3"><b>${escapeHtml(b.customer_name)}</b><div class="text-xs text-slate-500">${escapeHtml(b.customer_phone || '')}</div></td><td class="p-3 text-xs">${escapeHtml(b.created_by || 'admin')}</td><td class="p-3 text-xs font-semibold">${escapeHtml(pd.mode)}</td><td class="p-3 text-right font-semibold">₹${total.toFixed(0)}</td><td class="p-3 text-right text-emerald-700 font-semibold">₹${pd.total_paid.toFixed(0)}</td><td class="p-3 text-right font-semibold ${bal > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${bal.toFixed(0)}</td><td class="p-3 text-center whitespace-nowrap space-x-1"><button type="button" onclick="openQuickPay('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-emerald-600 text-white rounded">₹ Pay</button><button type="button" onclick="viewBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded"><i class="fa-solid fa-pen-to-square"></i></button><button type="button" onclick="shareWhatsAppById('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded"><i class="fa-brands fa-whatsapp"></i></button>${isOwner ? `<button type="button" onclick="deleteBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded"><i class="fa-solid fa-trash"></i></button>` : ''}</td></tr>`;
       }).join('');
     }
 
@@ -1879,7 +2027,7 @@
       const b = bills.find(x => String(x.id) === String(id)); if (!b) return;
       editingBillId = b.id; viewingBillStaff = b.created_by || 'admin';
       document.getElementById('invNo').value = b.invoice_no; document.getElementById('invDate').value = b.date;
-      document.getElementById('invTime').value = extractTimeHHMM(b.bill_time, b.created_at) || nowTimeHHMM();
+      setTimePicker12h('inv', extractTimeHHMM(b.bill_time, b.created_at) || nowTimeHHMM());
       document.getElementById('custName').value = b.customer_name; document.getElementById('custPhone').value = b.customer_phone || '';
       document.getElementById('discountInput').value = b.discount || 0;
       items = Array.isArray(b.items) && b.items.length ? JSON.parse(JSON.stringify(b.items)) : [{ desc: '', qty: 1, rate: 0 }];
@@ -1899,12 +2047,13 @@
     function shareWhatsAppById(id) { const b = bills.find(x => String(x.id) === String(id)); if (b) shareWhatsAppBill(b); }
     function shareWhatsAppBill(b) {
       const pd = getBillPaymentDetails(b);
+      const t12 = formatTime12h(b.bill_time, b.created_at);
       const lines = (b.items || []).map(it => `• ${it.desc}: ${it.qty} x ₹${it.rate} = ₹${(it.qty * it.rate).toFixed(0)}`).join('\n');
-      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${formatDateDMY(b.date)}\nCustomer: ${b.customer_name}\n\n${lines}\n\nTotal: ₹${b.total}\nPaid: ₹${pd.total_paid}\n*Balance: ₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid)}*`;
+      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${formatDateDMY(b.date)}${t12 ? ` (${t12})` : ''}\nCustomer: ${b.customer_name}\n\n${lines}\n\nTotal: ₹${b.total}\nPaid: ₹${pd.total_paid}\n*Balance: ₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid)}*`;
       const phone = (b.customer_phone || '').replace(/\D/g, '');
       window.open(phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
-    function shareWhatsAppCurrent() { const t = calcTotals(); shareWhatsAppBill({ invoice_no: document.getElementById('invNo').value, date: document.getElementById('invDate').value, customer_name: document.getElementById('custName').value || 'Customer', customer_phone: document.getElementById('custPhone').value, items, payments: normalizePaymentsList(payments), ...t }); }
+    function shareWhatsAppCurrent() { const t = calcTotals(); shareWhatsAppBill({ invoice_no: document.getElementById('invNo').value, date: document.getElementById('invDate').value, bill_time: document.getElementById('invTime').value, customer_name: document.getElementById('custName').value || 'Customer', customer_phone: document.getElementById('custPhone').value, items, payments: normalizePaymentsList(payments), ...t }); }
 
     function renderDailyCollection() {
       const date = document.getElementById('dailyDateFilter')?.value || todayISO();
@@ -1915,12 +2064,13 @@
       const entries = []; let cash = 0, upi = 0, newBills = 0;
       bills.forEach(b => {
         if (String(b.date || '').slice(0, 10) === date) newBills++;
-        getBillPaymentDetails(b).payments.forEach(p => {
+        const billTimeFallback = extractTimeHHMM(b.bill_time, b.created_at);
+        getBillPaymentDetails(b).payments.forEach((p, idx) => {
           if (String(p.date || '').slice(0, 10) === date && (mf === 'ALL' || mf === p.mode)) {
             const hay = `${b.invoice_no} ${b.customer_name} ${p.note} ${p.received_by || b.created_by || ''}`.toLowerCase();
             if (q && !hay.includes(q)) return;
             if (p.mode === 'PhonePe') upi += p.amount; else cash += p.amount;
-            entries.push({ billId: b.id, invoice_no: b.invoice_no, customer_name: b.customer_name, note: p.note || 'Payment', time: p.time, received_by: p.received_by || b.created_by || '—', mode: p.mode, amount: p.amount });
+            entries.push({ billId: b.id, invoice_no: b.invoice_no, customer_name: b.customer_name, note: p.note || 'Payment', time: p.time || (idx === 0 ? billTimeFallback : ''), received_by: p.received_by || b.created_by || '—', mode: p.mode, amount: p.amount });
           }
         });
       });
@@ -1932,7 +2082,7 @@
       const body = document.getElementById('dailyBody'), empty = document.getElementById('dailyEmpty');
       if (!entries.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
-      body.innerHTML = entries.map((e, i) => `<tr><td class="p-3 text-xs">${i + 1}</td><td class="p-3 font-semibold text-indigo-700">${escapeHtml(e.invoice_no)}</td><td class="p-3">${escapeHtml(e.customer_name)}</td><td class="p-3 text-xs">${escapeHtml(e.note)}</td><td class="p-3 text-xs">${escapeHtml(formatTime12h(e.time) || '—')}</td><td class="p-3 text-xs">${escapeHtml(e.received_by)}</td><td class="p-3 text-xs font-semibold">${escapeHtml(e.mode)}</td><td class="p-3 text-right font-bold text-emerald-700">₹${e.amount.toFixed(0)}</td><td class="p-3 text-center no-print"><button type="button" onclick="viewBill('${escapeHtml(e.billId)}')" class="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 rounded">Open</button></td></tr>`).join('');
+      body.innerHTML = entries.map((e, i) => `<tr><td class="p-3 text-xs">${i + 1}</td><td class="p-3 font-semibold text-indigo-700">${escapeHtml(e.invoice_no)}</td><td class="p-3">${escapeHtml(e.customer_name)}</td><td class="p-3 text-xs">${escapeHtml(e.note)}</td><td class="p-3 text-xs font-medium">${escapeHtml(formatTime12h(e.time) || '—')}</td><td class="p-3 text-xs">${escapeHtml(e.received_by)}</td><td class="p-3 text-xs font-semibold">${escapeHtml(e.mode)}</td><td class="p-3 text-right font-bold text-emerald-700">₹${e.amount.toFixed(0)}</td><td class="p-3 text-center no-print"><button type="button" onclick="viewBill('${escapeHtml(e.billId)}')" class="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 rounded">Open</button></td></tr>`).join('');
     }
 
     function renderStaffOrders() {
@@ -1954,13 +2104,48 @@
       const body = document.getElementById('staffOrdersBody'), empty = document.getElementById('staffOrdersEmpty');
       if (!rows.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
-      body.innerHTML = rows.map(b => { const pd = getBillPaymentDetails(b), bal = Math.max(0, (Number(b.total) || 0) - pd.total_paid); return `<tr><td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td><td class="p-3 text-xs">${escapeHtml(formatDateDMY(b.date))}</td><td class="p-3">${escapeHtml(b.customer_name)}</td><td class="p-3 text-xs">${escapeHtml(b.created_by || '—')}</td><td class="p-3 text-xs">${escapeHtml(pd.mode)}</td><td class="p-3 text-right">₹${(Number(b.total) || 0).toFixed(0)}</td><td class="p-3 text-right text-emerald-700">₹${pd.total_paid.toFixed(0)}</td><td class="p-3 text-right text-red-600">₹${bal.toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="openQuickPay('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-emerald-600 text-white rounded">₹ Pay</button></td></tr>`; }).join('');
+      body.innerHTML = rows.map(b => {
+        const pd = getBillPaymentDetails(b), bal = Math.max(0, (Number(b.total) || 0) - pd.total_paid);
+        const t12 = formatTime12h(b.bill_time, b.created_at);
+        return `<tr><td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td><td class="p-3 text-xs"><div>${escapeHtml(formatDateDMY(b.date))}</div>${t12 ? `<div class="text-[11px] text-slate-500">${escapeHtml(t12)}</div>` : ''}</td><td class="p-3">${escapeHtml(b.customer_name)}</td><td class="p-3 text-xs">${escapeHtml(b.created_by || '—')}</td><td class="p-3 text-xs">${escapeHtml(pd.mode)}</td><td class="p-3 text-right">₹${(Number(b.total) || 0).toFixed(0)}</td><td class="p-3 text-right text-emerald-700">₹${pd.total_paid.toFixed(0)}</td><td class="p-3 text-right text-red-600">₹${bal.toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="openQuickPay('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-emerald-600 text-white rounded">₹ Pay</button></td></tr>`;
+      }).join('');
     }
 
-    // Salaries
+    // Salaries & Pending Months
+    function onSalaryTargetFieldChange(source) {
+      const target = Math.max(0, parseFloat(document.getElementById('salTargetInput')?.value) || 0);
+      const amtEl = document.getElementById('salOldPendingInput');
+      const moEl = document.getElementById('salOldMonthsInput');
+      if (!amtEl || !moEl || target <= 0) return;
+      if (source === 'months') {
+        const mo = Math.max(0, parseFloat(moEl.value) || 0);
+        amtEl.value = mo > 0 ? Math.round(mo * target) : '';
+      } else if (source === 'amount') {
+        const amt = Math.max(0, parseFloat(amtEl.value) || 0);
+        moEl.value = amt > 0 ? (Math.round((amt / target) * 10) / 10) : '';
+      } else if (source === 'target') {
+        const mo = Math.max(0, parseFloat(moEl.value) || 0);
+        const amt = Math.max(0, parseFloat(amtEl.value) || 0);
+        if (mo > 0 && amt === 0) amtEl.value = Math.round(mo * target);
+        else if (amt > 0 && mo === 0) moEl.value = Math.round((amt / target) * 10) / 10;
+      }
+    }
+
     function getStaffSalaryMeta(name) {
       const m = salaryMeta[name] || {};
-      return { target: Number(m.target ?? salaryTargets[name] ?? 0) || 0, salary_day: Math.min(31, Math.max(1, parseInt(m.salary_day, 10) || 1)), start_date: m.start_date || todayISO(), old_pending_amount: Math.max(0, Number(m.old_pending_amount) || 0), old_pending_months: Math.max(0, Number(m.old_pending_months) || 0) };
+      const target = Number(m.target ?? salaryTargets[name] ?? 0) || 0;
+      const old_pending_amount = Math.max(0, Number(m.old_pending_amount) || 0);
+      let old_pending_months = Math.max(0, Number(m.old_pending_months) || 0);
+      if (old_pending_months === 0 && old_pending_amount > 0 && target > 0) {
+        old_pending_months = Math.round((old_pending_amount / target) * 10) / 10;
+      }
+      return {
+        target,
+        salary_day: Math.min(31, Math.max(1, parseInt(m.salary_day, 10) || 1)),
+        start_date: m.start_date || todayISO(),
+        old_pending_amount,
+        old_pending_months
+      };
     }
     function calcDueMonthsForStaff(name, scope, selectedMonth) {
       const meta = getStaffSalaryMeta(name); if (meta.target <= 0) return 0;
@@ -1972,6 +2157,17 @@
       let count = 0, y = startDate.getFullYear(), m = startDate.getMonth() + 1;
       for (let g = 0; g < 120; g++) { const d = dueFor(y, m); if (d > todayDate) break; if (d >= startDate) count++; m++; if (m > 12) { m = 1; y++; } }
       return count;
+    }
+    function calcPendingMonthsForStaff(st) {
+      const pending = Math.max(0, (Number(st.dueAmount) || 0) + (Number(st.held) || 0) - (Number(st.total) || 0));
+      if (pending <= 0) return 0;
+      if ((Number(st.target) || 0) > 0) {
+        return Math.round((pending / st.target) * 10) / 10;
+      }
+      if ((Number(st.old_pending_months) || 0) > 0) {
+        return st.old_pending_months;
+      }
+      return 0;
     }
     function updateStaffNameSuggestions() {
       const names = new Set(['Second Owner']);
@@ -1991,6 +2187,7 @@
           if (Array.isArray(tgt)) {
             salaryTargets = {}; salaryMeta = {};
             tgt.forEach(r => { if (r.staff_name) { const t = Number(r.monthly_target) || 0; salaryTargets[r.staff_name] = t; salaryMeta[r.staff_name] = { target: t, salary_day: Math.min(31, Math.max(1, parseInt(r.salary_day, 10) || 1)), start_date: r.start_date || todayISO(), old_pending_amount: Math.max(0, Number(r.old_pending_amount) || 0), old_pending_months: Math.max(0, Number(r.old_pending_months) || 0) }; } });
+            try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta)); } catch (e) {}
           }
         } catch (e) {}
       }
@@ -2003,13 +2200,24 @@
       const target = Math.max(0, parseFloat(document.getElementById('salTargetInput').value) || 0);
       const salary_day = Math.min(31, Math.max(1, parseInt(document.getElementById('salDayInput').value, 10) || 1));
       const start_date = document.getElementById('salStartDateInput').value || todayISO();
-      const old_pending_amount = Math.max(0, parseFloat(document.getElementById('salOldPendingInput').value) || 0);
-      const old_pending_months = Math.max(0, parseFloat(document.getElementById('salOldMonthsInput').value) || 0);
+      let old_pending_amount = Math.max(0, parseFloat(document.getElementById('salOldPendingInput').value) || 0);
+      let old_pending_months = Math.max(0, parseFloat(document.getElementById('salOldMonthsInput').value) || 0);
+      if (old_pending_months > 0 && old_pending_amount === 0 && target > 0) old_pending_amount = Math.round(old_pending_months * target);
+      if (old_pending_amount > 0 && old_pending_months === 0 && target > 0) old_pending_months = Math.round((old_pending_amount / target) * 10) / 10;
+
       salaryTargets[selectedSalaryStaff] = target;
       salaryMeta[selectedSalaryStaff] = { target, salary_day, start_date, old_pending_amount, old_pending_months };
       try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta)); } catch (e) {}
-      if (db) { try { await db.from('svd_salary_targets').upsert({ staff_name: selectedSalaryStaff, monthly_target: target, salary_day, start_date, old_pending_amount, old_pending_months, updated_at: new Date().toISOString() }, { onConflict: 'staff_name' }); } catch (e) {} }
-      renderSalaries(); showToast('Salary target saved!');
+      if (db) {
+        try {
+          let payload = { staff_name: selectedSalaryStaff, monthly_target: target, salary_day, start_date, old_pending_amount, old_pending_months, updated_at: new Date().toISOString() };
+          let { error } = await db.from('svd_salary_targets').upsert(payload, { onConflict: 'staff_name' });
+          if (error && /old_pending_months|old_pending_amount|start_date|salary_day/i.test(error.message || '')) {
+            await db.from('svd_salary_targets').upsert({ staff_name: selectedSalaryStaff, monthly_target: target, updated_at: new Date().toISOString() }, { onConflict: 'staff_name' });
+          }
+        } catch (e) {}
+      }
+      renderSalaries(); showToast('Salary target & pending months saved!');
     }
 
     async function saveSalary() {
@@ -2018,11 +2226,18 @@
       if (!staff_name || amount <= 0) { showToast('Enter staff name & amount!', true); return; }
       const rawMode = document.getElementById('salMode').value;
       const mode = rawMode === 'Hold' ? 'Hold' : normalizeSingleMode(rawMode);
-      const row = { staff_name, pay_date: document.getElementById('salDate').value || todayISO(), pay_time: document.getElementById('salTime').value || nowTimeHHMM(), amount, mode, note: document.getElementById('salNote').value.trim() || (mode === 'Hold' ? 'Held with owner' : 'Salary'), paid_by: currentUser?.full_name || 'Owner' };
-      if (db) { try { const { data, error } = await db.from('svd_salaries').insert([row]).select(); if (!error && data?.[0]) salaries.unshift(data[0]); else salaries.unshift({ ...row, id: 'local-' + Date.now() }); } catch (e) { salaries.unshift({ ...row, id: 'local-' + Date.now() }); } }
-      else salaries.unshift({ ...row, id: 'local-' + Date.now() });
+      const pay_time = document.getElementById('salTime').value || nowTimeHHMM();
+      const row = { staff_name, pay_date: document.getElementById('salDate').value || todayISO(), pay_time, amount, mode, note: document.getElementById('salNote').value.trim() || (mode === 'Hold' ? 'Held with owner' : 'Salary'), paid_by: currentUser?.full_name || 'Owner' };
+      if (db) {
+        try {
+          const { data, error } = await db.from('svd_salaries').insert([row]).select();
+          if (!error && data?.[0]) salaries.unshift({ ...data[0], pay_time: data[0].pay_time || pay_time });
+          else salaries.unshift({ ...row, id: 'local-' + Date.now() });
+        } catch (e) { salaries.unshift({ ...row, id: 'local-' + Date.now() }); }
+      } else salaries.unshift({ ...row, id: 'local-' + Date.now() });
       try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
       document.getElementById('salAmount').value = ''; document.getElementById('salNote').value = '';
+      setTimePicker12h('sal', nowTimeHHMM());
       updateStaffNameSuggestions(); renderSalaries(); showToast('Salary entry saved!');
     }
 
@@ -2050,22 +2265,39 @@
       names.forEach(n => {
         const meta = getStaffSalaryMeta(n);
         const dueMonths = calcDueMonthsForStaff(n, salaryScope, month);
-        byStaff[n] = { name: n, total: 0, cash: 0, phonepe: 0, held: 0, dueAmount: (meta.target * dueMonths) + meta.old_pending_amount, target: meta.target, old_pending_months: meta.old_pending_months };
+        const oldDueAmt = meta.old_pending_amount > 0 ? meta.old_pending_amount : (meta.old_pending_months * meta.target);
+        byStaff[n] = {
+          name: n,
+          total: 0,
+          cash: 0,
+          phonepe: 0,
+          held: 0,
+          dueMonths,
+          dueAmount: (meta.target * dueMonths) + oldDueAmt,
+          target: meta.target,
+          old_pending_amount: oldDueAmt,
+          old_pending_months: meta.old_pending_months,
+          start_date: meta.start_date
+        };
       });
       let grandDue = 0;
       rows.forEach(s => {
         const n = String(s.staff_name || 'Unknown').trim(), amt = Number(s.amount) || 0, m = String(s.mode || 'Cash');
-        if (!byStaff[n]) byStaff[n] = { name: n, total: 0, cash: 0, phonepe: 0, held: 0, dueAmount: 0, target: 0, old_pending_months: 0 };
+        if (!byStaff[n]) byStaff[n] = { name: n, total: 0, cash: 0, phonepe: 0, held: 0, dueMonths: 0, dueAmount: 0, target: 0, old_pending_amount: 0, old_pending_months: 0, start_date: todayISO() };
         if (m === 'Hold') byStaff[n].held += amt;
         else { byStaff[n].total += amt; if (normalizeSingleMode(m) === 'PhonePe') byStaff[n].phonepe += amt; else byStaff[n].cash += amt; }
       });
-      names.forEach(n => { grandDue += byStaff[n].dueAmount; });
+      names.forEach(n => {
+        grandDue += byStaff[n].dueAmount;
+        byStaff[n].pendingMonths = calcPendingMonthsForStaff(byStaff[n]);
+      });
 
       document.getElementById('salaryStaffTabs').innerHTML =
         `<button type="button" onclick="selectSalaryTab('ALL')" class="px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${selectedSalaryStaff === 'ALL' ? 'bg-indigo-900 text-white' : 'bg-slate-100 text-slate-700'}">All Staff (${names.length})</button>` +
         names.map(n => {
           const st = byStaff[n], pending = Math.max(0, st.dueAmount + st.held - st.total), remHold = Math.max(0, st.held - Math.max(0, st.total - st.dueAmount));
-          return `<button type="button" onclick='selectSalaryTab(${JSON.stringify(n)})' class="px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${selectedSalaryStaff === n ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${escapeHtml(n)} (₹${st.total.toFixed(0)})${pending > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px]">Due ₹${pending.toFixed(0)}</span>` : ''}${remHold > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">Hold ₹${remHold.toFixed(0)}</span>` : ''}</button>`;
+          const moText = st.pendingMonths > 0 ? ` • ${formatMonthsLabel(st.pendingMonths)}` : '';
+          return `<button type="button" onclick='selectSalaryTab(${JSON.stringify(n)})' class="px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${selectedSalaryStaff === n ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${escapeHtml(n)} (₹${st.total.toFixed(0)})${pending > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px]">Due ₹${pending.toFixed(0)}${moText}</span>` : ''}${remHold > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">Hold ₹${remHold.toFixed(0)}</span>` : ''}</button>`;
         }).join('');
 
       const targetBox = document.getElementById('monthlyTargetBox');
@@ -2088,13 +2320,39 @@
       const pendingAmt = Math.max(0, dueAmt + heldRaw - totalPaid);
       const remHoldAmt = Math.max(0, heldRaw - Math.max(0, totalPaid - dueAmt));
 
+      let pendingMonthsTotal = 0;
+      if (selectedSalaryStaff === 'ALL') {
+        pendingMonthsTotal = names.reduce((sum, n) => sum + (byStaff[n]?.pendingMonths || 0), 0);
+        document.getElementById('salStatTargetNote').textContent = `${names.length} staff • ${salaryScope === 'month' ? formatMonthName(month) : 'All Time'}`;
+      } else {
+        const st = byStaff[selectedSalaryStaff];
+        pendingMonthsTotal = st ? calcPendingMonthsForStaff(st) : 0;
+        if (st) {
+          const parts = [];
+          if (st.target > 0) parts.push(`${formatMonthsLabel(st.dueMonths)} × ₹${st.target.toFixed(0)}`);
+          if (st.old_pending_amount > 0 || st.old_pending_months > 0) {
+            parts.push(`Old: ${formatMonthsLabel(st.old_pending_months)} (₹${st.old_pending_amount.toFixed(0)})`);
+          }
+          document.getElementById('salStatTargetNote').textContent = parts.length ? parts.join(' + ') : 'Set monthly salary above';
+        }
+      }
+
       document.getElementById('salStatTarget').textContent = `₹${dueAmt.toFixed(0)}`;
       document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
       document.getElementById('salStatCount').textContent = `${tabRows.filter(s => s.mode !== 'Hold').length} payments`;
       document.getElementById('salStatPending').textContent = `₹${pendingAmt.toFixed(0)}`;
+      const pendingNoteEl = document.getElementById('salStatPendingNote');
+      if (pendingAmt > 0) {
+        pendingNoteEl.textContent = pendingMonthsTotal > 0 ? `Pending: ${formatMonthsLabel(pendingMonthsTotal)}` : `Pending Due: ₹${pendingAmt.toFixed(0)}`;
+        pendingNoteEl.className = 'text-xs font-bold text-red-600 mt-1';
+      } else {
+        pendingNoteEl.textContent = '0 Months Pending (All Clear)';
+        pendingNoteEl.className = 'text-[11px] font-semibold text-emerald-600 mt-1';
+      }
       document.getElementById('salStatHeld').textContent = `₹${remHoldAmt.toFixed(0)}`;
       document.getElementById('salStatCash').textContent = `₹${cashPaid.toFixed(0)}`;
       document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
+      document.getElementById('salTableHeading').textContent = selectedSalaryStaff === 'ALL' ? 'All Salary Payments' : `${selectedSalaryStaff} — Salary Payments`;
 
       const filtered = tabRows.filter(s => !q || `${s.staff_name} ${s.note} ${s.mode}`.toLowerCase().includes(q));
       const body = document.getElementById('salariesBody'), empty = document.getElementById('salariesEmpty');
@@ -2102,7 +2360,8 @@
       empty.classList.add('hidden');
       body.innerHTML = filtered.map((s, i) => {
         const rawM = String(s.mode || 'Cash'), label = rawM === 'Hold' ? 'Hold (With Owner)' : normalizeSingleMode(rawM);
-        return `<tr><td class="p-3 text-xs">${i + 1}</td><td class="p-3 text-xs">${escapeHtml(formatDateDMY(s.pay_date))}</td><td class="p-3 font-semibold">${escapeHtml(s.staff_name)}</td><td class="p-3 text-xs">${escapeHtml(s.note || 'Salary')}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${rawM === 'Hold' ? 'bg-amber-100 text-amber-800' : (label === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700')}">${escapeHtml(label)}</span></td><td class="p-3 text-right font-bold">₹${(Number(s.amount) || 0).toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="deleteSalary('${escapeHtml(s.id)}')" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+        const t12 = formatTime12h(s.pay_time, s.created_at);
+        return `<tr><td class="p-3 text-xs">${i + 1}</td><td class="p-3 text-xs"><div>${escapeHtml(formatDateDMY(s.pay_date))}</div>${t12 ? `<div class="text-[11px] text-slate-500 font-medium">${escapeHtml(t12)}</div>` : ''}</td><td class="p-3 font-semibold">${escapeHtml(s.staff_name)}</td><td class="p-3 text-xs">${escapeHtml(s.note || 'Salary')}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${rawM === 'Hold' ? 'bg-amber-100 text-amber-800' : (label === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700')}">${escapeHtml(label)}</span></td><td class="p-3 text-right font-bold">₹${(Number(s.amount) || 0).toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="deleteSalary('${escapeHtml(s.id)}')" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`;
       }).join('');
     }
 
