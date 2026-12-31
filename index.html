@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -892,6 +893,7 @@
       setSalaryScope(salaryScope);
       updateSaveButtonUI();
       renderPreview();
+      switchTab('create');
       fetchBills();
       fetchFrameStock();
       if (isOwner) { await fetchUsers(); fetchSalaries(); fetchLoginLogs(); }
@@ -900,13 +902,21 @@
     function switchTab(tab) {
       if ((tab === 'settings' || tab === 'staff' || tab === 'salaries') && currentUser?.role !== 'owner') return;
       ['create', 'history', 'daily', 'frames', 'staff', 'salaries', 'settings'].forEach(t => {
-        document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== tab);
+        const sec = document.getElementById('tab-' + t);
+        const isActive = t === tab;
+        if (sec) {
+          sec.classList.toggle('hidden', !isActive);
+          sec.style.display = isActive ? (t === 'create' ? 'grid' : 'block') : 'none';
+          if (t === 'create') {
+            sec.classList.toggle('grid', isActive);
+          }
+        }
         const btn = document.getElementById('tabBtn-' + t);
         if (btn) {
-          btn.classList.toggle('border-white', t === tab);
-          btn.classList.toggle('text-white', t === tab);
-          btn.classList.toggle('border-transparent', t !== tab);
-          btn.classList.toggle('text-indigo-200', t !== tab);
+          btn.classList.toggle('border-white', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('border-transparent', !isActive);
+          btn.classList.toggle('text-indigo-200', !isActive);
         }
       });
       if (tab === 'history') fetchBills();
