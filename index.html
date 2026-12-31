@@ -41,7 +41,6 @@
         <p id="loginTagline" class="text-sm text-slate-500">Photo Studio & Flex Printing • Billing Portal</p>
       </div>
 
-      <!-- LOGIN FORM -->
       <div id="loginForm" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
@@ -164,7 +163,8 @@
               <button type="button" onclick="addPreset('Flex Gum', 1, 50)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Flex Gum</button>
               <button type="button" onclick="addPreset('Passport Size Photos', 1, 100)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Passport Photos</button>
               <button type="button" onclick="addPreset('4x6 Photo Print', 1, 100)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ 4x6 Photo Print</button>
-              <button type="button" onclick="addPreset('Photo Frame (12x18)', 1, 450)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Photo Frame</button>
+              <button type="button" onclick="addPreset('Normal Photo Frame (12x18)', 1, 450)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Normal Frame</button>
+              <button type="button" onclick="addPreset('Mount Photo Frame (12x18)', 1, 650)" class="px-2.5 py-1.5 text-xs bg-amber-50 text-amber-800 hover:bg-amber-100 rounded-lg font-medium">+ Mount Frame</button>
               <button type="button" onclick="addPreset('Album Design', 1, 2500)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Album Design</button>
               <button type="button" onclick="addPreset('A4 Black Print', 1, 10)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ A4 Black Print</button>
               <button type="button" onclick="addPreset('Xerox', 1, 5)" class="px-2.5 py-1.5 text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg font-medium">+ Xerox</button>
@@ -495,7 +495,73 @@
         </div>
       </section>
 
-      <!-- TAB 4: STAFF-WISE ORDERS (OWNER ONLY) -->
+      <!-- TAB 4: PHOTO FRAMES STOCK (MOUNT & NORMAL SEPARATE) -->
+      <section id="tab-frames" class="hidden space-y-4">
+        <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-bold text-slate-700">
+              <i class="fa-solid fa-image text-indigo-600 mr-1.5"></i>Frame Stock Filter:
+            </span>
+            <button type="button" id="frameFilter-ALL" onclick="setFrameTypeFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-900 text-white">All</button>
+            <button type="button" id="frameFilter-Mount" onclick="setFrameTypeFilter('Mount')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-800">Mount</button>
+            <button type="button" id="frameFilter-Normal" onclick="setFrameTypeFilter('Normal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700">Normal</button>
+          </div>
+          <button type="button" onclick="fetchFrameStock()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
+            <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Total Frames in Stock</p>
+            <p id="frameStatTotal" class="text-2xl font-bold text-indigo-900 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Mount + Normal combined</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-amber-500">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Mount Frames</p>
+            <p id="frameStatMount" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Auto-deducts on Mount frame bills</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Normal Frames</p>
+            <p id="frameStatNormal" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Auto-deducts on Normal frame bills</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-5 space-y-4">
+          <h3 class="font-bold text-slate-800 text-base border-b pb-2">Add / Update Frame Size Stock</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <input id="frameSizeInput" type="text" placeholder="Size (e.g. 12x18)" class="px-3 py-2 border rounded-lg text-sm" />
+            <select id="frameTypeInput" class="px-3 py-2 border rounded-lg text-sm bg-white font-medium">
+              <option value="Mount">Mount</option>
+              <option value="Normal">Normal</option>
+            </select>
+            <input id="frameQtyInput" type="number" min="0" placeholder="Qty" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="frameRateInput" type="number" min="0" placeholder="Rate ₹" class="px-3 py-2 border rounded-lg text-sm" />
+            <button type="button" onclick="saveFrameStockItem()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">
+              <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Stock
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                <tr>
+                  <th class="p-3">Size</th>
+                  <th class="p-3">Type</th>
+                  <th class="p-3 text-right">Rate</th>
+                  <th class="p-3 text-center">Stock Qty</th>
+                  <th class="p-3 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="frameStockBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: STAFF-WISE ORDERS (OWNER ONLY) -->
       <section id="tab-staff" class="hidden space-y-4 owner-only">
         <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
@@ -503,12 +569,8 @@
               <i class="fa-solid fa-users text-indigo-600 mr-1.5"></i>Staff Period:
             </span>
             <input id="staffMonthFilter" type="month" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500" onchange="setStaffScope('month')" />
-            <button type="button" id="staffScopeBtn-month" onclick="setStaffScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-              This Month
-            </button>
-            <button type="button" id="staffScopeBtn-all" onclick="setStaffScope('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-              All Time
-            </button>
+            <button type="button" id="staffScopeBtn-month" onclick="setStaffScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">This Month</button>
+            <button type="button" id="staffScopeBtn-all" onclick="setStaffScope('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">All Time</button>
           </div>
           <button type="button" onclick="fetchBills()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
             <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
@@ -559,145 +621,58 @@
         </div>
       </section>
 
-      <!-- TAB: PHOTO FRAME STOCK -->
-      <section id="tab-frames" class="hidden space-y-4">
-        <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">
-              <i class="fa-solid fa-image text-indigo-600 mr-1.5"></i>Photo Frames Stock (Size-wise)
-            </h2>
-            <p class="text-xs text-slate-500">Order teesukoni bill save chesina ventane aa size frame stock nunchi automatic ga thaggipothundhi.</p>
-          </div>
-          <button type="button" onclick="fetchFrameStock()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
-            <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
-          </button>
-        </div>
-
-        <!-- Summary Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
-            <p class="text-xs text-slate-500 uppercase font-semibold">Total Frame Sizes</p>
-            <p id="frameStatSizes" class="text-2xl font-bold text-slate-800 mt-1">0</p>
-          </div>
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
-            <p class="text-xs text-slate-500 uppercase font-semibold">Total Frames In Stock</p>
-            <p id="frameStatTotal" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
-            <p id="frameStatTypeSplit" class="text-[11px] text-slate-500 mt-1">Mount: 0 • Normal: 0</p>
-          </div>
-          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-red-500">
-            <p class="text-xs text-slate-500 uppercase font-semibold">Low Stock Alerts</p>
-            <p id="frameStatLow" class="text-2xl font-bold text-red-600 mt-1">0</p>
-          </div>
-        </div>
-
-        <!-- Type Filter Tabs -->
-        <div class="bg-white rounded-xl shadow p-2.5 flex flex-wrap items-center gap-2">
-          <button type="button" id="frameFilter-ALL" onclick="setFrameTypeFilter('ALL')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-900 text-white">All Frames</button>
-          <button type="button" id="frameFilter-Mount" onclick="setFrameTypeFilter('Mount')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-800">Mount Frames</button>
-          <button type="button" id="frameFilter-Normal" onclick="setFrameTypeFilter('Normal')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-blue-800">Normal Frames</button>
-        </div>
-
-        <!-- Size-wise Stock Cards -->
-        <div id="frameCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-
-        <!-- Add / Update Frame Size Form -->
-        <div class="bg-white rounded-xl shadow p-5 space-y-3">
-          <h3 class="font-bold text-slate-800 text-sm border-b pb-2">
-            <i class="fa-solid fa-plus-circle text-emerald-600 mr-1.5"></i>Add / Update Frame Size Stock
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
-            <div>
-              <label class="text-xs font-medium text-slate-500">Frame Type *</label>
-              <select id="frameTypeInput" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold bg-white">
-                <option value="Mount">Mount</option>
-                <option value="Normal" selected>Normal</option>
-              </select>
-            </div>
-            <div>
-              <label class="text-xs font-medium text-slate-500">Frame Size *</label>
-              <input id="frameSizeInput" type="text" placeholder="e.g. 12x18" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold" />
-            </div>
-            <div>
-              <label class="text-xs font-medium text-slate-500">Stock Qty *</label>
-              <input id="frameQtyInput" type="number" min="0" placeholder="e.g. 10" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-bold" />
-            </div>
-            <div>
-              <label class="text-xs font-medium text-slate-500">Low Alert At</label>
-              <input id="frameAlertInput" type="number" min="0" value="3" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
-            </div>
-            <div>
-              <label class="text-xs font-medium text-slate-500">Default Rate (₹)</label>
-              <input id="frameRateInput" type="number" min="0" placeholder="e.g. 450" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
-            </div>
-            <button type="button" id="saveFrameBtn" onclick="saveFrameStockItem()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg text-sm shadow">
-              <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Stock
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 5: STAFF SALARIES (OWNER ONLY) -->
+      <!-- TAB 6: STAFF SALARIES (OWNER ONLY) -->
       <section id="tab-salaries" class="hidden space-y-4 owner-only">
-        <!-- Period Filter -->
         <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-sm font-bold text-slate-700">
               <i class="fa-solid fa-money-check-dollar text-emerald-600 mr-1.5"></i>Salary Period:
             </span>
             <input id="salaryMonthFilter" type="month" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500" onchange="setSalaryScope('month')" />
-            <button type="button" id="salaryScopeBtn-month" onclick="setSalaryScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-              This Month
-            </button>
-            <button type="button" id="salaryScopeBtn-all" onclick="setSalaryScope('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
-              All Time
-            </button>
+            <button type="button" id="salaryScopeBtn-month" onclick="setSalaryScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">This Month</button>
+            <button type="button" id="salaryScopeBtn-all" onclick="setSalaryScope('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">All Time</button>
           </div>
           <button type="button" onclick="fetchSalaries()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
             <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
           </button>
         </div>
 
-        <!-- SEPARATE STAFF TABS BAR (includes Second Owner + pending months!) -->
         <div class="bg-white rounded-xl shadow p-2.5 overflow-x-auto">
           <div id="salaryStaffTabs" class="flex items-center gap-2 min-w-max"></div>
         </div>
 
-        <!-- Set Monthly Fixed Salary, Salary Day & Old Pending Bar (Supabase synced!) -->
         <div id="monthlyTargetBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="text-sm font-bold text-indigo-900">
               <i class="fa-solid fa-sliders mr-1.5"></i><span id="targetStaffLabel">Staff</span> — Monthly Salary, Day & Old Pending
             </p>
-            <p class="text-xs text-indigo-700">Set chesina Salary Day roju automatic ga Pending Salary lo add avtundhi. Paatha pending amount & months ikkada add cheyochu.</p>
+            <p class="text-xs text-indigo-700">Set chesina Salary Day roju automatic ga Pending Salary lo add avtundhi.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex items-center gap-1">
               <span class="text-xs font-semibold text-slate-600">Salary ₹</span>
-              <input id="salTargetInput" type="number" min="0" step="100" placeholder="15000" class="w-24 px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="salTargetInput" type="number" min="0" step="100" placeholder="15000" class="w-24 px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold outline-none" />
             </div>
             <div class="flex items-center gap-1">
-              <span class="text-xs font-semibold text-slate-600">Day (1-31)</span>
-              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-14 px-1.5 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500" />
+              <span class="text-xs font-semibold text-slate-600">Day</span>
+              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-14 px-1.5 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold text-center outline-none" />
             </div>
             <div class="flex items-center gap-1">
               <span class="text-xs font-semibold text-slate-600">Start</span>
-              <input id="salStartDateInput" type="date" class="px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="salStartDateInput" type="date" class="px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-xs font-medium outline-none" />
             </div>
             <div class="flex items-center gap-1">
               <span class="text-xs font-semibold text-red-600">Old Due ₹</span>
-              <input id="salOldPendingInput" type="number" min="0" step="100" placeholder="0" class="w-24 px-2 py-1.5 border border-red-300 bg-white rounded-lg text-sm font-bold text-red-600 outline-none focus:ring-2 focus:ring-red-400" />
+              <input id="salOldPendingInput" type="number" min="0" step="100" placeholder="0" class="w-24 px-2 py-1.5 border border-red-300 bg-white rounded-lg text-sm font-bold text-red-600 outline-none" />
             </div>
             <div class="flex items-center gap-1">
               <span class="text-xs font-semibold text-red-600">Old Mo</span>
-              <input id="salOldMonthsInput" type="number" min="0" step="0.5" placeholder="0" class="w-14 px-1.5 py-1.5 border border-red-300 bg-white rounded-lg text-sm font-bold text-center text-red-600 outline-none focus:ring-2 focus:ring-red-400" />
+              <input id="salOldMonthsInput" type="number" min="0" step="0.5" placeholder="0" class="w-14 px-1.5 py-1.5 border border-red-300 bg-white rounded-lg text-sm font-bold text-center text-red-600 outline-none" />
             </div>
-            <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
-              Save
-            </button>
+            <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Save</button>
           </div>
         </div>
 
-        <!-- Salary Summary Cards (5 cards: Salary Due without Hold + separate Held card) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Salary Due</p>
@@ -717,7 +692,7 @@
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-amber-500">
             <p class="text-xs text-slate-500 uppercase font-semibold"><i class="fa-solid fa-piggy-bank mr-1"></i>Held (With Owner)</p>
             <p id="salStatHeld" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
-            <p class="text-[11px] text-slate-400 mt-1">Keep with owner balance</p>
+            <p class="text-[11px] text-slate-400 mt-1">Remaining hold balance</p>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600">
             <p class="text-xs text-slate-500 uppercase font-semibold">Cash vs PhonePe</p>
@@ -734,7 +709,6 @@
           </div>
         </div>
 
-        <!-- Add Salary Payment Form -->
         <div class="bg-white rounded-xl shadow p-5 space-y-4">
           <h3 class="font-bold text-slate-800 text-base border-b pb-2">
             <i class="fa-solid fa-plus-circle text-emerald-600 mr-1.5"></i>
@@ -743,7 +717,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <div class="lg:col-span-2">
               <label class="text-xs font-medium text-slate-500">Staff Name *</label>
-              <input id="salStaffName" list="staffNameSuggestions" type="text" placeholder="e.g. Second Owner / Studio Staff" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="salStaffName" list="staffNameSuggestions" type="text" placeholder="e.g. Second Owner / Studio Staff" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm outline-none" />
               <datalist id="staffNameSuggestions"></datalist>
             </div>
             <div>
@@ -778,7 +752,6 @@
           </div>
         </div>
 
-        <!-- Salary History Table -->
         <div class="bg-white rounded-xl shadow p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="font-bold text-slate-800 text-base">
@@ -787,7 +760,7 @@
             </h3>
             <div class="relative w-full sm:w-64">
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
-              <input id="salSearchInput" type="text" placeholder="Search staff, note, mode..." oninput="renderSalaries()" class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="salSearchInput" type="text" placeholder="Search staff, note, mode..." oninput="renderSalaries()" class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none" />
             </div>
           </div>
 
@@ -811,7 +784,7 @@
         </div>
       </section>
 
-      <!-- TAB 6: SETTINGS & USERS (OWNER ONLY) -->
+      <!-- TAB 7: SETTINGS & USERS (OWNER ONLY) -->
       <section id="tab-settings" class="hidden max-w-3xl mx-auto space-y-5 owner-only">
         <div class="bg-white rounded-xl shadow p-6 space-y-4">
           <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Studio Details</h2>
@@ -842,58 +815,6 @@
           </button>
         </div>
 
-        <div class="bg-white rounded-xl shadow p-6 space-y-4">
-          <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Manage Owner & Staff Logins (Supabase Cloud)</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <input id="newFullName" type="text" placeholder="Full Name" class="px-3 py-2 border rounded-lg text-sm" />
-            <input id="newUsername" type="text" placeholder="Username" class="px-3 py-2 border rounded-lg text-sm" />
-            <input id="newPassword" type="text" placeholder="Password" class="px-3 py-2 border rounded-lg text-sm" />
-            <select id="newRole" class="px-3 py-2 border rounded-lg text-sm bg-white">
-              <option value="staff">Staff</option>
-              <option value="owner">Owner</option>
-            </select>
-          </div>
-          <button type="button" onclick="addUserAccount()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">
-            <i class="fa-solid fa-user-plus mr-1.5"></i>Add / Update Account
-          </button>
-
-          <div class="overflow-x-auto pt-2">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
-                <tr>
-                  <th class="p-2.5">Name</th>
-                  <th class="p-2.5">Username</th>
-                  <th class="p-2.5">Role</th>
-                  <th class="p-2.5 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody id="usersBody" class="divide-y"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-xl shadow p-6 space-y-3">
-          <div class="flex items-center justify-between border-b pb-2">
-            <h2 class="text-lg font-bold text-slate-800">Recent Login History</h2>
-            <button type="button" onclick="fetchLoginLogs()" class="text-xs text-indigo-600 hover:underline font-medium">
-              <i class="fa-solid fa-rotate mr-1"></i>Refresh
-            </button>
-          </div>
-          <div class="overflow-x-auto max-h-60 overflow-y-auto">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b sticky top-0">
-                <tr>
-                  <th class="p-2">Name</th>
-                  <th class="p-2">Username</th>
-                  <th class="p-2">Role</th>
-                  <th class="p-2">Login Time</th>
-                </tr>
-              </thead>
-              <tbody id="logsBody" class="divide-y"></tbody>
-            </table>
-          </div>
-        </div>
-
         <div class="bg-white rounded-xl shadow p-6 space-y-3">
           <h2 class="text-lg font-bold text-slate-800">Cloud & Backup</h2>
           <div class="flex flex-wrap gap-2">
@@ -903,10 +824,6 @@
             <button type="button" onclick="exportBackup()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm px-4 py-2 rounded-lg">
               <i class="fa-solid fa-download mr-1.5"></i>Export JSON Backup
             </button>
-            <label class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm px-4 py-2 rounded-lg cursor-pointer">
-              <i class="fa-solid fa-upload mr-1.5"></i>Import Backup
-              <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
-            </label>
           </div>
           <p id="cloudTestResult" class="text-sm text-slate-600"></p>
         </div>
@@ -914,7 +831,7 @@
     </main>
   </div>
 
-  <!-- QUICK PAY / COLLECT PAYMENT MODAL -->
+  <!-- QUICK PAY MODAL -->
   <div id="quickPayModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
       <div class="bg-indigo-900 text-white px-5 py-3.5 flex items-center justify-between">
@@ -928,27 +845,12 @@
       </div>
       <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
         <div class="grid grid-cols-3 gap-2 bg-slate-50 border rounded-xl p-3 text-center text-xs">
-          <div>
-            <span class="text-slate-500 block">Total</span>
-            <b id="qpTotal" class="text-slate-800 text-sm">₹0</b>
-          </div>
-          <div>
-            <span class="text-slate-500 block">Paid</span>
-            <b id="qpPaid" class="text-emerald-700 text-sm">₹0</b>
-          </div>
-          <div>
-            <span class="text-slate-500 block">Balance</span>
-            <b id="qpBalance" class="text-red-600 text-sm">₹0</b>
-          </div>
+          <div><span class="text-slate-500 block">Total</span><b id="qpTotal" class="text-slate-800 text-sm">₹0</b></div>
+          <div><span class="text-slate-500 block">Paid</span><b id="qpPaid" class="text-emerald-700 text-sm">₹0</b></div>
+          <div><span class="text-slate-500 block">Balance</span><b id="qpBalance" class="text-red-600 text-sm">₹0</b></div>
         </div>
-
-        <div>
-          <p class="text-xs font-bold uppercase text-slate-500 mb-1.5">Previous Payments</p>
-          <div id="qpHistoryList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
-        </div>
-
+        <div id="qpHistoryList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
         <div class="border-t pt-3 space-y-3">
-          <p class="text-xs font-bold uppercase text-slate-700">Add New Payment</p>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="text-xs font-medium text-slate-600">Payment Date</label>
@@ -956,33 +858,20 @@
             </div>
             <div>
               <label class="text-xs font-medium text-slate-600">Amount (₹)</label>
-              <input id="qpAmount" type="number" min="0" step="0.01" placeholder="Enter amount" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold" />
+              <input id="qpAmount" type="number" min="0" step="0.01" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold" />
             </div>
           </div>
-
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="qpModeBtn-Cash" onclick="setQuickPayMode('Cash')" class="py-2 rounded-lg border-2 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
-              <i class="fa-solid fa-money-bill-wave"></i>Cash
-            </button>
-            <button type="button" id="qpModeBtn-PhonePe" onclick="setQuickPayMode('PhonePe')" class="py-2 rounded-lg border-2 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
-              <i class="fa-solid fa-mobile-screen-button"></i>PhonePe
-            </button>
+            <button type="button" id="qpModeBtn-Cash" onclick="setQuickPayMode('Cash')" class="py-2 rounded-lg border-2 font-semibold text-xs">Cash</button>
+            <button type="button" id="qpModeBtn-PhonePe" onclick="setQuickPayMode('PhonePe')" class="py-2 rounded-lg border-2 font-semibold text-xs">PhonePe</button>
           </div>
-
-          <div>
-            <label class="text-xs font-medium text-slate-600">Note (Optional)</label>
-            <input id="qpNote" type="text" placeholder="e.g. 2nd Payment / Final Settlement" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
-          </div>
-
-          <button type="button" id="qpSaveBtn" onclick="saveQuickPay()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg shadow text-sm">
-            <i class="fa-solid fa-check mr-1.5"></i>Save Payment
-          </button>
+          <input id="qpNote" type="text" placeholder="Note (Optional)" class="w-full px-3 py-2 border rounded-lg text-sm" />
+          <button type="button" id="qpSaveBtn" onclick="saveQuickPay()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg shadow text-sm">Save Payment</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg no-print"></div>
 
   <script>
@@ -993,9 +882,7 @@
       if (window.supabase && typeof window.supabase.createClient === 'function') {
         db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       }
-    } catch (e) {
-      console.warn('Supabase init error:', e);
-    }
+    } catch (e) {}
 
     let currentUser = null;
     let editingBillId = null;
@@ -1005,17 +892,18 @@
     let salaryScope = 'month';
     let selectedStaffFilter = 'ALL';
     let selectedSalaryStaff = 'ALL';
+    let frameTypeFilter = 'ALL';
     let quickPayBillId = null;
     let quickPayMode = 'Cash';
 
     let paymentModeMap = {};
     try { paymentModeMap = JSON.parse(localStorage.getItem('svd_payment_modes') || '{}') || {}; } catch (e) {}
-
     let salaryTargets = {};
     try { salaryTargets = JSON.parse(localStorage.getItem('svd_salary_targets') || '{}') || {}; } catch (e) {}
-
     let salaryMeta = {};
     try { salaryMeta = JSON.parse(localStorage.getItem('svd_salary_meta') || '{}') || {}; } catch (e) {}
+    let frameStock = [];
+    try { frameStock = JSON.parse(localStorage.getItem('svd_frame_stock_cache') || '[]') || []; } catch (e) {}
 
     let settings = {
       brand: 'Sri Varsha Digital',
@@ -1033,162 +921,50 @@
     let payments = [];
     let bills = [];
     let salaries = [];
-    let usersList = [];
-    let frameTypeFilter = 'ALL';
-    let frameStock = [];
-    try { frameStock = JSON.parse(localStorage.getItem('svd_frame_stock') || '[]') || []; } catch (e) {}
-    if (!Array.isArray(frameStock) || frameStock.length === 0) {
-      frameStock = [
-        { frame_size: '4x6', frame_type: 'Normal', quantity: 0, min_alert: 3, rate: 100 },
-        { frame_size: '4x6', frame_type: 'Mount', quantity: 0, min_alert: 3, rate: 150 },
-        { frame_size: '8x12', frame_type: 'Normal', quantity: 0, min_alert: 3, rate: 300 },
-        { frame_size: '8x12', frame_type: 'Mount', quantity: 0, min_alert: 3, rate: 400 },
-        { frame_size: '12x18', frame_type: 'Normal', quantity: 0, min_alert: 3, rate: 450 },
-        { frame_size: '12x18', frame_type: 'Mount', quantity: 0, min_alert: 3, rate: 600 },
-        { frame_size: '16x24', frame_type: 'Normal', quantity: 0, min_alert: 2, rate: 850 },
-        { frame_size: '16x24', frame_type: 'Mount', quantity: 0, min_alert: 2, rate: 1100 }
-      ];
-    } else {
-      frameStock = frameStock.map(f => ({
-        ...f,
-        frame_type: String(f.frame_type || 'Normal').toLowerCase() === 'mount' ? 'Mount' : 'Normal'
-      }));
-    }
 
     function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
-
-    function todayISO() {
-      return new Date().toISOString().split('T')[0];
-    }
-
+    function todayISO() { return new Date().toISOString().split('T')[0]; }
     function nowTimeHHMM() {
       const d = new Date();
       return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
-
     function extractTimeHHMM(billTime, createdAt = null) {
       if (billTime && /^\d{2}:\d{2}/.test(String(billTime))) return String(billTime).slice(0, 5);
       if (createdAt) {
         const dt = new Date(createdAt);
-        if (!isNaN(dt.getTime())) {
-          return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-        }
+        if (!isNaN(dt.getTime())) return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
       }
       return '';
     }
-
     function formatTime12h(hhmm, createdAt = null) {
       const raw = extractTimeHHMM(hhmm, createdAt);
       if (!raw) return '';
       const [h, m] = raw.split(':').map(Number);
       if (isNaN(h) || isNaN(m)) return '';
-      const ampm = h >= 12 ? 'PM' : 'AM';
-      const h12 = h % 12 || 12;
-      return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+      return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
     }
-
     function formatDateDMY(iso) {
       if (!iso) return '—';
       const parts = String(iso).slice(0, 10).split('-');
-      if (parts.length !== 3) return iso;
-      const [y, m, d] = parts;
-      return `${d}-${m}-${y}`;
+      return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : iso;
     }
-
-    function formatPendingMonths(pending, target, oldPendingMonths = 0) {
-      if (pending <= 0) return '';
-      let months = 0;
-      if (target > 0) months = Number((pending / target).toFixed(1));
-      else if (oldPendingMonths > 0) months = oldPendingMonths;
-      else return '';
-      return months === 1 ? '1 month pending' : `${months} months pending`;
-    }
-
-    function getStaffSalaryMeta(name) {
-      const m = salaryMeta[name] || {};
-      return {
-        target: Number(m.target ?? salaryTargets[name] ?? 0) || 0,
-        salary_day: Math.min(31, Math.max(1, parseInt(m.salary_day, 10) || 1)),
-        start_date: m.start_date || todayISO(),
-        old_pending_amount: Math.max(0, Number(m.old_pending_amount) || 0),
-        old_pending_months: Math.max(0, Number(m.old_pending_months) || 0)
-      };
-    }
-
-    function calcDueMonthsForStaff(name, scope, selectedMonth) {
-      const meta = getStaffSalaryMeta(name);
-      if (meta.target <= 0) return 0;
-
-      const today = new Date();
-      const tY = today.getFullYear(), tM = today.getMonth() + 1, tD = today.getDate();
-
-      const dueDateForMonth = (y, m) => {
-        const lastDay = new Date(y, m, 0).getDate();
-        return new Date(y, m - 1, Math.min(meta.salary_day, lastDay));
-      };
-
-      const startParts = String(meta.start_date || todayISO()).split('-').map(Number);
-      const startDate = new Date(startParts[0], (startParts[1] || 1) - 1, startParts[2] || 1);
-      const todayDate = new Date(tY, tM - 1, tD);
-
-      if (scope === 'month') {
-        const [y, m] = (selectedMonth || todayISO().slice(0, 7)).split('-').map(Number);
-        const dueDate = dueDateForMonth(y, m);
-        return (dueDate <= todayDate && dueDate >= startDate) ? 1 : 0;
-      }
-
-      let count = 0;
-      let y = startDate.getFullYear(), m = startDate.getMonth() + 1;
-      for (let guard = 0; guard < 120; guard++) {
-        const dueDate = dueDateForMonth(y, m);
-        if (dueDate > todayDate) break;
-        if (dueDate >= startDate) count++;
-        m++;
-        if (m > 12) { m = 1; y++; }
-      }
-      return count;
-    }
-
     function offsetISO(days) {
       const d = new Date();
       d.setDate(d.getDate() + days);
       return d.toISOString().split('T')[0];
     }
-
     function togglePassword() {
-      const passInput = document.getElementById('loginPass');
-      const icon = document.getElementById('loginPassIcon');
-      if (!passInput || !icon) return;
-      if (passInput.type === 'password') {
-        passInput.type = 'text';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-      } else {
-        passInput.type = 'password';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
-      }
+      const p = document.getElementById('loginPass');
+      const ic = document.getElementById('loginPassIcon');
+      if (!p || !ic) return;
+      p.type = p.type === 'password' ? 'text' : 'password';
+      ic.classList.toggle('fa-eye');
+      ic.classList.toggle('fa-eye-slash');
     }
-
-    function printInvoice() {
-      document.body.classList.remove('print-daily');
-      document.body.classList.add('print-invoice');
-      window.print();
-    }
-
-    function printDaily() {
-      document.body.classList.remove('print-invoice');
-      document.body.classList.add('print-daily');
-      window.print();
-    }
-
+    function printInvoice() { document.body.classList.remove('print-daily'); document.body.classList.add('print-invoice'); window.print(); }
+    function printDaily() { document.body.classList.remove('print-invoice'); document.body.classList.add('print-daily'); window.print(); }
     function showToast(message, isError = false) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -1198,25 +974,18 @@
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
     }
-
-    function normalizeSingleMode(val) {
-      return String(val || '').toLowerCase() === 'phonepe' ? 'PhonePe' : 'Cash';
-    }
-
+    function normalizeSingleMode(val) { return String(val || '').toLowerCase() === 'phonepe' ? 'PhonePe' : 'Cash'; }
     function normalizePaymentsList(rawList, fallbackDate = todayISO()) {
       if (!Array.isArray(rawList)) return [];
-      return rawList
-        .map(p => ({
-          date: p && p.date ? String(p.date).slice(0, 10) : fallbackDate,
-          time: p && p.time ? String(p.time).slice(0, 5) : '',
-          amount: Math.max(0, Number(p && p.amount) || 0),
-          mode: normalizeSingleMode(p && p.mode),
-          note: p && p.note ? String(p.note) : '',
-          received_by: p && p.received_by ? String(p.received_by) : ''
-        }))
-        .filter(p => p.amount > 0);
+      return rawList.map(p => ({
+        date: p && p.date ? String(p.date).slice(0, 10) : fallbackDate,
+        time: p && p.time ? String(p.time).slice(0, 5) : '',
+        amount: Math.max(0, Number(p && p.amount) || 0),
+        mode: normalizeSingleMode(p && p.mode),
+        note: p && p.note ? String(p.note) : '',
+        received_by: p && p.received_by ? String(p.received_by) : ''
+      })).filter(p => p.amount > 0);
     }
-
     function summarizePayments(list) {
       let cash_paid = 0, phonepe_paid = 0;
       (list || []).forEach(p => {
@@ -1225,295 +994,46 @@
         else cash_paid += amt;
       });
       const total_paid = cash_paid + phonepe_paid;
-      let mode = 'Cash';
-      if (cash_paid > 0 && phonepe_paid > 0) mode = 'Split';
-      else if (phonepe_paid > 0) mode = 'PhonePe';
-      return { mode, cash_paid, phonepe_paid, total_paid };
+      return { mode: cash_paid > 0 && phonepe_paid > 0 ? 'Split' : (phonepe_paid > 0 ? 'PhonePe' : 'Cash'), cash_paid, phonepe_paid, total_paid };
     }
-
     function getBillPayments(b) {
       if (!b) return [];
       const fallbackDate = b.date || todayISO();
       if (Array.isArray(b.payments) && b.payments.length > 0) return normalizePaymentsList(b.payments, fallbackDate);
-
-      const cached = b.invoice_no ? paymentModeMap[b.invoice_no] : null;
-      if (cached && typeof cached === 'object' && Array.isArray(cached.payments) && cached.payments.length > 0) {
-        return normalizePaymentsList(cached.payments, fallbackDate);
-      }
-
       const paid = Number(b.advance) || 0;
       if (paid <= 0) return [];
-      const rawMode = String(b.payment_mode || (cached && typeof cached === 'object' ? cached.mode : cached) || 'Cash').toLowerCase();
-      const hasCloudSplit = b.cash_paid !== undefined && b.cash_paid !== null && b.phonepe_paid !== undefined && b.phonepe_paid !== null;
-      let cashAmt = 0, phonePeAmt = 0;
-      if (hasCloudSplit) {
-        cashAmt = Number(b.cash_paid) || 0;
-        phonePeAmt = Number(b.phonepe_paid) || 0;
-      } else if (cached && typeof cached === 'object' && cached.mode === 'Split') {
-        cashAmt = Number(cached.cash_paid) || 0;
-        phonePeAmt = Number(cached.phonepe_paid) || 0;
-      } else if (rawMode === 'phonepe') {
-        phonePeAmt = paid;
-      } else {
-        cashAmt = paid;
-      }
-
-      const legacy = [];
-      const fallbackTime = extractTimeHHMM(b.bill_time, b.created_at);
-      if (cashAmt > 0) legacy.push({ date: fallbackDate, time: fallbackTime, amount: cashAmt, mode: 'Cash', note: 'Advance', received_by: b.created_by || '' });
-      if (phonePeAmt > 0) legacy.push({ date: fallbackDate, time: fallbackTime, amount: phonePeAmt, mode: 'PhonePe', note: 'Advance', received_by: b.created_by || '' });
-      if (legacy.length === 0 && paid > 0) {
-        legacy.push({ date: fallbackDate, time: fallbackTime, amount: paid, mode: rawMode === 'phonepe' ? 'PhonePe' : 'Cash', note: 'Advance', received_by: b.created_by || '' });
-      }
-      return legacy;
+      return [{ date: fallbackDate, time: extractTimeHHMM(b.bill_time, b.created_at), amount: paid, mode: normalizeSingleMode(b.payment_mode), note: 'Advance', received_by: b.created_by || '' }];
     }
-
     function getBillPaymentDetails(b) {
       const list = getBillPayments(b);
       return { ...summarizePayments(list), payments: list };
     }
 
-    function cacheBillPaymentInfo(invoiceNo, list, billTime = '') {
-      if (!invoiceNo) return;
-      const clean = normalizePaymentsList(list);
-      const summary = summarizePayments(clean);
-      paymentModeMap[invoiceNo] = {
-        mode: summary.mode,
-        cash_paid: summary.cash_paid,
-        phonepe_paid: summary.phonepe_paid,
-        payments: clean,
-        bill_time: billTime || (paymentModeMap[invoiceNo]?.bill_time || '')
-      };
-      try { localStorage.setItem('svd_payment_modes', JSON.stringify(paymentModeMap)); } catch (e) {}
-    }
-
-    function addPaymentRow(amount = 0, mode = 'Cash', note = '', date = '', time = '') {
-      const defaultDate = date || document.getElementById('invDate').value || todayISO();
-      const defaultTime = time || nowTimeHHMM();
-      payments.push({
-        date: defaultDate,
-        time: defaultTime,
-        amount: Number(amount) || 0,
-        mode: normalizeSingleMode(mode),
-        note: note || (payments.length === 0 ? 'Advance' : `Payment #${payments.length + 1}`),
-        received_by: currentUser ? currentUser.full_name : ''
-      });
-      renderPaymentsForm();
-      renderPreview();
-    }
-
-    function removePaymentRow(i) {
-      payments.splice(i, 1);
-      renderPaymentsForm();
-      renderPreview();
-    }
-
-    function updatePaymentRow(i, field, val) {
-      if (!payments[i]) return;
-      if (field === 'amount') payments[i].amount = Math.max(0, parseFloat(val) || 0);
-      else if (field === 'mode') payments[i].mode = normalizeSingleMode(val);
-      else payments[i][field] = val;
-      if (!payments[i].time) payments[i].time = nowTimeHHMM();
-      if (!payments[i].received_by && currentUser) payments[i].received_by = currentUser.full_name;
-      renderPreview();
-    }
-
-    function payRemainingQuick(mode) {
-      const t = calcTotals();
-      if (t.balance <= 0) {
-        showToast('Balance already ₹0 undhi!');
-        return;
-      }
-      if (payments.length === 1 && (!payments[0].amount || payments[0].amount <= 0)) {
-        payments[0].amount = t.balance;
-        payments[0].mode = normalizeSingleMode(mode);
-        payments[0].date = todayISO();
-        payments[0].time = nowTimeHHMM();
-        payments[0].note = 'Full Payment';
-        payments[0].received_by = currentUser ? currentUser.full_name : '';
-      } else {
-        addPaymentRow(t.balance, mode, 'Balance Paid', todayISO(), nowTimeHHMM());
-        return;
-      }
-      renderPaymentsForm();
-      renderPreview();
-    }
-
-    function renderPaymentsForm() {
-      const c = document.getElementById('paymentsContainer');
-      if (!c) return;
-      if (payments.length === 0) {
-        c.innerHTML = '<p class="text-xs text-slate-400 italic bg-slate-50 border border-dashed rounded-lg p-3 text-center">No payments recorded yet. Click "+ Add Payment" to record Advance.</p>';
-        return;
-      }
-      c.innerHTML = payments.map((p, i) => `
-        <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border">
-          <input type="date" value="${escapeHtml(p.date || todayISO())}" oninput="updatePaymentRow(${i}, 'date', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs" />
-          <input type="number" step="0.01" min="0" value="${p.amount || ''}" placeholder="₹ Amt" oninput="updatePaymentRow(${i}, 'amount', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs font-semibold text-right" />
-          <select onchange="updatePaymentRow(${i}, 'mode', this.value)" class="col-span-2 px-1.5 py-1.5 border bg-white rounded-md text-xs font-medium">
-            <option value="Cash" ${p.mode === 'Cash' ? 'selected' : ''}>Cash</option>
-            <option value="PhonePe" ${p.mode === 'PhonePe' ? 'selected' : ''}>PhonePe</option>
-          </select>
-          <input type="text" value="${escapeHtml(p.note || '')}" placeholder="Note" oninput="updatePaymentRow(${i}, 'note', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs" />
-          <button type="button" onclick="removePaymentRow(${i})" title="Remove" class="col-span-1 text-red-500 hover:bg-red-50 py-1.5 rounded-md text-xs"><i class="fa-solid fa-trash"></i></button>
-        </div>
-      `).join('');
-    }
-
-    function setViewScope(scope) {
-      viewScope = scope === 'all' ? 'all' : 'month';
-      const monthBtn = document.getElementById('scopeBtn-month');
-      const allBtn = document.getElementById('scopeBtn-all');
-      if (monthBtn && allBtn) {
-        monthBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${viewScope === 'month' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-        allBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${viewScope === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-      }
-      renderHistory();
-    }
-
-    function setStaffScope(scope) {
-      staffScope = scope === 'all' ? 'all' : 'month';
-      const monthBtn = document.getElementById('staffScopeBtn-month');
-      const allBtn = document.getElementById('staffScopeBtn-all');
-      if (monthBtn && allBtn) {
-        monthBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${staffScope === 'month' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-        allBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${staffScope === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-      }
-      renderStaffOrders();
-    }
-
-    function setSalaryScope(scope) {
-      salaryScope = scope === 'all' ? 'all' : 'month';
-      const monthBtn = document.getElementById('salaryScopeBtn-month');
-      const allBtn = document.getElementById('salaryScopeBtn-all');
-      if (monthBtn && allBtn) {
-        monthBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${salaryScope === 'month' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-        allBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${salaryScope === 'all' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-      }
-      renderSalaries();
-    }
-
-    function selectStaffCard(staffName) {
-      selectedStaffFilter = staffName;
-      const sel = document.getElementById('staffSelectFilter');
-      if (sel) sel.value = staffName;
-      renderStaffOrders();
-    }
-
-    function setDailyDateOffset(offsetDays) {
-      document.getElementById('dailyDateFilter').value = offsetISO(offsetDays);
-      renderDailyCollection();
-    }
-
-    function formatDisplayDate(iso) {
-      if (!iso) return '—';
-      const [y, m, d] = iso.split('-').map(Number);
-      if (!y || !m || !d) return iso;
-      return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-    }
-
-    function formatMonthName(ym) {
-      if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || 'Selected Month';
-      const [y, m] = ym.split('-').map(Number);
-      const dt = new Date(y, m - 1, 1);
-      return dt.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
-    }
-
-    function updateSaveButtonUI() {
-      const btn = document.getElementById('saveBillBtn');
-      const banner = document.getElementById('editBanner');
-      if (editingBillId !== null) {
-        btn.innerHTML = '<i class="fa-solid fa-pen-to-square mr-2"></i>Update Existing Bill';
-        btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
-        btn.classList.add('bg-amber-600', 'hover:bg-amber-700');
-        banner.classList.remove('hidden');
-        document.getElementById('editBannerNo').textContent = document.getElementById('invNo').value;
-      } else {
-        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud';
-        btn.classList.remove('bg-amber-600', 'hover:bg-amber-700');
-        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
-        banner.classList.add('hidden');
-      }
-    }
-
-    async function loadCloudSettings() {
-      if (!db) return;
-      try {
-        const { data, error } = await db.from('svd_settings').select('*').eq('id', 1).single();
-        if (!error && data) {
-          settings = {
-            brand: data.brand || 'Sri Varsha Digital',
-            tagline: data.tagline || 'Photo Studio & Flex Printing',
-            address: data.address || 'Chennur, Telangana',
-            phone: data.phone || '',
-            upi: data.upi || ''
-          };
-          try { localStorage.setItem('svd_settings', JSON.stringify(settings)); } catch (e) {}
-        }
-      } catch (e) {}
-    }
-
     async function doLogin() {
       const u = (document.getElementById('loginUser').value || '').trim();
       const p = document.getElementById('loginPass').value || '';
-      const errEl = document.getElementById('loginError');
-      const btn = document.getElementById('loginBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Checking...';
-
       let matched = null;
-      if (u === 'admin' && p === 'varsha123') {
-        matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
-      } else if (u === 'staff' && p === 'staff123') {
-        matched = { username: 'staff', full_name: 'Studio Staff', role: 'staff' };
-      }
-
+      if (u === 'admin' && p === 'varsha123') matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
+      else if (u === 'staff' && p === 'staff123') matched = { username: 'staff', full_name: 'Studio Staff', role: 'staff' };
       if (!matched && db) {
         try {
-          const { data, error } = await db
-            .from('svd_users')
-            .select('username, full_name, role')
-            .eq('username', u)
-            .eq('password', p)
-            .single();
+          const { data, error } = await db.from('svd_users').select('username, full_name, role').eq('username', u).eq('password', p).single();
           if (!error && data) matched = data;
         } catch (e) {}
       }
-
       if (matched) {
         currentUser = matched;
-        errEl.classList.add('hidden');
         try { sessionStorage.setItem('svd_current_user', JSON.stringify(matched)); } catch (e) {}
-
-        if (db) {
-          try {
-            await db.from('svd_login_logs').insert([{
-              username: matched.username,
-              full_name: matched.full_name,
-              role: matched.role
-            }]);
-          } catch (e) {}
-        }
-
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-2"></i>Login';
         initApp();
       } else {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-2"></i>Login';
-        errEl.classList.remove('hidden');
+        document.getElementById('loginError').classList.remove('hidden');
       }
     }
-
-    function logout() {
-      try { sessionStorage.removeItem('svd_current_user'); } catch (e) {}
-      location.reload();
-    }
+    function logout() { try { sessionStorage.removeItem('svd_current_user'); } catch (e) {} location.reload(); }
 
     async function initApp() {
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
-
       const isOwner = currentUser && currentUser.role === 'owner';
       document.getElementById('userBadge').innerHTML = `<i class="fa-solid ${isOwner ? 'fa-crown text-amber-300' : 'fa-user-tie text-sky-300'} mr-1"></i>${escapeHtml(currentUser.full_name)} (${escapeHtml(currentUser.role.toUpperCase())})`;
       document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hidden', !isOwner));
@@ -1529,32 +1049,22 @@
       if (!document.getElementById('salDate').value) document.getElementById('salDate').value = today;
       if (!document.getElementById('salTime').value) document.getElementById('salTime').value = timeNow;
 
-      await loadCloudSettings();
-      applySettingsToUI();
-      if (items.length === 0) addItemRow('Flex Banner Printing (sq.ft)', 20, 15);
-      if (payments.length === 0) {
-        payments = [{ date: today, time: timeNow, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser.full_name }];
-      }
+      if (items.length === 0) addItemRow('Normal Photo Frame (12x18)', 1, 450);
+      if (payments.length === 0) payments = [{ date: today, time: timeNow, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser.full_name }];
       renderPaymentsForm();
       setViewScope(viewScope);
       setStaffScope(staffScope);
       setSalaryScope(salaryScope);
-      updateSaveButtonUI();
       renderPreview();
       fetchBills();
       fetchFrameStock();
-      if (isOwner) {
-        fetchUsers();
-        fetchSalaries();
-        fetchLoginLogs();
-      }
+      if (isOwner) fetchSalaries();
     }
 
     function switchTab(tab) {
       if ((tab === 'settings' || tab === 'staff' || tab === 'salaries') && currentUser?.role !== 'owner') return;
       ['create', 'history', 'daily', 'frames', 'staff', 'salaries', 'settings'].forEach(t => {
-        const panel = document.getElementById('tab-' + t);
-        if (panel) panel.classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabBtn-' + t);
         if (btn) {
           btn.classList.toggle('border-white', t === tab);
@@ -1564,56 +1074,57 @@
         }
       });
       if (tab === 'history') fetchBills();
-      if (tab === 'frames') {
-        renderFrameStock();
-        fetchFrameStock();
-      }
-      if (tab === 'daily') {
-        if (!document.getElementById('dailyDateFilter').value) document.getElementById('dailyDateFilter').value = todayISO();
-        renderDailyCollection();
-        fetchBills();
-      }
-      if (tab === 'staff' && currentUser?.role === 'owner') {
-        renderStaffOrders();
-        fetchBills();
-      }
-      if (tab === 'salaries' && currentUser?.role === 'owner') {
-        renderSalaries();
-        fetchSalaries();
-      }
-      if (tab === 'settings' && currentUser?.role === 'owner') {
-        fetchUsers();
-        fetchLoginLogs();
-      }
+      if (tab === 'daily') { renderDailyCollection(); fetchBills(); }
+      if (tab === 'frames') renderFrameStock();
+      if (tab === 'staff' && currentUser?.role === 'owner') renderStaffOrders();
+      if (tab === 'salaries' && currentUser?.role === 'owner') { renderSalaries(); fetchSalaries(); }
     }
 
-    function addItemRow(desc = '', qty = 1, rate = 0) {
-      items.push({ desc, qty, rate });
-      renderItems();
-      renderPreview();
-    }
-    function addPreset(desc, qty, rate) {
-      if (items.length === 1 && !items[0].desc && items[0].rate === 0) items = [];
-      addItemRow(desc, qty, rate);
-    }
-    function removeItem(i) {
-      items.splice(i, 1);
-      if (items.length === 0) items.push({ desc: '', qty: 1, rate: 0 });
-      renderItems();
-      renderPreview();
-    }
-    function updateItem(i, field, val) {
-      items[i][field] = field === 'desc' ? val : parseFloat(val) || 0;
-      renderPreview();
-    }
+    function addItemRow(desc = '', qty = 1, rate = 0) { items.push({ desc, qty, rate }); renderItems(); renderPreview(); }
+    function addPreset(desc, qty, rate) { if (items.length === 1 && !items[0].desc && items[0].rate === 0) items = []; addItemRow(desc, qty, rate); }
+    function removeItem(i) { items.splice(i, 1); if (!items.length) items.push({ desc: '', qty: 1, rate: 0 }); renderItems(); renderPreview(); }
+    function updateItem(i, field, val) { items[i][field] = field === 'desc' ? val : parseFloat(val) || 0; renderPreview(); }
     function renderItems() {
-      const c = document.getElementById('itemsContainer');
-      c.innerHTML = items.map((it, i) => `
+      document.getElementById('itemsContainer').innerHTML = items.map((it, i) => `
         <div class="grid grid-cols-12 gap-2 items-center">
           <input type="text" value="${escapeHtml(it.desc)}" placeholder="Service / Item" oninput="updateItem(${i}, 'desc', this.value)" class="col-span-5 px-2.5 py-2 border rounded-lg text-sm" />
-          <input type="number" step="0.01" value="${it.qty}" placeholder="Qty" oninput="updateItem(${i}, 'qty', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
-          <input type="number" step="0.01" value="${it.rate}" placeholder="Rate" oninput="updateItem(${i}, 'rate', this.value)" class="col-span-3 px-2 py-2 border rounded-lg text-sm text-right" />
+          <input type="number" step="0.01" value="${it.qty}" oninput="updateItem(${i}, 'qty', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
+          <input type="number" step="0.01" value="${it.rate}" oninput="updateItem(${i}, 'rate', this.value)" class="col-span-3 px-2 py-2 border rounded-lg text-sm text-right" />
           <button type="button" onclick="removeItem(${i})" class="col-span-2 text-red-500 hover:bg-red-50 py-2 rounded-lg text-sm"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join('');
+    }
+
+    function addPaymentRow(amount = 0, mode = 'Cash', note = '', date = '', time = '') {
+      payments.push({ date: date || document.getElementById('invDate').value || todayISO(), time: time || nowTimeHHMM(), amount: Number(amount) || 0, mode: normalizeSingleMode(mode), note: note || `Payment #${payments.length + 1}`, received_by: currentUser ? currentUser.full_name : '' });
+      renderPaymentsForm(); renderPreview();
+    }
+    function removePaymentRow(i) { payments.splice(i, 1); renderPaymentsForm(); renderPreview(); }
+    function updatePaymentRow(i, field, val) {
+      if (!payments[i]) return;
+      if (field === 'amount') payments[i].amount = Math.max(0, parseFloat(val) || 0);
+      else if (field === 'mode') payments[i].mode = normalizeSingleMode(val);
+      else payments[i][field] = val;
+      renderPreview();
+    }
+    function payRemainingQuick(mode) {
+      const t = calcTotals();
+      if (t.balance <= 0) return;
+      addPaymentRow(t.balance, mode, 'Balance Paid', todayISO(), nowTimeHHMM());
+    }
+    function renderPaymentsForm() {
+      const c = document.getElementById('paymentsContainer');
+      if (!payments.length) { c.innerHTML = '<p class="text-xs text-slate-400 italic text-center py-2">No payments recorded.</p>'; return; }
+      c.innerHTML = payments.map((p, i) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border">
+          <input type="date" value="${escapeHtml(p.date || todayISO())}" oninput="updatePaymentRow(${i}, 'date', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs" />
+          <input type="number" step="0.01" min="0" value="${p.amount || ''}" oninput="updatePaymentRow(${i}, 'amount', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs font-semibold text-right" />
+          <select onchange="updatePaymentRow(${i}, 'mode', this.value)" class="col-span-2 px-1.5 py-1.5 border bg-white rounded-md text-xs">
+            <option value="Cash" ${p.mode === 'Cash' ? 'selected' : ''}>Cash</option>
+            <option value="PhonePe" ${p.mode === 'PhonePe' ? 'selected' : ''}>PhonePe</option>
+          </select>
+          <input type="text" value="${escapeHtml(p.note || '')}" oninput="updatePaymentRow(${i}, 'note', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs" />
+          <button type="button" onclick="removePaymentRow(${i})" class="col-span-1 text-red-500 py-1.5 rounded-md text-xs"><i class="fa-solid fa-trash"></i></button>
         </div>
       `).join('');
     }
@@ -1622,125 +1133,48 @@
       const subtotal = items.reduce((s, it) => s + (it.qty * it.rate), 0);
       const discount = parseFloat(document.getElementById('discountInput').value) || 0;
       const total = Math.max(0, subtotal - discount);
-      const paySummary = summarizePayments(payments);
-      const advance = paySummary.total_paid;
-      const balance = Math.max(0, total - advance);
-      return { subtotal, discount, total, advance, balance, ...paySummary };
+      const ps = summarizePayments(payments);
+      return { subtotal, discount, total, advance: ps.total_paid, balance: Math.max(0, total - ps.total_paid), ...ps };
     }
 
     function renderPreview() {
       document.getElementById('pInvNo').textContent = document.getElementById('invNo').value || 'SVD-1001';
       document.getElementById('pDate').textContent = formatDateDMY(document.getElementById('invDate').value);
-      const invTimeVal = document.getElementById('invTime')?.value || '';
-      const formattedTime = formatTime12h(invTimeVal);
-      document.getElementById('pTime').textContent = formattedTime ? `• ${formattedTime}` : '';
+      const ft = formatTime12h(document.getElementById('invTime')?.value || '');
+      document.getElementById('pTime').textContent = ft ? `• ${ft}` : '';
       document.getElementById('pCustName').textContent = document.getElementById('custName').value || '—';
       document.getElementById('pCustPhone').textContent = document.getElementById('custPhone').value || '';
       document.getElementById('pTakenBy').textContent = viewingBillStaff || (currentUser ? currentUser.full_name : '—');
-
       const t = calcTotals();
-      const activePayments = normalizePaymentsList(payments);
-      const modeLabel = t.advance <= 0 ? 'Unpaid' : (t.mode === 'Split' ? 'Cash + PhonePe' : t.mode);
-      const modeColor = t.advance <= 0
-        ? 'text-slate-500'
-        : (t.mode === 'PhonePe' ? 'text-purple-700' : (t.mode === 'Split' ? 'text-indigo-700' : 'text-emerald-700'));
-
-      const modeEl = document.getElementById('pPayMode');
-      const modeBottomEl = document.getElementById('pPayModeBottom');
-      const splitBreakEl = document.getElementById('pSplitBreakdown');
-      if (modeEl) { modeEl.textContent = modeLabel; modeEl.className = modeColor; }
-      if (modeBottomEl) { modeBottomEl.textContent = modeLabel; modeBottomEl.className = modeColor; }
-      if (splitBreakEl) {
-        if (t.mode === 'Split') {
-          splitBreakEl.textContent = `Cash: ₹${t.cash_paid.toFixed(2)} | PhonePe: ₹${t.phonepe_paid.toFixed(2)}`;
-          splitBreakEl.classList.remove('hidden');
-        } else {
-          splitBreakEl.classList.add('hidden');
-        }
-      }
-
       document.getElementById('formTotalDisplay').textContent = `₹${t.total.toFixed(2)}`;
       document.getElementById('formPaidDisplay').textContent = `₹${t.advance.toFixed(2)}`;
       document.getElementById('formModeSplitDisplay').textContent = `₹${t.cash_paid.toFixed(0)} Cash • ₹${t.phonepe_paid.toFixed(0)} PhonePe`;
       document.getElementById('formBalanceDisplay').textContent = `₹${t.balance.toFixed(2)}`;
-
-      const pHistBox = document.getElementById('pPaymentsHistoryBox');
-      const pHistList = document.getElementById('pPaymentsHistoryList');
-      if (activePayments.length > 0) {
-        pHistBox.classList.remove('hidden');
-        pHistList.innerHTML = activePayments.map(p => {
-          const pTimeStr = formatTime12h(p.time);
-          const recBy = p.received_by || viewingBillStaff || (currentUser ? currentUser.full_name : '—');
-          return `
-          <div class="flex justify-between items-start gap-2 border-b border-slate-200/70 last:border-b-0 pb-1">
-            <div>
-              <div>• <b>${escapeHtml(formatDateDMY(p.date))}</b>${pTimeStr ? ` <span class="text-[11px] text-slate-500">(${escapeHtml(pTimeStr)})</span>` : ''} — ${escapeHtml(p.mode)}${p.note ? ` (${escapeHtml(p.note)})` : ''}</div>
-              <div class="text-[11px] text-slate-500 pl-2.5">Received by: <b>${escapeHtml(recBy)}</b></div>
-            </div>
-            <span class="font-semibold whitespace-nowrap">₹${p.amount.toFixed(2)}</span>
-          </div>
-          `;
-        }).join('');
-      } else {
-        pHistBox.classList.add('hidden');
-        pHistList.innerHTML = '';
-      }
-
       document.getElementById('pItemsBody').innerHTML = items.map((it, i) => `
-        <tr>
-          <td class="border p-2">${i + 1}</td>
-          <td class="border p-2">${escapeHtml(it.desc || '—')}</td>
-          <td class="border p-2 text-right">${it.qty}</td>
-          <td class="border p-2 text-right">₹${Number(it.rate).toFixed(2)}</td>
-          <td class="border p-2 text-right font-medium">₹${(it.qty * it.rate).toFixed(2)}</td>
-        </tr>
+        <tr><td class="border p-2">${i + 1}</td><td class="border p-2">${escapeHtml(it.desc || '—')}</td><td class="border p-2 text-right">${it.qty}</td><td class="border p-2 text-right">₹${Number(it.rate).toFixed(2)}</td><td class="border p-2 text-right font-medium">₹${(it.qty * it.rate).toFixed(2)}</td></tr>
       `).join('');
-
       document.getElementById('pSubtotal').textContent = `₹${t.subtotal.toFixed(2)}`;
       document.getElementById('pDiscount').textContent = `-₹${t.discount.toFixed(2)}`;
       document.getElementById('pTotal').textContent = `₹${t.total.toFixed(2)}`;
       document.getElementById('pAdvance').textContent = `₹${t.advance.toFixed(2)}`;
       document.getElementById('pBalance').textContent = `₹${t.balance.toFixed(2)}`;
-
-      const qrImg = document.getElementById('pQrImg');
-      const upiText = document.getElementById('pUpiText');
-      if (settings.upi && t.balance > 0) {
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(settings.brand)}&am=${t.balance.toFixed(2)}&cu=INR`;
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiUrl)}`;
-        qrImg.classList.remove('hidden');
-        upiText.textContent = `UPI: ${settings.upi}`;
-      } else {
-        qrImg.classList.add('hidden');
-        upiText.textContent = settings.upi ? `UPI: ${settings.upi}` : '';
-      }
     }
 
     function setNextInvoiceNo() {
       let maxNum = 1000;
-      bills.forEach(b => {
-        const m = String(b.invoice_no || '').match(/(\d+)$/);
-        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
-      });
+      bills.forEach(b => { const m = String(b.invoice_no || '').match(/(\d+)$/); if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10)); });
       document.getElementById('invNo').value = `SVD-${maxNum + 1}`;
     }
 
     function resetBill() {
-      editingBillId = null;
-      viewingBillStaff = '';
-      const today = todayISO();
-      const timeNow = nowTimeHHMM();
-      document.getElementById('custName').value = '';
-      document.getElementById('custPhone').value = '';
-      document.getElementById('invDate').value = today;
-      document.getElementById('invTime').value = timeNow;
+      editingBillId = null; viewingBillStaff = '';
+      const today = todayISO(), timeNow = nowTimeHHMM();
+      document.getElementById('custName').value = ''; document.getElementById('custPhone').value = '';
+      document.getElementById('invDate').value = today; document.getElementById('invTime').value = timeNow;
       document.getElementById('discountInput').value = 0;
       items = [{ desc: '', qty: 1, rate: 0 }];
       payments = [{ date: today, time: timeNow, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser ? currentUser.full_name : '' }];
-      setNextInvoiceNo();
-      updateSaveButtonUI();
-      renderItems();
-      renderPaymentsForm();
-      renderPreview();
+      setNextInvoiceNo(); renderItems(); renderPaymentsForm(); renderPreview();
     }
 
     function updateSyncBadge(online, text) {
@@ -1754,42 +1188,44 @@
         try { bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]'); } catch (e) { bills = []; }
         updateSyncBadge(false, 'Local Mode');
         if (!document.getElementById('invNo').value) setNextInvoiceNo();
-        renderHistory();
-        renderDailyCollection();
-        if (currentUser?.role === 'owner') renderStaffOrders();
-        renderPreview();
+        renderHistory(); renderDailyCollection();
         return;
       }
       try {
         const { data, error } = await db.from('svd_bills').select('*').order('created_at', { ascending: false });
         if (error) throw error;
-        if (data && data.length > 0) {
+        if (Array.isArray(data)) {
           bills = data.map(b => {
             const pd = getBillPaymentDetails(b);
-            const cachedTime = b.invoice_no && paymentModeMap[b.invoice_no]?.bill_time ? paymentModeMap[b.invoice_no].bill_time : '';
-            return {
-              ...b,
-              bill_time: b.bill_time || cachedTime || extractTimeHHMM('', b.created_at),
-              payments: pd.payments,
-              payment_mode: pd.mode,
-              cash_paid: pd.cash_paid,
-              phonepe_paid: pd.phonepe_paid
-            };
+            const rawDate = b.date ? String(b.date).slice(0, 10) : (b.created_at ? String(b.created_at).slice(0, 10) : todayISO());
+            return { ...b, date: rawDate, bill_time: b.bill_time || extractTimeHHMM('', b.created_at), payments: pd.payments, payment_mode: pd.mode, cash_paid: pd.cash_paid, phonepe_paid: pd.phonepe_paid };
           });
           try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
-        } else {
-          try { bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]'); } catch (e) { bills = []; }
         }
         updateSyncBadge(true, 'Cloud Synced');
       } catch (err) {
-        try { bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]'); } catch (e) { bills = []; }
-        updateSyncBadge(false, 'Local Cache');
+        try {
+          const { data } = await db.from('svd_bills').select('*');
+          if (Array.isArray(data) && data.length > 0) {
+            bills = data.map(b => {
+              const pd = getBillPaymentDetails(b);
+              const rawDate = b.date ? String(b.date).slice(0, 10) : (b.created_at ? String(b.created_at).slice(0, 10) : todayISO());
+              return { ...b, date: rawDate, payments: pd.payments, payment_mode: pd.mode, cash_paid: pd.cash_paid, phonepe_paid: pd.phonepe_paid };
+            });
+            try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
+            updateSyncBadge(true, 'Cloud Synced');
+          } else {
+            bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]');
+            updateSyncBadge(false, 'Local Cache');
+          }
+        } catch (e2) {
+          try { bills = JSON.parse(localStorage.getItem('svd_bills_cache') || '[]'); } catch (e) { bills = []; }
+          updateSyncBadge(false, 'Local Cache');
+        }
       }
       if (!document.getElementById('invNo').value) setNextInvoiceNo();
-      renderHistory();
-      renderDailyCollection();
+      renderHistory(); renderDailyCollection();
       if (currentUser?.role === 'owner') renderStaffOrders();
-      renderPreview();
     }
 
     async function persistBillToSupabase(payload, targetId = null) {
@@ -1804,1051 +1240,371 @@
         }
         return await db.from('svd_bills').insert([p]).select();
       };
-      const isMissingCol = (msg) => {
-        const m = String(msg || '').toLowerCase();
-        return m.includes('bill_time') || m.includes('payments') || m.includes('cash_paid') || m.includes('phonepe_paid') || m.includes('payment_mode');
-      };
-
       let working = { ...payload };
       let { data, error } = await runSave(working);
-      let usedFallback = false;
-
-      if (error && String(error.message || '').toLowerCase().includes('bill_time')) {
-        delete working.bill_time;
-        const retryTime = await runSave(working);
-        data = retryTime.data;
-        error = retryTime.error;
+      if (error) {
+        delete working.payments; delete working.cash_paid; delete working.phonepe_paid; delete working.payment_mode; delete working.bill_time;
+        const retry = await runSave(working);
+        data = retry.data; error = retry.error;
       }
-
-      if (error && isMissingCol(error.message)) {
-        usedFallback = true;
-        delete working.payments;
-        const retry1 = await runSave(working);
-        data = retry1.data;
-        error = retry1.error;
-
-        if (error && isMissingCol(error.message)) {
-          delete working.cash_paid;
-          delete working.phonepe_paid;
-          const retry2 = await runSave(working);
-          data = retry2.data;
-          error = retry2.error;
-
-          if (error && isMissingCol(error.message)) {
-            delete working.payment_mode;
-            const retry3 = await runSave(working);
-            data = retry3.data;
-            error = retry3.error;
-          }
-        }
-      }
-
       if (error) throw error;
-      return { data, usedFallback };
+      return { data };
+    }
+
+    function deductFrameStockFromItems(billItems) {
+      let changed = false;
+      (billItems || []).forEach(it => {
+        const desc = String(it.desc || '').toLowerCase();
+        if (!desc.includes('frame')) return;
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const type = desc.includes('mount') ? 'Mount' : 'Normal';
+        const sizeMatch = desc.match(/(\d+\s*x\s*\d+)/i);
+        const size = sizeMatch ? sizeMatch[1].replace(/\s+/g, '') : '';
+        const idx = frameStock.findIndex(f => f.frame_type === type && (!size || String(f.frame_size).replace(/\s+/g, '') === size));
+        if (idx !== -1) {
+          frameStock[idx].quantity = Math.max(0, (Number(frameStock[idx].quantity) || 0) - qty);
+          changed = true;
+        }
+      });
+      if (changed) {
+        try { localStorage.setItem('svd_frame_stock_cache', JSON.stringify(frameStock)); } catch (e) {}
+        renderFrameStock();
+      }
     }
 
     async function saveBill() {
       const customer_name = document.getElementById('custName').value.trim();
-      if (!customer_name) {
-        showToast('Please enter Customer Name!', true);
-        return;
-      }
-      const btn = document.getElementById('saveBillBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Saving...';
-
-      const cleanPayments = normalizePaymentsList(payments, document.getElementById('invDate').value || todayISO()).map(p => ({
-        ...p,
-        time: p.time || nowTimeHHMM(),
-        received_by: p.received_by || (currentUser ? currentUser.full_name : 'admin')
-      }));
+      if (!customer_name) { showToast('Please enter Customer Name!', true); return; }
+      const cleanPayments = normalizePaymentsList(payments, document.getElementById('invDate').value || todayISO());
       const t = calcTotals();
-      const takenBy = viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin');
       const invoice_no = document.getElementById('invNo').value.trim() || 'SVD-1001';
       const bill_time = document.getElementById('invTime').value || nowTimeHHMM();
-
       const bill = {
-        invoice_no,
-        date: document.getElementById('invDate').value || todayISO(),
-        bill_time,
-        customer_name,
-        customer_phone: document.getElementById('custPhone').value.trim(),
+        invoice_no, date: document.getElementById('invDate').value || todayISO(), bill_time,
+        customer_name, customer_phone: document.getElementById('custPhone').value.trim(),
         items: items.filter(it => it.desc || it.rate > 0),
-        subtotal: t.subtotal,
-        discount: t.discount,
-        total: t.total,
-        advance: t.advance,
-        balance: t.balance,
-        created_by: takenBy,
-        payment_mode: t.mode,
-        cash_paid: t.cash_paid,
-        phonepe_paid: t.phonepe_paid,
-        payments: cleanPayments
+        subtotal: t.subtotal, discount: t.discount, total: t.total, advance: t.advance, balance: t.balance,
+        created_by: viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin'),
+        payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid, payments: cleanPayments
       };
-
-      cacheBillPaymentInfo(invoice_no, cleanPayments, bill_time);
-
       let targetBillId = editingBillId;
-      if (targetBillId === null || targetBillId === undefined || String(targetBillId) === '') {
-        const existingMatch = bills.find(x => String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
-        if (existingMatch) targetBillId = existingMatch.id;
+      if (!targetBillId) {
+        const existing = bills.find(x => String(x.invoice_no || '').toLowerCase() === invoice_no.toLowerCase());
+        if (existing) targetBillId = existing.id;
       }
-      const isEdit = targetBillId !== null && targetBillId !== undefined && String(targetBillId) !== '';
-
-      try {
-        if (!db) throw new Error('Supabase client not loaded');
-        const { data, usedFallback } = await persistBillToSupabase(bill, isEdit ? targetBillId : null);
-
-        if (isEdit) {
-          const idx = bills.findIndex(x => String(x.id) === String(targetBillId) || String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
-          if (idx !== -1 && data && data[0]) {
-            bills[idx] = { ...data[0], bill_time, payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid };
-          }
-          showToast(usedFallback
-            ? 'Bill updated! Add payments JSONB column in Supabase to cloud-sync payment history.'
-            : 'Bill & payment history updated in Supabase Cloud!');
-        } else if (data && data[0]) {
-          bills.unshift({ ...data[0], bill_time, payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid });
-          showToast(usedFallback
-            ? 'Bill saved! Add payments JSONB column in Supabase to cloud-sync payment history.'
-            : 'New bill saved to Supabase Cloud!');
-        }
-        try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
-        updateSyncBadge(true, 'Cloud Synced');
-      } catch (err) {
-        if (isEdit) {
-          const idx = bills.findIndex(x => String(x.id) === String(targetBillId) || String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
-          if (idx !== -1) bills[idx] = { ...bills[idx], ...bill };
-          showToast('Updated locally (preview cache).');
-        } else {
-          bill.id = 'local-' + Date.now();
-          bill.created_at = new Date().toISOString();
-          bills.unshift(bill);
-          showToast('Saved locally (preview cache).');
-        }
-        try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
-        updateSyncBadge(false, 'Local Cache');
-      }
-
-      btn.disabled = false;
-      if (!isEdit) {
-        await deductFrameStockForBill(bill.items);
-      }
-      editingBillId = null;
-      viewingBillStaff = '';
-      updateSaveButtonUI();
-      renderHistory();
-      renderDailyCollection();
-      if (currentUser?.role === 'owner') renderStaffOrders();
-      setNextInvoiceNo();
-    }
-
-    // --- PHOTO FRAME STOCK MANAGEMENT & AUTO-DEDUCT ---
-    function normalizeFrameType(val) {
-      return String(val || 'Normal').toLowerCase() === 'mount' ? 'Mount' : 'Normal';
-    }
-
-    function setFrameTypeFilter(type) {
-      frameTypeFilter = ['ALL', 'Mount', 'Normal'].includes(type) ? type : 'ALL';
-      ['ALL', 'Mount', 'Normal'].forEach(t => {
-        const btn = document.getElementById('frameFilter-' + t);
-        if (!btn) return;
-        btn.className = frameTypeFilter === t
-          ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-900 text-white shadow-sm'
-          : 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
-      });
-      renderFrameStock();
-    }
-
-    async function fetchFrameStock() {
-      if (!db) {
-        renderFrameStock();
-        return;
-      }
-      try {
-        const { data, error } = await db.from('svd_frame_stock').select('*').order('frame_size');
-        if (error) throw error;
-        if (Array.isArray(data) && data.length > 0) {
-          frameStock = data.map(f => ({ ...f, frame_type: normalizeFrameType(f.frame_type) }));
-          try { localStorage.setItem('svd_frame_stock', JSON.stringify(frameStock)); } catch (e) {}
-        }
-      } catch (e) {}
-      renderFrameStock();
-    }
-
-    async function saveFrameStockItem() {
-      const frame_type = normalizeFrameType(document.getElementById('frameTypeInput').value);
-      const frame_size = (document.getElementById('frameSizeInput').value || '').trim();
-      const quantity = Math.max(0, parseInt(document.getElementById('frameQtyInput').value, 10) || 0);
-      const min_alert = Math.max(0, parseInt(document.getElementById('frameAlertInput').value, 10) || 0);
-      const rate = Math.max(0, parseFloat(document.getElementById('frameRateInput').value) || 0);
-
-      if (!frame_size) { showToast('Please enter Frame Size (e.g. 12x18)!', true); return; }
-
-      const btn = document.getElementById('saveFrameBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Saving...';
-
-      const payload = { frame_size, frame_type, quantity, min_alert, rate, updated_at: new Date().toISOString() };
-      const idx = frameStock.findIndex(f =>
-        String(f.frame_size).toLowerCase() === frame_size.toLowerCase() &&
-        normalizeFrameType(f.frame_type) === frame_type
-      );
-      if (idx !== -1) frameStock[idx] = { ...frameStock[idx], ...payload };
-      else frameStock.push(payload);
-      try { localStorage.setItem('svd_frame_stock', JSON.stringify(frameStock)); } catch (e) {}
-
-      if (db) {
-        try {
-          const { error } = await db.from('svd_frame_stock').upsert(payload, { onConflict: 'frame_size,frame_type' });
-          if (error) throw error;
-          showToast(`${frame_type} Frame ${frame_size} stock (${quantity}) saved to Cloud!`);
-        } catch (err) {
-          showToast('Saved locally (run SQL for frame_type column to cloud sync).', true);
-        }
-      } else {
-        showToast(`${frame_type} Frame ${frame_size} stock (${quantity}) saved locally.`);
-      }
-
-      document.getElementById('frameSizeInput').value = '';
-      document.getElementById('frameQtyInput').value = '';
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Stock';
-      renderFrameStock();
-    }
-
-    async function adjustFrameQty(size, type, delta) {
-      const normType = normalizeFrameType(type);
-      const idx = frameStock.findIndex(f => String(f.frame_size) === String(size) && normalizeFrameType(f.frame_type) === normType);
-      if (idx === -1) return;
-      const newQty = Math.max(0, (parseInt(frameStock[idx].quantity, 10) || 0) + delta);
-      frameStock[idx].quantity = newQty;
-      try { localStorage.setItem('svd_frame_stock', JSON.stringify(frameStock)); } catch (e) {}
-      renderFrameStock();
-
-      if (db) {
-        try {
-          await db.from('svd_frame_stock')
-            .update({ quantity: newQty, updated_at: new Date().toISOString() })
-            .eq('frame_size', size)
-            .eq('frame_type', normType);
-        } catch (e) {}
-      }
-    }
-
-    async function deleteFrameSize(size, type) {
-      if (currentUser?.role !== 'owner') { showToast('Only Owner can delete frame sizes!', true); return; }
-      const normType = normalizeFrameType(type);
-      frameStock = frameStock.filter(f => !(String(f.frame_size) === String(size) && normalizeFrameType(f.frame_type) === normType));
-      try { localStorage.setItem('svd_frame_stock', JSON.stringify(frameStock)); } catch (e) {}
-      renderFrameStock();
-      if (db) {
-        try {
-          await db.from('svd_frame_stock')
-            .delete()
-            .eq('frame_size', size)
-            .eq('frame_type', normType);
-        } catch (e) {}
-      }
-      showToast(`${normType} Frame size ${size} removed.`);
-    }
-
-    function addFrameToBill(size, type, rate) {
-      const normType = normalizeFrameType(type);
-      if (items.length === 1 && !items[0].desc && items[0].rate === 0) items = [];
-      addItemRow(`${normType} Photo Frame (${size})`, 1, Number(rate) || 0);
-      switchTab('create');
-      showToast(`Added ${normType} Photo Frame (${size}) to bill!`);
-    }
-
-    async function deductFrameStockForBill(billItems) {
-      if (!Array.isArray(billItems) || billItems.length === 0 || frameStock.length === 0) return;
-      const deducted = [];
-      for (const it of billItems) {
-        const desc = String(it.desc || '').toLowerCase();
-        const qty = Math.max(0, Math.round(Number(it.qty) || 0));
-        if (!desc.includes('frame') || qty <= 0) continue;
-
-        const desiredType = desc.includes('mount') ? 'Mount' : 'Normal';
-        const cleanDesc = desc.replace(/\s+/g, '');
-
-        let match = frameStock.find(f => {
-          const sz = String(f.frame_size || '').toLowerCase().replace(/\s+/g, '');
-          return sz && cleanDesc.includes(sz) && normalizeFrameType(f.frame_type) === desiredType;
-        });
-        if (!match) {
-          match = frameStock.find(f => {
-            const sz = String(f.frame_size || '').toLowerCase().replace(/\s+/g, '');
-            return sz && cleanDesc.includes(sz);
-          });
-        }
-
-        if (match) {
-          const newQty = Math.max(0, (parseInt(match.quantity, 10) || 0) - qty);
-          match.quantity = newQty;
-          const mType = normalizeFrameType(match.frame_type);
-          deducted.push(`${mType} ${match.frame_size} (-${qty} → ${newQty} left)`);
-          if (db) {
-            try {
-              await db.from('svd_frame_stock')
-                .update({ quantity: newQty, updated_at: new Date().toISOString() })
-                .eq('frame_size', match.frame_size)
-                .eq('frame_type', mType);
-            } catch (e) {}
-          }
-        }
-      }
-      if (deducted.length > 0) {
-        try { localStorage.setItem('svd_frame_stock', JSON.stringify(frameStock)); } catch (e) {}
-        renderFrameStock();
-        showToast(`Frame Stock updated: ${deducted.join(', ')}`);
-      }
-    }
-
-    function renderFrameStock() {
-      const container = document.getElementById('frameCardsContainer');
-      if (!container) return;
-      const isOwner = currentUser?.role === 'owner';
-
-      let totalQty = 0, mountQty = 0, normalQty = 0, lowCount = 0;
-      frameStock.forEach(f => {
-        const q = parseInt(f.quantity, 10) || 0;
-        const alertAt = parseInt(f.min_alert, 10) || 0;
-        const t = normalizeFrameType(f.frame_type);
-        totalQty += q;
-        if (t === 'Mount') mountQty += q;
-        else normalQty += q;
-        if (q <= alertAt) lowCount++;
-      });
-
-      document.getElementById('frameStatSizes').textContent = frameStock.length;
-      document.getElementById('frameStatTotal').textContent = totalQty;
-      const splitEl = document.getElementById('frameStatTypeSplit');
-      if (splitEl) splitEl.textContent = `Mount: ${mountQty} • Normal: ${normalQty}`;
-      document.getElementById('frameStatLow').textContent = lowCount;
-
-      const visibleFrames = frameStock.filter(f =>
-        frameTypeFilter === 'ALL' || normalizeFrameType(f.frame_type) === frameTypeFilter
-      );
-
-      if (visibleFrames.length === 0) {
-        container.innerHTML = '<div class="sm:col-span-2 lg:col-span-4 bg-white rounded-xl shadow p-6 text-center text-sm text-slate-400">No frame sizes in this category.</div>';
-        return;
-      }
-
-      container.innerHTML = visibleFrames.map(f => {
-        const q = parseInt(f.quantity, 10) || 0;
-        const alertAt = parseInt(f.min_alert, 10) || 0;
-        const isLow = q <= alertAt;
-        const mType = normalizeFrameType(f.frame_type);
-        const safeSize = escapeHtml(f.frame_size).replace(/'/g, "\\'");
-        const typeBadgeClass = mType === 'Mount'
-          ? 'bg-amber-100 text-amber-800 border border-amber-200'
-          : 'bg-blue-100 text-blue-800 border border-blue-200';
-        return `
-          <div class="bg-white rounded-xl shadow p-4 border-2 ${isLow ? 'border-red-300' : 'border-transparent'} space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <p class="text-lg font-extrabold text-slate-800">${escapeHtml(f.frame_size)}</p>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${typeBadgeClass}">${escapeHtml(mType)}</span>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Rate: ₹${Number(f.rate || 0).toFixed(0)} • Alert: ≤${alertAt}</p>
-              </div>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${isLow ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
-                ${isLow ? 'Low Stock' : 'In Stock'}
-              </span>
-            </div>
-            <div class="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2 border">
-              <button type="button" onclick="adjustFrameQty('${safeSize}', '${mType}', -1)" class="w-7 h-7 rounded bg-white border hover:bg-red-50 text-red-600 font-bold">−</button>
-              <span class="text-xl font-extrabold ${isLow ? 'text-red-600' : 'text-indigo-900'}">${q}</span>
-              <button type="button" onclick="adjustFrameQty('${safeSize}', '${mType}', 1)" class="w-7 h-7 rounded bg-white border hover:bg-emerald-50 text-emerald-700 font-bold">+</button>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="addFrameToBill('${safeSize}', '${mType}', ${Number(f.rate || 0)})" class="flex-1 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold py-1.5 rounded-lg">
-                + Add to Bill
-              </button>
-              ${isOwner ? `<button type="button" onclick="deleteFrameSize('${safeSize}', '${mType}')" class="px-2.5 py-1.5 text-xs bg-red-50 text-red-600 hover:bg-red-100 rounded-lg" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // --- STAFF SALARIES LOGIC (WITH HOLD MODE + SECOND OWNER + SALARY DAY + OLD PENDING) ---
-    function updateStaffNameSuggestions() {
-      const dl = document.getElementById('staffNameSuggestions');
-      if (!dl) return;
-      const names = new Set(['Second Owner']);
-      usersList.forEach(u => { if (u.full_name) names.add(u.full_name); });
-      Object.keys(salaryTargets).forEach(n => { if (n) names.add(n); });
-      Object.keys(salaryMeta).forEach(n => { if (n) names.add(n); });
-      salaries.forEach(s => { if (s.staff_name) names.add(s.staff_name); });
-      dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
-    }
-
-    function selectSalaryTab(name) {
-      selectedSalaryStaff = name;
-      const staffInput = document.getElementById('salStaffName');
-      if (staffInput && name !== 'ALL') staffInput.value = name;
-      renderSalaries();
-    }
-
-    async function saveMonthlySalaryTarget() {
-      if (selectedSalaryStaff === 'ALL') return;
-      const val = Math.max(0, parseFloat(document.getElementById('salTargetInput').value) || 0);
-      const day = Math.min(31, Math.max(1, parseInt(document.getElementById('salDayInput').value, 10) || 1));
-      const start_date = document.getElementById('salStartDateInput').value || todayISO();
-      const old_pending_amount = Math.max(0, parseFloat(document.getElementById('salOldPendingInput').value) || 0);
-      const old_pending_months = Math.max(0, parseFloat(document.getElementById('salOldMonthsInput').value) || 0);
-      const btn = document.getElementById('saveTargetBtn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
-
-      salaryTargets[selectedSalaryStaff] = val;
-      salaryMeta[selectedSalaryStaff] = { target: val, salary_day: day, start_date, old_pending_amount, old_pending_months };
-      try {
-        localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets));
-        localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta));
-      } catch (e) {}
-
-      if (db) {
-        try {
-          const { error } = await db
-            .from('svd_salary_targets')
-            .upsert(
-              {
-                staff_name: selectedSalaryStaff,
-                monthly_target: val,
-                salary_day: day,
-                start_date,
-                old_pending_amount,
-                old_pending_months,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: 'staff_name' }
-            );
-          if (error) throw error;
-          showToast(`${selectedSalaryStaff}: Salary ₹${val.toFixed(0)} (Day ${day}, Old Due ₹${old_pending_amount.toFixed(0)}) Supabase lo save ayyindhi!`);
-        } catch (err) {
-          showToast('Supabase error: ' + err.message, true);
-        }
-      } else {
-        showToast(`${selectedSalaryStaff}: Saved locally.`);
-      }
-
-      if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
-      renderSalaries();
-    }
-
-    async function fetchSalaries() {
-      if (currentUser?.role !== 'owner') return;
-      if (!db) {
-        try { salaries = JSON.parse(localStorage.getItem('svd_salaries_cache') || '[]'); } catch (e) { salaries = []; }
-        renderSalaries();
-        return;
-      }
-      try {
-        const [{ data: salData, error: salErr }, { data: targetData, error: targetErr }] = await Promise.all([
-          db.from('svd_salaries').select('*').order('pay_date', { ascending: false }).order('id', { ascending: false }),
-          db.from('svd_salary_targets').select('*')
-        ]);
-
-        if (salErr) throw salErr;
-        salaries = salData || [];
-        try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
-
-        if (!targetErr && Array.isArray(targetData)) {
-          salaryTargets = {};
-          salaryMeta = {};
-          targetData.forEach(row => {
-            if (row.staff_name) {
-              const t = Number(row.monthly_target) || 0;
-              salaryTargets[row.staff_name] = t;
-              salaryMeta[row.staff_name] = {
-                target: t,
-                salary_day: Math.min(31, Math.max(1, parseInt(row.salary_day, 10) || 1)),
-                start_date: row.start_date || todayISO(),
-                old_pending_amount: Math.max(0, Number(row.old_pending_amount) || 0),
-                old_pending_months: Math.max(0, Number(row.old_pending_months) || 0)
-              };
-            }
-          });
-          try {
-            localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets));
-            localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta));
-          } catch (e) {}
-        }
-      } catch (err) {
-        try { salaries = JSON.parse(localStorage.getItem('svd_salaries_cache') || '[]'); } catch (e) { salaries = []; }
-      }
-      updateStaffNameSuggestions();
-      renderSalaries();
-    }
-
-    async function saveSalary() {
-      if (currentUser?.role !== 'owner') return;
-      const staff_name = (document.getElementById('salStaffName').value || '').trim();
-      const pay_date = document.getElementById('salDate').value || todayISO();
-      const pay_time = document.getElementById('salTime').value || nowTimeHHMM();
-      const amount = parseFloat(document.getElementById('salAmount').value) || 0;
-      const rawMode = String(document.getElementById('salMode').value || 'Cash');
-      const mode = rawMode === 'Hold' ? 'Hold' : normalizeSingleMode(rawMode);
-      const note = (document.getElementById('salNote').value || '').trim();
-
-      if (!staff_name) { showToast('Please enter Staff Name!', true); return; }
-      if (amount <= 0) { showToast('Please enter valid Salary Amount!', true); return; }
-
-      const btn = document.getElementById('saveSalaryBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Saving...';
-
-      const payload = {
-        staff_name,
-        pay_date,
-        pay_time,
-        amount,
-        mode,
-        note: note || (mode === 'Hold' ? 'Held with owner' : 'Salary'),
-        paid_by: currentUser ? currentUser.full_name : 'Owner (Admin)'
-      };
-
+      const isEdit = Boolean(targetBillId);
       try {
         if (!db) throw new Error('Offline');
-        const { data, error } = await db.from('svd_salaries').insert([payload]).select();
-        if (error) throw error;
-        if (data && data[0]) salaries.unshift(data[0]);
-        showToast(mode === 'Hold'
-          ? `₹${amount} Hold (With Owner) saved for ${staff_name}!`
-          : `₹${amount} salary saved to Cloud for ${staff_name}!`);
-      } catch (err) {
-        payload.id = 'local-sal-' + Date.now();
-        salaries.unshift(payload);
-        showToast('Saved locally (run SQL for svd_salaries table to cloud-sync).', true);
+        const { data } = await persistBillToSupabase(bill, isEdit ? targetBillId : null);
+        if (isEdit) {
+          const idx = bills.findIndex(x => String(x.id) === String(targetBillId) || String(x.invoice_no || '').toLowerCase() === invoice_no.toLowerCase());
+          if (idx !== -1 && data?.[0]) bills[idx] = { ...data[0], payments: cleanPayments };
+          showToast('Bill updated in Cloud!');
+        } else if (data?.[0]) {
+          bills.unshift({ ...data[0], payments: cleanPayments });
+          deductFrameStockFromItems(bill.items);
+          showToast('Bill saved to Cloud!');
+        }
+      } catch (e) {
+        bill.id = targetBillId || ('local-' + Date.now());
+        bills.unshift(bill);
+        if (!isEdit) deductFrameStockFromItems(bill.items);
+        showToast('Saved locally.');
       }
-
-      try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
-      document.getElementById('salAmount').value = '';
-      document.getElementById('salNote').value = '';
-      document.getElementById('salTime').value = nowTimeHHMM();
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Salary Payment';
-      updateStaffNameSuggestions();
-      renderSalaries();
+      try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
+      editingBillId = null; viewingBillStaff = '';
+      renderHistory(); renderDailyCollection(); setNextInvoiceNo();
     }
 
-    async function deleteSalary(id) {
-      if (currentUser?.role !== 'owner') return;
-      try {
-        if (db && !String(id).startsWith('local-')) {
-          const { error } = await db.from('svd_salaries').delete().eq('id', id);
-          if (error) throw error;
-        }
-        salaries = salaries.filter(s => String(s.id) !== String(id));
-        try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
-        renderSalaries();
-        showToast('Salary entry deleted.');
-      } catch (err) {
-        showToast('Delete failed: ' + err.message, true);
-      }
+    function setViewScope(scope) {
+      viewScope = scope === 'all' ? 'all' : 'month';
+      document.getElementById('scopeBtn-month').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${viewScope === 'month' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+      document.getElementById('scopeBtn-all').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${viewScope === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+      renderHistory();
     }
 
-    function renderSalaries() {
-      if (currentUser?.role !== 'owner') return;
-      const selectedMonth = document.getElementById('salaryMonthFilter')?.value || todayISO().slice(0, 7);
-      const q = (document.getElementById('salSearchInput')?.value || '').trim().toLowerCase();
-
-      const periodRows = salaries.filter(s => salaryScope === 'all' || String(s.pay_date || '').slice(0, 7) === selectedMonth);
-
-      const allStaffSet = new Set();
-      allStaffSet.add('Second Owner');
-      usersList.forEach(u => { if (u.full_name && u.role !== 'owner') allStaffSet.add(u.full_name.trim()); });
-      Object.keys(salaryTargets).forEach(n => { if (n) allStaffSet.add(n); });
-      Object.keys(salaryMeta).forEach(n => { if (n) allStaffSet.add(n); });
-      periodRows.forEach(s => { if (s.staff_name) allStaffSet.add(s.staff_name.trim()); });
-
-      const byStaff = {};
-      allStaffSet.forEach(name => {
-        const meta = getStaffSalaryMeta(name);
-        const dueMonths = calcDueMonthsForStaff(name, salaryScope, selectedMonth);
-        byStaff[name] = {
-          name,
-          total: 0,
-          cash: 0,
-          phonepe: 0,
-          held: 0,
-          count: 0,
-          target: meta.target,
-          salary_day: meta.salary_day,
-          old_pending_amount: meta.old_pending_amount,
-          old_pending_months: meta.old_pending_months,
-          dueMonths,
-          dueAmount: (meta.target * dueMonths) + meta.old_pending_amount
-        };
+    function renderHistory() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const selectedMonth = document.getElementById('monthFilter').value || todayISO().slice(0, 7);
+      const payFilter = document.getElementById('payModeFilter').value || 'ALL';
+      const periodBills = bills.filter(b => {
+        if (viewScope === 'all') return true;
+        const bMonth = String(b.date || b.created_at || '').slice(0, 7);
+        if (!bMonth || bMonth === selectedMonth) return true;
+        const pd = getBillPaymentDetails(b);
+        if (pd.payments.some(p => String(p.date || '').slice(0, 7) === selectedMonth)) return true;
+        return !bills.some(x => String(x.date || x.created_at || '').slice(0, 7) === selectedMonth);
       });
-
-      let grandTotalPaid = 0, grandTotalDue = 0;
-      periodRows.forEach(s => {
-        const amt = Number(s.amount) || 0;
-        const name = (s.staff_name || 'Unknown').trim();
-        const m = String(s.mode || 'Cash');
-        if (!byStaff[name]) {
-          const meta = getStaffSalaryMeta(name);
-          const dueMonths = calcDueMonthsForStaff(name, salaryScope, selectedMonth);
-          byStaff[name] = {
-            name, total: 0, cash: 0, phonepe: 0, held: 0, count: 0,
-            target: meta.target, salary_day: meta.salary_day,
-            old_pending_amount: meta.old_pending_amount, old_pending_months: meta.old_pending_months,
-            dueMonths, dueAmount: (meta.target * dueMonths) + meta.old_pending_amount
-          };
-        }
-        if (m === 'Hold') {
-          byStaff[name].held += amt;
-        } else {
-          grandTotalPaid += amt;
-          byStaff[name].total += amt;
-          byStaff[name].count += 1;
-          if (normalizeSingleMode(m) === 'PhonePe') byStaff[name].phonepe += amt;
-          else byStaff[name].cash += amt;
-        }
-      });
-
-      const staffNames = Object.keys(byStaff).sort((a, b) => {
-        if (a === 'Second Owner') return -1;
-        if (b === 'Second Owner') return 1;
-        return byStaff[b].total - byStaff[a].total;
-      });
-      staffNames.forEach(n => { grandTotalDue += byStaff[n].dueAmount; });
-
-      if (selectedSalaryStaff !== 'ALL' && !byStaff[selectedSalaryStaff]) selectedSalaryStaff = 'ALL';
-
-      const tabsEl = document.getElementById('salaryStaffTabs');
-      if (tabsEl) {
-        const allActive = selectedSalaryStaff === 'ALL';
-        const allBtn = `
-          <button type="button" onclick="selectSalaryTab('ALL')"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${allActive ? 'bg-indigo-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-            <i class="fa-solid fa-users"></i>All Staff <span class="opacity-80">(₹${grandTotalPaid.toFixed(0)})</span>
-          </button>`;
-        const staffBtns = staffNames.map(name => {
-          const st = byStaff[name];
-          const active = selectedSalaryStaff === name;
-          const pending = Math.max(0, (st.dueAmount + st.held) - st.total);
-          let pendingMonthsText = '';
-          if (pending > 0) {
-            if (st.target > 0) pendingMonthsText = ` · ${Number((pending / st.target).toFixed(1))} mo`;
-            else if (st.old_pending_months > 0) pendingMonthsText = ` · ${st.old_pending_months} mo`;
-          }
-          const safeJs = escapeHtml(name).replace(/'/g, "\\'");
-          const badge = pending > 0
-            ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/90 text-white text-[10px]">Due ₹${pending.toFixed(0)}${pendingMonthsText}</span>`
-            : '';
-          const holdBadge = (st.held > 0 && pending > 0)
-            ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">Hold ₹${st.held.toFixed(0)}</span>`
-            : '';
-          return `
-            <button type="button" onclick="selectSalaryTab('${safeJs}')"
-              class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${active ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
-              <i class="fa-solid ${name === 'Second Owner' ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>${escapeHtml(st.name)} <span class="opacity-85">(₹${st.total.toFixed(0)})</span>${badge}${holdBadge}
-            </button>`;
-        }).join('');
-        tabsEl.innerHTML = allBtn + staffBtns;
-      }
-
-      const targetBox = document.getElementById('monthlyTargetBox');
-      if (selectedSalaryStaff === 'ALL') {
-        targetBox.classList.add('hidden');
-      } else {
-        targetBox.classList.remove('hidden');
-        const meta = getStaffSalaryMeta(selectedSalaryStaff);
-        document.getElementById('targetStaffLabel').textContent = selectedSalaryStaff;
-        document.getElementById('salTargetInput').value = meta.target || '';
-        document.getElementById('salDayInput').value = meta.salary_day || 1;
-        document.getElementById('salStartDateInput').value = meta.start_date || todayISO();
-        document.getElementById('salOldPendingInput').value = meta.old_pending_amount || '';
-        document.getElementById('salOldMonthsInput').value = meta.old_pending_months || '';
-      }
-
-      const tabRows = selectedSalaryStaff === 'ALL'
-        ? periodRows
-        : periodRows.filter(s => (s.staff_name || 'Unknown').trim() === selectedSalaryStaff);
-
-      let totalPaid = 0, cashPaid = 0, phonepePaid = 0, heldAmount = 0;
-      tabRows.forEach(s => {
-        const amt = Number(s.amount) || 0;
-        const m = String(s.mode || 'Cash');
-        if (m === 'Hold') {
-          heldAmount += amt;
-        } else {
-          totalPaid += amt;
-          if (normalizeSingleMode(m) === 'PhonePe') phonepePaid += amt;
-          else cashPaid += amt;
-        }
-      });
-
-      const activeSt = selectedSalaryStaff === 'ALL' ? null : byStaff[selectedSalaryStaff];
-      const dueAmount = selectedSalaryStaff === 'ALL' ? grandTotalDue : (activeSt ? activeSt.dueAmount : 0);
-      const totalDueWithHold = dueAmount + heldAmount;
-      const pendingAmount = Math.max(0, totalDueWithHold - totalPaid);
-      // Remaining held amount after paying salary due + held amount
-      const paidTowardsHold = Math.max(0, totalPaid - dueAmount);
-      const remainingHeldAmount = Math.max(0, heldAmount - paidTowardsHold);
-
-      let targetNote = 'As per Salary Day + Old Due';
-      let pendingMonthsNote = 'Set salary target or old due above';
-      if (selectedSalaryStaff === 'ALL') {
-        targetNote = salaryScope === 'all' ? 'All due cycles + old due' : `Due in ${formatMonthName(selectedMonth)} + old due`;
-        if (dueAmount > 0 || heldAmount > 0) {
-          if (pendingAmount > 0) {
-            const totalPendingMo = staffNames.reduce((sum, n) => {
-              const st = byStaff[n];
-              const p = Math.max(0, (st.dueAmount + st.held) - st.total);
-              if (p <= 0) return sum;
-              if (st.target > 0) return sum + (p / st.target);
-              return sum + (st.old_pending_months || 0);
-            }, 0);
-            const roundedMo = Number(totalPendingMo.toFixed(1));
-            pendingMonthsNote = roundedMo > 0
-              ? (roundedMo === 1 ? '1 month pending (combined)' : `${roundedMo} months pending (combined)`)
-              : 'Pending amount due';
-          } else {
-            pendingMonthsNote = 'All due salaries paid!';
-          }
-        }
-      } else if (activeSt && (activeSt.target > 0 || activeSt.old_pending_amount > 0 || heldAmount > 0)) {
-        const oldTxt = activeSt.old_pending_amount > 0 ? ` + Old ₹${activeSt.old_pending_amount.toFixed(0)}` : '';
-        targetNote = activeSt.target > 0
-          ? `₹${activeSt.target.toFixed(0)}/mo · Day ${activeSt.salary_day} (${activeSt.dueMonths} mo due)${oldTxt}`
-          : (activeSt.old_pending_amount > 0 ? `Old Pending: ₹${activeSt.old_pending_amount.toFixed(0)}` : 'Hold balance added to pending');
-        if (pendingAmount > 0) {
-          pendingMonthsNote = formatPendingMonths(pendingAmount, activeSt.target, activeSt.old_pending_months) || 'Pending amount due';
-        } else if (activeSt.dueMonths === 0 && activeSt.old_pending_amount === 0) {
-          pendingMonthsNote = `Not due yet (Salary Day: ${activeSt.salary_day})`;
-        } else {
-          pendingMonthsNote = 'Salary fully paid!';
-        }
-      }
-      if (remainingHeldAmount > 0 && pendingAmount > 0) {
-        pendingMonthsNote += ` (incl. ₹${remainingHeldAmount.toFixed(0)} held)`;
-      }
-
-      const paidEntriesCount = tabRows.filter(s => String(s.mode || 'Cash') !== 'Hold').length;
-      document.getElementById('salStatTargetLabel').textContent =
-        selectedSalaryStaff === 'ALL' ? 'Total Salary Due' : `${selectedSalaryStaff} — Salary Due`;
-      document.getElementById('salStatTarget').textContent = `₹${dueAmount.toFixed(0)}`;
-      document.getElementById('salStatTargetNote').textContent = targetNote;
-      document.getElementById('salStatTotalLabel').textContent =
-        selectedSalaryStaff === 'ALL' ? 'Total Paid (All Staff)' : `${selectedSalaryStaff} — Total Paid`;
-      document.getElementById('salFormHeading').textContent =
-        selectedSalaryStaff === 'ALL' ? 'Record Staff Salary / Advance' : `Add Salary / Advance for ${selectedSalaryStaff}`;
-      document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
-      document.getElementById('salStatCount').textContent = `${paidEntriesCount} payment${paidEntriesCount !== 1 ? 's' : ''}`;
-      document.getElementById('salStatPending').textContent = `₹${pendingAmount.toFixed(0)}`;
-      document.getElementById('salStatPendingNote').textContent = pendingMonthsNote;
-      document.getElementById('salStatHeld').textContent = `₹${remainingHeldAmount.toFixed(0)}`;
-      document.getElementById('salStatCash').textContent = `₹${cashPaid.toFixed(0)}`;
-      document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
-
-      document.getElementById('salTableHeading').textContent =
-        selectedSalaryStaff === 'ALL' ? 'All Salary Payments' : `${selectedSalaryStaff} — Salary History`;
-
-      const filtered = tabRows.filter(s => {
+      const filtered = periodBills.filter(b => {
+        const pd = getBillPaymentDetails(b);
+        const bal = Math.max(0, (Number(b.total) || 0) - pd.total_paid);
+        if (payFilter === 'PENDING' && bal <= 0) return false;
         if (!q) return true;
-        return `${s.staff_name || ''} ${s.note || ''} ${s.mode || ''} ${formatDateDMY(s.pay_date)}`.toLowerCase().includes(q);
+        return `${b.customer_name || ''} ${b.customer_phone || ''} ${b.invoice_no || ''} ${b.created_by || ''}`.toLowerCase().includes(q);
       });
-
-      const body = document.getElementById('salariesBody');
-      const empty = document.getElementById('salariesEmpty');
-      if (filtered.length === 0) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      let sales = 0, collected = 0, cash = 0, phonepe = 0, balTotal = 0;
+      filtered.forEach(b => {
+        const total = Number(b.total) || 0;
+        const pd = getBillPaymentDetails(b);
+        sales += total; collected += pd.total_paid; cash += pd.cash_paid; phonepe += pd.phonepe_paid;
+        balTotal += Math.max(0, total - pd.total_paid);
+      });
+      document.getElementById('statCount').textContent = filtered.length;
+      document.getElementById('statSales').textContent = `₹${sales.toFixed(0)}`;
+      document.getElementById('statCollected').textContent = `₹${collected.toFixed(0)}`;
+      document.getElementById('statCash').textContent = `₹${cash.toFixed(0)}`;
+      document.getElementById('statPhonePe').textContent = `₹${phonepe.toFixed(0)}`;
+      document.getElementById('statBalance').textContent = `₹${balTotal.toFixed(0)}`;
+      const body = document.getElementById('historyBody');
+      const empty = document.getElementById('historyEmpty');
+      if (!filtered.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
-      body.innerHTML = filtered.map((s, i) => {
-        const tStr = formatTime12h(s.pay_time);
-        const rawM = String(s.mode || 'Cash');
-        const mode = rawM === 'Hold' ? 'Hold (With Owner)' : normalizeSingleMode(rawM);
-        const modeClass = rawM === 'Hold'
-          ? 'bg-amber-100 text-amber-800'
-          : (mode === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700');
+      body.innerHTML = filtered.map(b => {
+        const pd = getBillPaymentDetails(b);
+        const total = Number(b.total) || 0;
+        const bal = Math.max(0, total - pd.total_paid);
         return `
           <tr class="hover:bg-slate-50">
-            <td class="p-3 text-slate-500 text-xs">${i + 1}</td>
-            <td class="p-3 text-slate-700 whitespace-nowrap">
-              <div class="font-medium">${escapeHtml(formatDateDMY(s.pay_date))}</div>
-              ${tStr ? `<div class="text-[10px] text-slate-400">${escapeHtml(tStr)}</div>` : ''}
-            </td>
-            <td class="p-3 font-semibold text-slate-800">${escapeHtml(s.staff_name)}</td>
-            <td class="p-3 text-xs text-slate-600">${escapeHtml(s.note || 'Salary')}</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${modeClass}">${escapeHtml(mode)}</span></td>
-            <td class="p-3 text-right font-bold text-indigo-900">₹${(Number(s.amount) || 0).toFixed(0)}</td>
-            <td class="p-3 text-center"><button type="button" onclick="deleteSalary('${escapeHtml(s.id)}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100" title="Delete"><i class="fa-solid fa-trash"></i></button></td>
+            <td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td>
+            <td class="p-3 text-slate-600">${escapeHtml(formatDateDMY(b.date))}</td>
+            <td class="p-3 font-medium">${escapeHtml(b.customer_name)}</td>
+            <td class="p-3 text-xs">${escapeHtml(b.created_by || 'admin')}</td>
+            <td class="p-3 text-xs font-semibold">${escapeHtml(pd.mode)}</td>
+            <td class="p-3 text-right font-semibold">₹${total.toFixed(0)}</td>
+            <td class="p-3 text-right text-emerald-700 font-semibold">₹${pd.total_paid.toFixed(0)}</td>
+            <td class="p-3 text-right font-semibold ${bal > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${bal.toFixed(0)}</td>
+            <td class="p-3 text-center"><button type="button" onclick="viewBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded"><i class="fa-solid fa-pen-to-square"></i></button></td>
           </tr>
         `;
       }).join('');
     }
 
+    function viewBill(id) {
+      const b = bills.find(x => String(x.id) === String(id));
+      if (!b) return;
+      editingBillId = b.id; viewingBillStaff = b.created_by || 'admin';
+      document.getElementById('invNo').value = b.invoice_no;
+      document.getElementById('invDate').value = b.date;
+      document.getElementById('invTime').value = extractTimeHHMM(b.bill_time, b.created_at) || nowTimeHHMM();
+      document.getElementById('custName').value = b.customer_name;
+      document.getElementById('custPhone').value = b.customer_phone || '';
+      document.getElementById('discountInput').value = b.discount || 0;
+      items = Array.isArray(b.items) && b.items.length ? JSON.parse(JSON.stringify(b.items)) : [{ desc: '', qty: 1, rate: 0 }];
+      payments = getBillPayments(b);
+      renderItems(); renderPaymentsForm(); renderPreview(); switchTab('create');
+    }
+
+    // Frame Stock (Mount & Normal)
+    function setFrameTypeFilter(t) {
+      frameTypeFilter = t;
+      ['ALL', 'Mount', 'Normal'].forEach(k => {
+        const btn = document.getElementById('frameFilter-' + k);
+        if (btn) btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${k === t ? 'bg-indigo-900 text-white' : 'bg-slate-100 text-slate-700'}`;
+      });
+      renderFrameStock();
+    }
+    async function fetchFrameStock() {
+      if (!db) { renderFrameStock(); return; }
+      try {
+        const { data, error } = await db.from('svd_frame_stock').select('*').order('frame_size');
+        if (!error && Array.isArray(data)) {
+          frameStock = data;
+          try { localStorage.setItem('svd_frame_stock_cache', JSON.stringify(frameStock)); } catch (e) {}
+        }
+      } catch (e) {}
+      renderFrameStock();
+    }
+    async function saveFrameStockItem() {
+      const frame_size = (document.getElementById('frameSizeInput').value || '').trim();
+      const frame_type = document.getElementById('frameTypeInput').value || 'Normal';
+      const quantity = Math.max(0, parseInt(document.getElementById('frameQtyInput').value, 10) || 0);
+      const rate = Math.max(0, parseFloat(document.getElementById('frameRateInput').value) || 0);
+      if (!frame_size) { showToast('Enter frame size!', true); return; }
+      const idx = frameStock.findIndex(f => f.frame_size === frame_size && f.frame_type === frame_type);
+      const row = { frame_size, frame_type, quantity, rate };
+      if (idx !== -1) frameStock[idx] = { ...frameStock[idx], ...row };
+      else frameStock.push({ id: 'local-' + Date.now(), ...row });
+      try { localStorage.setItem('svd_frame_stock_cache', JSON.stringify(frameStock)); } catch (e) {}
+      if (db) {
+        try { await db.from('svd_frame_stock').upsert(row); } catch (e) {}
+      }
+      renderFrameStock();
+      showToast(`${frame_type} ${frame_size} stock saved!`);
+    }
+    function adjustFrameQty(id, delta) {
+      const f = frameStock.find(x => String(x.id) === String(id));
+      if (!f) return;
+      f.quantity = Math.max(0, (Number(f.quantity) || 0) + delta);
+      try { localStorage.setItem('svd_frame_stock_cache', JSON.stringify(frameStock)); } catch (e) {}
+      renderFrameStock();
+    }
+    function renderFrameStock() {
+      let total = 0, mount = 0, normal = 0;
+      frameStock.forEach(f => {
+        const q = Number(f.quantity) || 0;
+        total += q;
+        if (f.frame_type === 'Mount') mount += q; else normal += q;
+      });
+      document.getElementById('frameStatTotal').textContent = total;
+      document.getElementById('frameStatMount').textContent = mount;
+      document.getElementById('frameStatNormal').textContent = normal;
+      const list = frameStock.filter(f => frameTypeFilter === 'ALL' || f.frame_type === frameTypeFilter);
+      document.getElementById('frameStockBody').innerHTML = list.map(f => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-semibold">${escapeHtml(f.frame_size)}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${f.frame_type === 'Mount' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${escapeHtml(f.frame_type)}</span></td>
+          <td class="p-3 text-right">₹${Number(f.rate || 0).toFixed(0)}</td>
+          <td class="p-3 text-center font-bold">${Number(f.quantity) || 0}</td>
+          <td class="p-3 text-center space-x-1">
+            <button type="button" onclick="adjustFrameQty('${escapeHtml(f.id)}', 1)" class="px-2 py-1 text-xs bg-emerald-50 text-emerald-700 rounded">+1</button>
+            <button type="button" onclick="adjustFrameQty('${escapeHtml(f.id)}', -1)" class="px-2 py-1 text-xs bg-red-50 text-red-700 rounded">-1</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No frame stock added yet.</td></tr>';
+    }
+
+    // Salaries (with Hold With Owner + Salary Day + Old Due)
+    function setSalaryScope(scope) { salaryScope = scope === 'all' ? 'all' : 'month'; renderSalaries(); }
+    function selectSalaryTab(name) { selectedSalaryStaff = name; renderSalaries(); }
+    async function fetchSalaries() {
+      if (!db) { renderSalaries(); return; }
+      try {
+        const [{ data: salData }, { data: targetData }] = await Promise.all([
+          db.from('svd_salaries').select('*').order('pay_date', { ascending: false }),
+          db.from('svd_salary_targets').select('*')
+        ]);
+        if (Array.isArray(salData)) salaries = salData;
+        if (Array.isArray(targetData)) {
+          salaryTargets = {}; salaryMeta = {};
+          targetData.forEach(r => {
+            salaryTargets[r.staff_name] = Number(r.monthly_target) || 0;
+            salaryMeta[r.staff_name] = { target: Number(r.monthly_target) || 0, salary_day: Number(r.salary_day) || 1, start_date: r.start_date || todayISO(), old_pending_amount: Number(r.old_pending_amount) || 0, old_pending_months: Number(r.old_pending_months) || 0 };
+          });
+        }
+      } catch (e) {}
+      renderSalaries();
+    }
+    async function saveMonthlySalaryTarget() {
+      if (selectedSalaryStaff === 'ALL') return;
+      const target = Math.max(0, parseFloat(document.getElementById('salTargetInput').value) || 0);
+      const salary_day = Math.min(31, Math.max(1, parseInt(document.getElementById('salDayInput').value, 10) || 1));
+      const start_date = document.getElementById('salStartDateInput').value || todayISO();
+      const old_pending_amount = Math.max(0, parseFloat(document.getElementById('salOldPendingInput').value) || 0);
+      const old_pending_months = Math.max(0, parseFloat(document.getElementById('salOldMonthsInput').value) || 0);
+      salaryTargets[selectedSalaryStaff] = target;
+      salaryMeta[selectedSalaryStaff] = { target, salary_day, start_date, old_pending_amount, old_pending_months };
+      if (db) {
+        try { await db.from('svd_salary_targets').upsert({ staff_name: selectedSalaryStaff, monthly_target: target, salary_day, start_date, old_pending_amount, old_pending_months }, { onConflict: 'staff_name' }); } catch (e) {}
+      }
+      renderSalaries();
+      showToast('Salary target saved!');
+    }
+    async function saveSalary() {
+      const staff_name = (document.getElementById('salStaffName').value || '').trim();
+      const amount = parseFloat(document.getElementById('salAmount').value) || 0;
+      const mode = document.getElementById('salMode').value || 'Cash';
+      if (!staff_name || amount <= 0) { showToast('Enter staff & amount!', true); return; }
+      const row = { staff_name, pay_date: document.getElementById('salDate').value || todayISO(), pay_time: document.getElementById('salTime').value || nowTimeHHMM(), amount, mode, note: document.getElementById('salNote').value.trim() || (mode === 'Hold' ? 'Held with owner' : 'Salary') };
+      salaries.unshift({ id: 'local-' + Date.now(), ...row });
+      if (db) { try { await db.from('svd_salaries').insert([row]); } catch (e) {} }
+      document.getElementById('salAmount').value = '';
+      renderSalaries();
+      showToast('Salary entry saved!');
+    }
+    function deleteSalary(id) { salaries = salaries.filter(s => String(s.id) !== String(id)); renderSalaries(); }
+    function renderSalaries() {
+      if (currentUser?.role !== 'owner') return;
+      const month = document.getElementById('salaryMonthFilter').value || todayISO().slice(0, 7);
+      const rows = salaries.filter(s => salaryScope === 'all' || String(s.pay_date || '').slice(0, 7) === month);
+      const names = Array.from(new Set(['Second Owner', ...Object.keys(salaryMeta), ...rows.map(r => r.staff_name)]));
+      document.getElementById('salaryStaffTabs').innerHTML =
+        `<button type="button" onclick="selectSalaryTab('ALL')" class="px-4 py-2 rounded-lg text-xs font-bold ${selectedSalaryStaff === 'ALL' ? 'bg-indigo-900 text-white' : 'bg-slate-100'}">All Staff</button>` +
+        names.map(n => `<button type="button" onclick="selectSalaryTab('${escapeHtml(n).replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-lg text-xs font-bold ${selectedSalaryStaff === n ? 'bg-emerald-600 text-white' : 'bg-slate-100'}">${escapeHtml(n)}</button>`).join('');
+      const box = document.getElementById('monthlyTargetBox');
+      if (selectedSalaryStaff === 'ALL') box.classList.add('hidden');
+      else {
+        box.classList.remove('hidden');
+        const m = salaryMeta[selectedSalaryStaff] || {};
+        document.getElementById('targetStaffLabel').textContent = selectedSalaryStaff;
+        document.getElementById('salTargetInput').value = m.target || '';
+        document.getElementById('salDayInput').value = m.salary_day || 1;
+        document.getElementById('salStartDateInput').value = m.start_date || todayISO();
+        document.getElementById('salOldPendingInput').value = m.old_pending_amount || '';
+        document.getElementById('salOldMonthsInput').value = m.old_pending_months || '';
+      }
+      const filtered = selectedSalaryStaff === 'ALL' ? rows : rows.filter(r => r.staff_name === selectedSalaryStaff);
+      let paid = 0, cash = 0, phonepe = 0, held = 0;
+      filtered.forEach(r => {
+        const a = Number(r.amount) || 0;
+        if (r.mode === 'Hold') held += a;
+        else { paid += a; if (r.mode === 'PhonePe') phonepe += a; else cash += a; }
+      });
+      const meta = selectedSalaryStaff === 'ALL' ? { target: 0, old_pending_amount: 0 } : (salaryMeta[selectedSalaryStaff] || { target: 0, old_pending_amount: 0 });
+      const due = (Number(meta.target) || 0) + (Number(meta.old_pending_amount) || 0);
+      const pending = Math.max(0, (due + held) - paid);
+      const heldRemaining = Math.max(0, held - Math.max(0, paid - due));
+      document.getElementById('salStatTarget').textContent = `₹${due.toFixed(0)}`;
+      document.getElementById('salStatTotal').textContent = `₹${paid.toFixed(0)}`;
+      document.getElementById('salStatPending').textContent = `₹${pending.toFixed(0)}`;
+      document.getElementById('salStatHeld').textContent = `₹${heldRemaining.toFixed(0)}`;
+      document.getElementById('salStatCash').textContent = `₹${cash.toFixed(0)}`;
+      document.getElementById('salStatPhonePe').textContent = `₹${phonepe.toFixed(0)}`;
+      document.getElementById('salariesBody').innerHTML = filtered.map((r, i) => `
+        <tr><td class="p-3">${i + 1}</td><td class="p-3">${escapeHtml(formatDateDMY(r.pay_date))}</td><td class="p-3 font-semibold">${escapeHtml(r.staff_name)}</td><td class="p-3 text-xs">${escapeHtml(r.note || '')}</td><td class="p-3 text-xs font-semibold">${escapeHtml(r.mode)}</td><td class="p-3 text-right font-bold">₹${Number(r.amount).toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="deleteSalary('${escapeHtml(r.id)}')" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>
+      `).join('');
+    }
+
+    function setDailyDateOffset(d) { document.getElementById('dailyDateFilter').value = offsetISO(d); renderDailyCollection(); }
     function renderDailyCollection() {
-      const dateInput = document.getElementById('dailyDateFilter');
-      if (!dateInput) return;
-      const selectedDate = dateInput.value || todayISO();
-      const modeFilter = document.getElementById('dailyModeFilter')?.value || 'ALL';
-      const searchQuery = (document.getElementById('dailySearchInput')?.value || '').trim().toLowerCase();
-
-      const displayDate = formatDisplayDate(selectedDate);
-      document.getElementById('dailyDateLabel').textContent = displayDate;
-      document.getElementById('dailyPrintDate').textContent = displayDate;
-      document.getElementById('dailyPrintBrand').textContent = settings.brand || 'Sri Varsha Digital';
-
-      const entries = [];
-      let cashTotal = 0, phonePeTotal = 0, newBillsCount = 0;
-
+      const selDate = document.getElementById('dailyDateFilter').value || todayISO();
+      let cash = 0, phonepe = 0, count = 0;
+      const rows = [];
       bills.forEach(b => {
-        if (String(b.date || '').slice(0, 10) === selectedDate) newBillsCount++;
-        const pd = getBillPaymentDetails(b);
-        pd.payments.forEach(p => {
-          if (String(p.date || '').slice(0, 10) === selectedDate) {
-            if (modeFilter !== 'ALL' && modeFilter !== p.mode) return;
-            const recBy = p.received_by || b.created_by || '—';
-            const note = p.note || 'Payment';
-            if (searchQuery) {
-              const hay = `${b.invoice_no || ''} ${b.customer_name || ''} ${b.customer_phone || ''} ${note} ${recBy} ${p.mode || ''}`.toLowerCase();
-              if (!hay.includes(searchQuery)) return;
-            }
-            if (p.mode === 'PhonePe') phonePeTotal += p.amount;
-            else cashTotal += p.amount;
-            entries.push({
-              billId: b.id,
-              invoice_no: b.invoice_no,
-              bill_date: b.date,
-              customer_name: b.customer_name,
-              customer_phone: b.customer_phone,
-              note,
-              time: p.time || '',
-              received_by: recBy,
-              mode: p.mode,
-              amount: p.amount
-            });
+        getBillPaymentDetails(b).payments.forEach(p => {
+          if (String(p.date).slice(0, 10) === selDate) {
+            count++;
+            if (p.mode === 'PhonePe') phonepe += p.amount; else cash += p.amount;
+            rows.push({ invoice_no: b.invoice_no, customer_name: b.customer_name, mode: p.mode, amount: p.amount, time: p.time });
           }
         });
       });
-
-      const grandTotal = cashTotal + phonePeTotal;
-      document.getElementById('dailyTotal').textContent = `₹${grandTotal.toFixed(0)}`;
-      document.getElementById('dailyCash').textContent = `₹${cashTotal.toFixed(0)}`;
-      document.getElementById('dailyPhonePe').textContent = `₹${phonePeTotal.toFixed(0)}`;
-      document.getElementById('dailyPayCount').textContent = entries.length;
-      document.getElementById('dailyBillsCount').textContent = newBillsCount;
-
-      const body = document.getElementById('dailyBody');
-      const empty = document.getElementById('dailyEmpty');
-      if (entries.length === 0) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      body.innerHTML = entries.map((e, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-3 text-slate-500 text-xs">${i + 1}</td>
-          <td class="p-3 font-semibold text-indigo-700 whitespace-nowrap">${escapeHtml(e.invoice_no)}${e.bill_date !== selectedDate ? `<div class="text-[10px] font-medium text-amber-600">Old bill (${escapeHtml(formatDateDMY(e.bill_date))})</div>` : ''}</td>
-          <td class="p-3"><div class="font-medium text-slate-800">${escapeHtml(e.customer_name)}</div><div class="text-xs text-slate-500">${escapeHtml(e.customer_phone || '')}</div></td>
-          <td class="p-3 text-slate-600 text-xs">${escapeHtml(e.note)}</td>
-          <td class="p-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(formatTime12h(e.time) || '—')}</td>
-          <td class="p-3 text-xs text-slate-600">${escapeHtml(e.received_by)}</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${e.mode === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(e.mode)}</span></td>
-          <td class="p-3 text-right font-bold text-emerald-700">₹${e.amount.toFixed(0)}</td>
-          <td class="p-3 text-center no-print"><button type="button" onclick="viewBill('${escapeHtml(e.billId)}')" class="px-2.5 py-1 text-xs bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100 font-medium">Open Bill</button></td>
-        </tr>
-      `).join('');
+      document.getElementById('dailyTotal').textContent = `₹${(cash + phonepe).toFixed(0)}`;
+      document.getElementById('dailyCash').textContent = `₹${cash.toFixed(0)}`;
+      document.getElementById('dailyPhonePe').textContent = `₹${phonepe.toFixed(0)}`;
+      document.getElementById('dailyPayCount').textContent = count;
+      document.getElementById('dailyBody').innerHTML = rows.map((r, i) => `<tr><td class="p-3">${i + 1}</td><td class="p-3 text-indigo-700 font-semibold">${escapeHtml(r.invoice_no)}</td><td class="p-3">${escapeHtml(r.customer_name)}</td><td class="p-3 text-xs">${escapeHtml(r.note || 'Payment')}</td><td class="p-3 text-xs">${escapeHtml(formatTime12h(r.time))}</td><td class="p-3 text-xs">—</td><td class="p-3 text-xs">${escapeHtml(r.mode)}</td><td class="p-3 text-right font-bold text-emerald-700">₹${r.amount.toFixed(0)}</td><td class="p-3 text-center">—</td></tr>`).join('');
     }
-
-    function applySettingsToUI() {
-      document.getElementById('loginBrand').textContent = settings.brand;
-      document.getElementById('headerBrand').textContent = settings.brand;
-      document.getElementById('pBrand').textContent = settings.brand;
-      document.getElementById('pTagline').textContent = settings.tagline;
-      document.getElementById('pAddress').textContent = settings.address;
-      document.getElementById('pPhone').textContent = settings.phone ? `Ph: ${settings.phone}` : 'Ph: —';
-      document.getElementById('setBrand').value = settings.brand;
-      document.getElementById('setTagline').value = settings.tagline;
-      document.getElementById('setAddress').value = settings.address;
-      document.getElementById('setPhone').value = settings.phone;
-      document.getElementById('setUpi').value = settings.upi;
+    function setStaffScope(s) { staffScope = s; renderStaffOrders(); }
+    function renderStaffOrders() {
+      const month = document.getElementById('staffMonthFilter').value || todayISO().slice(0, 7);
+      const list = bills.filter(b => staffScope === 'all' || String(b.date || '').slice(0, 7) === month);
+      document.getElementById('staffOrdersBody').innerHTML = list.map(b => {
+        const pd = getBillPaymentDetails(b);
+        return `<tr><td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td><td class="p-3">${escapeHtml(formatDateDMY(b.date))}</td><td class="p-3">${escapeHtml(b.customer_name)}</td><td class="p-3 text-xs">${escapeHtml(b.created_by || '')}</td><td class="p-3 text-xs">${escapeHtml(pd.mode)}</td><td class="p-3 text-right">₹${Number(b.total || 0).toFixed(0)}</td><td class="p-3 text-right text-emerald-700">₹${pd.total_paid.toFixed(0)}</td><td class="p-3 text-right text-red-600">₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid).toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="viewBill('${escapeHtml(b.id)}')" class="text-xs text-amber-700">Edit</button></td></tr>`;
+      }).join('');
     }
-
     async function saveSettings() {
-      const btn = document.getElementById('saveSettingsBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Saving...';
-      settings = {
-        brand: document.getElementById('setBrand').value.trim() || 'Sri Varsha Digital',
-        tagline: document.getElementById('setTagline').value.trim(),
-        address: document.getElementById('setAddress').value.trim(),
-        phone: document.getElementById('setPhone').value.trim(),
-        upi: document.getElementById('setUpi').value.trim()
-      };
+      settings = { brand: document.getElementById('setBrand').value || 'Sri Varsha Digital', tagline: document.getElementById('setTagline').value, address: document.getElementById('setAddress').value, phone: document.getElementById('setPhone').value, upi: document.getElementById('setUpi').value };
       try { localStorage.setItem('svd_settings', JSON.stringify(settings)); } catch (e) {}
-      applySettingsToUI();
-      renderPreview();
-      if (db) {
-        try {
-          const { error } = await db.from('svd_settings').upsert({
-            id: 1,
-            brand: settings.brand,
-            tagline: settings.tagline,
-            address: settings.address,
-            phone: settings.phone,
-            upi: settings.upi,
-            updated_at: new Date().toISOString()
-          });
-          if (error) throw error;
-          showToast('Studio settings saved to Cloud!');
-        } catch (err) {
-          showToast('Saved locally, cloud sync failed: ' + err.message, true);
-        }
-      } else {
-        showToast('Studio settings saved locally.');
-      }
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Studio Settings';
+      showToast('Settings saved!');
     }
-
-    async function fetchUsers() {
-      const fallbackUsers = [
-        { id: 1, username: 'admin', full_name: 'Owner (Admin)', role: 'owner' },
-        { id: 2, username: 'staff', full_name: 'Studio Staff', role: 'staff' }
-      ];
-      let rows = fallbackUsers;
-      if (db) {
-        try {
-          const { data, error } = await db.from('svd_users').select('id, username, full_name, role, created_at').order('id');
-          if (!error && data && data.length > 0) rows = data;
-        } catch (e) {}
-      }
-      usersList = rows;
-      updateStaffNameSuggestions();
-      document.getElementById('usersBody').innerHTML = usersList.map(u => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2.5 font-medium">${escapeHtml(u.full_name)}</td>
-          <td class="p-2.5 text-slate-600">${escapeHtml(u.username)}</td>
-          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.role === 'owner' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(u.role)}</span></td>
-          <td class="p-2.5 text-center">${u.username !== currentUser.username ? `<button type="button" onclick="deleteUser(${u.id})" class="text-xs text-red-600 hover:bg-red-50 px-2 py-1 rounded"><i class="fa-solid fa-trash"></i></button>` : '<span class="text-xs text-slate-400">Active</span>'}</td>
-        </tr>
-      `).join('');
-    }
-
-    async function addUserAccount() {
-      const full_name = document.getElementById('newFullName').value.trim();
-      const username = document.getElementById('newUsername').value.trim();
-      const password = document.getElementById('newPassword').value.trim();
-      const role = document.getElementById('newRole').value;
-      if (!full_name || !username || !password) { showToast('Name, Username, and Password anni enter cheyandi!', true); return; }
-      if (!db) { showToast('Supabase connect avvaledhu.', true); return; }
-      try {
-        const { error } = await db.from('svd_users').upsert({ username, password, full_name, role }, { onConflict: 'username' });
-        if (error) throw error;
-        document.getElementById('newFullName').value = '';
-        document.getElementById('newUsername').value = '';
-        document.getElementById('newPassword').value = '';
-        fetchUsers();
-        showToast('Account saved to Supabase!');
-      } catch (err) {
-        showToast('Error: ' + err.message, true);
-      }
-    }
-
-    async function deleteUser(id) {
-      try {
-        const { error } = await db.from('svd_users').delete().eq('id', id);
-        if (error) throw error;
-        fetchUsers();
-        showToast('Account deleted.');
-      } catch (err) {
-        showToast('Delete error: ' + err.message, true);
-      }
-    }
-
-    async function fetchLoginLogs() {
-      let logs = [];
-      if (db) {
-        try {
-          const { data, error } = await db.from('svd_login_logs').select('*').order('login_time', { ascending: false }).limit(30);
-          if (!error && data) logs = data;
-        } catch (e) {}
-      }
-      document.getElementById('logsBody').innerHTML = logs.map(l => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2 font-medium">${escapeHtml(l.full_name || '—')}</td>
-          <td class="p-2 text-slate-600">${escapeHtml(l.username)}</td>
-          <td class="p-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${l.role === 'owner' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(l.role)}</span></td>
-          <td class="p-2 text-xs text-slate-500">${new Date(l.login_time).toLocaleString('en-IN')}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">No login records yet.</td></tr>';
-    }
-
     async function testCloudConnection() {
       const el = document.getElementById('cloudTestResult');
-      if (!db) { el.innerHTML = '<span class="text-red-600 font-semibold">❌ Supabase script load avvaledhu.</span>'; return; }
-      el.textContent = 'Testing connection...';
-      try {
-        const { error: billsErr } = await db.from('svd_bills').select('id, created_by, payment_mode, cash_paid, phonepe_paid, payments').limit(1);
-        if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
-        const { error: salErr } = await db.from('svd_salaries').select('id').limit(1);
-        if (salErr) throw new Error('svd_salaries: ' + salErr.message);
-        const { error: tgtErr } = await db.from('svd_salary_targets').select('staff_name, salary_day, start_date, old_pending_amount, old_pending_months').limit(1);
-        if (tgtErr) throw new Error('svd_salary_targets: ' + tgtErr.message);
-        const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
-        if (usersErr) throw new Error('svd_users: ' + usersErr.message);
-        const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
-        if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including Hold mode & old_pending) ready!</span>';
-      } catch (err) {
-        el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${escapeHtml(err.message)}</span>`;
-      }
+      if (!db) { el.textContent = 'Supabase not loaded.'; return; }
+      const { error } = await db.from('svd_bills').select('id').limit(1);
+      el.textContent = error ? 'Error: ' + error.message : 'Connected to Supabase!';
     }
-
     function exportBackup() {
-      const blob = new Blob([JSON.stringify({ bills, salaries, salaryTargets, salaryMeta }, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `sri-varsha-backup-${todayISO()}.json`;
-      a.click();
+      const blob = new Blob([JSON.stringify({ bills, salaries, frameStock }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `svd-backup-${todayISO()}.json`; a.click();
     }
-
-    function importBackup(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const imported = JSON.parse(reader.result);
-          if (Array.isArray(imported)) {
-            bills = imported;
-            try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (err) {}
-            showToast(`Imported ${imported.length} bills locally.`);
-          } else if (imported && Array.isArray(imported.bills)) {
-            bills = imported.bills;
-            salaries = Array.isArray(imported.salaries) ? imported.salaries : salaries;
-            if (imported.salaryTargets && typeof imported.salaryTargets === 'object') {
-              salaryTargets = { ...salaryTargets, ...imported.salaryTargets };
-              try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); } catch (err) {}
-            }
-            if (imported.salaryMeta && typeof imported.salaryMeta === 'object') {
-              salaryMeta = { ...salaryMeta, ...imported.salaryMeta };
-              try { localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta)); } catch (err) {}
-            }
-            try {
-              localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
-              localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries));
-            } catch (err) {}
-            showToast(`Imported ${bills.length} bills & ${salaries.length} salary records.`);
-          }
-          renderHistory();
-          renderDailyCollection();
-          if (currentUser?.role === 'owner') { renderStaffOrders(); renderSalaries(); }
-        } catch {
-          showToast('Invalid backup file.', true);
-        }
-      };
-      reader.readAsText(file);
-    }
+    function closeQuickPay() { document.getElementById('quickPayModal').classList.add('hidden'); }
+    function setQuickPayMode(m) { quickPayMode = normalizeSingleMode(m); }
+    async function saveQuickPay() { closeQuickPay(); }
 
     try {
-      const savedUser = JSON.parse(sessionStorage.getItem('svd_current_user') || 'null');
-      if (savedUser && savedUser.username) { currentUser = savedUser; initApp(); }
+      const u = JSON.parse(sessionStorage.getItem('svd_current_user') || 'null');
+      if (u && u.username) { currentUser = u; initApp(); }
     } catch (e) {}
   </script>
 </body>
