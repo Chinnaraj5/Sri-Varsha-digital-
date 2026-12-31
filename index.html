@@ -188,128 +188,107 @@
                 <input id="discountInput" type="number" min="0" value="0" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" oninput="renderPreview()" />
               </div>
               <div class="text-right text-sm">
-                <span class="text-slate-500 text-xs block">Grand Total</span>
-                <b id="formTotalDisplay" class="text-lg text-indigo-900">₹0.00</b>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t space-y-3">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div>
-                  <h4 class="font-bold text-slate-800 text-sm">
-                    <i class="fa-solid fa-wallet text-emerald-600 mr-1.5"></i>Payments / Installments History
-                  </h4>
-                  <p class="text-[11px] text-slate-500">Advance, 2nd payment, final payment — prathi sari add cheyandi.</p>
-                </div>
-                <button type="button" onclick="addPaymentRow()" class="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 font-medium">
-                  <i class="fa-solid fa-plus mr-1"></i>Add Payment
-                </button>
-              </div>
-
-              <div id="paymentsContainer" class="space-y-2"></div>
-
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="payRemainingQuick('Cash')" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-semibold">
-                  + Full Balance (Cash)
-                </button>
-                <button type="button" onclick="payRemainingQuick('PhonePe')" class="text-[11px] px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-semibold">
-                  + Full Balance (PhonePe)
-                </button>
-              </div>
-
-              <div class="grid grid-cols-3 gap-2 bg-slate-50 border rounded-xl p-2.5 text-xs">
-                <div>
-                  <span class="text-slate-500 block">Total Paid</span>
-                  <b id="formPaidDisplay" class="text-emerald-700 text-sm">₹0.00</b>
-                </div>
-                <div>
-                  <span class="text-slate-500 block">Cash / PhonePe</span>
-                  <b id="formModeSplitDisplay" class="text-slate-700 text-[11px]">₹0 Cash • ₹0 PhonePe</b>
-                </div>
-                <div class="text-right">
-                  <span class="text-slate-500 block">Balance Due</span>
-                  <b id="formBalanceDisplay" class="text-red-600 text-sm">₹0.00</b>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-2 pt-3">
-              <button type="button" onclick="saveBill()" id="saveBillBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
-                <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud
-              </button>
-              <button type="button" onclick="shareWhatsAppCurrent()" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
-                <i class="fa-brands fa-whatsapp mr-1.5"></i>WhatsApp
-              </button>
-              <button type="button" onclick="printInvoice()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
-                <i class="fa-solid fa-print mr-1.5"></i>Print / PDF
-              </button>
+              <span class="text-slate-500 text-xs block">Grand Total</span>
+              <b id="formTotalDisplay" class="text-lg text-indigo-900">₹0.00</b>
             </div>
           </div>
-        </div>
 
-        <!-- Right Live A4 Preview -->
-        <div class="lg:col-span-6">
-          <div id="printArea" class="bg-white rounded-xl shadow-lg p-6 sm:p-8 border border-slate-200">
-            <div class="flex justify-between items-start border-b-2 border-indigo-900 pb-4 mb-5">
+          <div class="pt-3 border-t space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <h2 id="pBrand" class="text-2xl font-extrabold text-indigo-900">Sri Varsha Digital</h2>
-                <p id="pTagline" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Photo Studio & Flex Printing</p>
-                <p id="pAddress" class="text-xs text-slate-500 mt-1">Chennur, Telangana</p>
-                <p id="pPhone" class="text-xs text-slate-600 font-medium">Ph: —</p>
+                <h4 class="font-bold text-slate-800 text-sm">
+                  <i class="fa-solid fa-wallet text-emerald-600 mr-1.5"></i>Payments / Installments History
+                </h4>
+                <p class="text-[11px] text-slate-500">Advance, 2nd payment, final payment — prathi sari add cheyandi.</p>
               </div>
-              <div class="text-right">
-                <span class="inline-block bg-indigo-900 text-white text-xs font-bold px-3 py-1 rounded uppercase tracking-wider mb-2">Invoice</span>
-                <p class="text-xs text-slate-600">No: <b id="pInvNo">SVD-1001</b></p>
-                <p class="text-xs text-slate-600">Date: <b id="pDate">—</b> <span id="pTime" class="text-[11px] text-slate-500 font-medium"></span></p>
-                <p class="text-[11px] text-slate-500 mt-0.5">Taken By: <b id="pTakenBy">—</b></p>
-                <p class="text-[11px] text-slate-500 mt-0.5">Payment: <b id="pPayMode" class="text-emerald-700">Cash</b></p>
-              </div>
+              <button type="button" onclick="addPaymentRow()" class="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-700 font-medium">
+                <i class="fa-solid fa-plus mr-1"></i>Add Payment
+              </button>
             </div>
-
-            <div class="mb-4 text-sm">
-              <p class="text-xs text-slate-500 uppercase font-semibold">Billed To:</p>
-              <p id="pCustName" class="font-bold text-slate-800 text-base">—</p>
-              <p id="pCustPhone" class="text-xs text-slate-600"></p>
+            <div id="paymentsContainer" class="space-y-2"></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="payRemainingQuick('Cash')" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-semibold">+ Full Balance (Cash)</button>
+              <button type="button" onclick="payRemainingQuick('PhonePe')" class="text-[11px] px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 font-semibold">+ Full Balance (PhonePe)</button>
             </div>
-
-            <table class="w-full text-sm border-collapse mb-5">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
-                  <th class="border p-2 text-left">#</th>
-                  <th class="border p-2 text-left">Description</th>
-                  <th class="border p-2 text-right">Qty</th>
-                  <th class="border p-2 text-right">Rate</th>
-                  <th class="border p-2 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody id="pItemsBody"></tbody>
-            </table>
-
-            <div id="pPaymentsHistoryBox" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-lg p-3">
-              <p class="text-[11px] font-bold uppercase text-slate-600 mb-1.5">Payment History</p>
-              <div id="pPaymentsHistoryList" class="space-y-1.5 text-xs text-slate-700"></div>
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 border rounded-xl p-2.5 text-xs">
+              <div><span class="text-slate-500 block">Total Paid</span><b id="formPaidDisplay" class="text-emerald-700 text-sm">₹0.00</b></div>
+              <div><span class="text-slate-500 block">Cash / PhonePe</span><b id="formModeSplitDisplay" class="text-slate-700 text-[11px]">₹0 Cash • ₹0 PhonePe</b></div>
+              <div class="text-right"><span class="text-slate-500 block">Balance Due</span><b id="formBalanceDisplay" class="text-red-600 text-sm">₹0.00</b></div>
             </div>
+          </div>
 
-            <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pt-3 border-t">
-              <div id="qrBox" class="text-center">
-                <img id="pQrImg" src="" alt="UPI QR" class="w-24 h-24 mx-auto border rounded p-1 hidden" />
-                <p id="pUpiText" class="text-[11px] text-slate-500 mt-1"></p>
-              </div>
-              <div class="w-full sm:w-56 space-y-1.5 text-sm">
-                <div class="flex justify-between"><span class="text-slate-600">Subtotal:</span><b id="pSubtotal">₹0.00</b></div>
-                <div class="flex justify-between"><span class="text-slate-600">Discount:</span><span id="pDiscount">-₹0.00</span></div>
-                <div class="flex justify-between text-base font-bold text-indigo-900 border-t pt-1.5"><span>Total:</span><span id="pTotal">₹0.00</span></div>
-                <div class="flex justify-between text-emerald-700"><span>Total Paid:</span><span id="pAdvance">₹0.00</span></div>
-                <div class="flex justify-between text-xs text-slate-500"><span>Payment Mode:</span><b id="pPayModeBottom">Cash</b></div>
-                <div id="pSplitBreakdown" class="hidden text-[11px] text-slate-600 bg-slate-50 border rounded px-2 py-1 text-right"></div>
-                <div class="flex justify-between text-base font-bold text-red-600 border-t pt-1"><span>Balance Due:</span><span id="pBalance">₹0.00</span></div>
-              </div>
-            </div>
-
-            <p class="text-center text-xs text-slate-400 mt-8 pt-4 border-t">Thank you for your business! — Sri Varsha Digital</p>
+          <div class="flex flex-wrap gap-2 pt-3">
+            <button type="button" onclick="saveBill()" id="saveBillBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
+              <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud
+            </button>
+            <button type="button" onclick="shareWhatsAppCurrent()" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
+              <i class="fa-brands fa-whatsapp mr-1.5"></i>WhatsApp
+            </button>
+            <button type="button" onclick="printInvoice()" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm">
+              <i class="fa-solid fa-print mr-1.5"></i>Print / PDF
+            </button>
           </div>
         </div>
-      </section>
+      </div>
+
+      <!-- Right Live A4 Preview -->
+      <div class="lg:col-span-6">
+        <div id="printArea" class="bg-white rounded-xl shadow-lg p-6 sm:p-8 border border-slate-200">
+          <div class="flex justify-between items-start border-b-2 border-indigo-900 pb-4 mb-5">
+            <div>
+              <h2 id="pBrand" class="text-2xl font-extrabold text-indigo-900">Sri Varsha Digital</h2>
+              <p id="pTagline" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Photo Studio & Flex Printing</p>
+              <p id="pAddress" class="text-xs text-slate-500 mt-1">Chennur, Telangana</p>
+              <p id="pPhone" class="text-xs text-slate-600 font-medium">Ph: —</p>
+            </div>
+            <div class="text-right">
+              <span class="inline-block bg-indigo-900 text-white text-xs font-bold px-3 py-1 rounded uppercase tracking-wider mb-2">Invoice</span>
+              <p class="text-xs text-slate-600">No: <b id="pInvNo">SVD-1001</b></p>
+              <p class="text-xs text-slate-600">Date: <b id="pDate">—</b> <span id="pTime" class="text-[11px] text-slate-500 font-medium"></span></p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Taken By: <b id="pTakenBy">—</b></p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Payment: <b id="pPayMode" class="text-emerald-700">Cash</b></p>
+            </div>
+          </div>
+          <div class="mb-4 text-sm">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Billed To:</p>
+            <p id="pCustName" class="font-bold text-slate-800 text-base">—</p>
+            <p id="pCustPhone" class="text-xs text-slate-600"></p>
+          </div>
+          <table class="w-full text-sm border-collapse mb-5">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
+                <th class="border p-2 text-left">#</th>
+                <th class="border p-2 text-left">Description</th>
+                <th class="border p-2 text-right">Qty</th>
+                <th class="border p-2 text-right">Rate</th>
+                <th class="border p-2 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="pItemsBody"></tbody>
+          </table>
+          <div id="pPaymentsHistoryBox" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <p class="text-[11px] font-bold uppercase text-slate-600 mb-1.5">Payment History</p>
+            <div id="pPaymentsHistoryList" class="space-y-1.5 text-xs text-slate-700"></div>
+          </div>
+          <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pt-3 border-t">
+            <div id="qrBox" class="text-center">
+              <img id="pQrImg" src="" alt="UPI QR" class="w-24 h-24 mx-auto border rounded p-1 hidden" />
+              <p id="pUpiText" class="text-[11px] text-slate-500 mt-1"></p>
+            </div>
+            <div class="w-full sm:w-56 space-y-1.5 text-sm">
+              <div class="flex justify-between"><span class="text-slate-600">Subtotal:</span><b id="pSubtotal">₹0.00</b></div>
+              <div class="flex justify-between"><span class="text-slate-600">Discount:</span><span id="pDiscount">-₹0.00</span></div>
+              <div class="flex justify-between text-base font-bold text-indigo-900 border-t pt-1.5"><span>Total:</span><span id="pTotal">₹0.00</span></div>
+              <div class="flex justify-between text-emerald-700"><span>Total Paid:</span><span id="pAdvance">₹0.00</span></div>
+              <div class="flex justify-between text-xs text-slate-500"><span>Payment Mode:</span><b id="pPayModeBottom">Cash</b></div>
+              <div id="pSplitBreakdown" class="hidden text-[11px] text-slate-600 bg-slate-50 border rounded px-2 py-1 text-right"></div>
+              <div class="flex justify-between text-base font-bold text-red-600 border-t pt-1"><span>Balance Due:</span><span id="pBalance">₹0.00</span></div>
+            </div>
+          </div>
+          <p class="text-center text-xs text-slate-400 mt-8 pt-4 border-t">Thank you for your business! — Sri Varsha Digital</p>
+        </div>
+      </div>
+    </section>
 
       <!-- TAB 2: SAVED BILLS HISTORY -->
       <section id="tab-history" class="hidden space-y-4">
@@ -815,6 +794,45 @@
           </button>
         </div>
 
+        <div class="bg-white rounded-xl shadow p-6 space-y-4">
+          <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Manage Owner & Staff Logins (Supabase Cloud)</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="newFullName" type="text" placeholder="Full Name" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="newUsername" type="text" placeholder="Username" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="newPassword" type="text" placeholder="Password" class="px-3 py-2 border rounded-lg text-sm" />
+            <select id="newRole" class="px-3 py-2 border rounded-lg text-sm bg-white">
+              <option value="staff">Staff</option>
+              <option value="owner">Owner</option>
+            </select>
+          </div>
+          <button type="button" onclick="addUserAccount()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">
+            <i class="fa-solid fa-user-plus mr-1.5"></i>Add / Update Account
+          </button>
+          <div class="overflow-x-auto pt-2">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                <tr><th class="p-2.5">Name</th><th class="p-2.5">Username</th><th class="p-2.5">Role</th><th class="p-2.5 text-center">Action</th></tr>
+              </thead>
+              <tbody id="usersBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-6 space-y-3">
+          <div class="flex items-center justify-between border-b pb-2">
+            <h2 class="text-lg font-bold text-slate-800">Recent Login History</h2>
+            <button type="button" onclick="fetchLoginLogs()" class="text-xs text-indigo-600 hover:underline font-medium"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
+          </div>
+          <div class="overflow-x-auto max-h-60 overflow-y-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b sticky top-0">
+                <tr><th class="p-2">Name</th><th class="p-2">Username</th><th class="p-2">Role</th><th class="p-2">Login Time</th></tr>
+              </thead>
+              <tbody id="logsBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="bg-white rounded-xl shadow p-6 space-y-3">
           <h2 class="text-lg font-bold text-slate-800">Cloud & Backup</h2>
           <div class="flex flex-wrap gap-2">
@@ -824,6 +842,10 @@
             <button type="button" onclick="exportBackup()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm px-4 py-2 rounded-lg">
               <i class="fa-solid fa-download mr-1.5"></i>Export JSON Backup
             </button>
+            <label class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm px-4 py-2 rounded-lg cursor-pointer">
+              <i class="fa-solid fa-upload mr-1.5"></i>Import Backup
+              <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+            </label>
           </div>
           <p id="cloudTestResult" class="text-sm text-slate-600"></p>
         </div>
@@ -921,9 +943,59 @@
     let payments = [];
     let bills = [];
     let salaries = [];
+    let usersList = [];
 
     function escapeHtml(str) {
-      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function cacheBillPaymentInfo(invoiceNo, list, billTime = '') {
+      if (!invoiceNo) return;
+      const clean = normalizePaymentsList(list);
+      const summary = summarizePayments(clean);
+      paymentModeMap[invoiceNo] = { mode: summary.mode, cash_paid: summary.cash_paid, phonepe_paid: summary.phonepe_paid, payments: clean, bill_time: billTime || '' };
+      try { localStorage.setItem('svd_payment_modes', JSON.stringify(paymentModeMap)); } catch (e) {}
+    }
+
+    function formatPendingMonths(pending, target, oldPendingMonths = 0) {
+      if (pending <= 0) return '';
+      let months = target > 0 ? Number((pending / target).toFixed(1)) : (oldPendingMonths || 0);
+      return months ? (months === 1 ? '1 month pending' : `${months} months pending`) : '';
+    }
+
+    function updateSaveButtonUI() {
+      const btn = document.getElementById('saveBillBtn');
+      const banner = document.getElementById('editBanner');
+      if (!btn || !banner) return;
+      if (editingBillId !== null) {
+        btn.innerHTML = '<i class="fa-solid fa-pen-to-square mr-2"></i>Update Existing Bill';
+        btn.className = btn.className.replace('bg-emerald-600 hover:bg-emerald-700', 'bg-amber-600 hover:bg-amber-700');
+        banner.classList.remove('hidden');
+        document.getElementById('editBannerNo').textContent = document.getElementById('invNo').value;
+      } else {
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud';
+        btn.className = btn.className.replace('bg-amber-600 hover:bg-amber-700', 'bg-emerald-600 hover:bg-emerald-700');
+        banner.classList.add('hidden');
+      }
+    }
+
+    function applySettingsToUI() {
+      document.getElementById('loginBrand').textContent = settings.brand;
+      document.getElementById('headerBrand').textContent = settings.brand;
+      document.getElementById('pBrand').textContent = settings.brand;
+      document.getElementById('pTagline').textContent = settings.tagline;
+      document.getElementById('pAddress').textContent = settings.address;
+      document.getElementById('pPhone').textContent = settings.phone ? `Ph: ${settings.phone}` : 'Ph: —';
+      document.getElementById('setBrand').value = settings.brand;
+      document.getElementById('setTagline').value = settings.tagline;
+      document.getElementById('setAddress').value = settings.address;
+      document.getElementById('setPhone').value = settings.phone;
+      document.getElementById('setUpi').value = settings.upi;
     }
     function todayISO() { return new Date().toISOString().split('T')[0]; }
     function nowTimeHHMM() {
@@ -1055,6 +1127,7 @@
       setViewScope(viewScope);
       setStaffScope(staffScope);
       setSalaryScope(salaryScope);
+      updateSaveButtonUI();
       renderPreview();
       fetchBills();
       fetchFrameStock();
@@ -1078,6 +1151,7 @@
       if (tab === 'frames') renderFrameStock();
       if (tab === 'staff' && currentUser?.role === 'owner') renderStaffOrders();
       if (tab === 'salaries' && currentUser?.role === 'owner') { renderSalaries(); fetchSalaries(); }
+      if (tab === 'settings' && currentUser?.role === 'owner') { applySettingsToUI(); fetchUsers(); fetchLoginLogs(); }
     }
 
     function addItemRow(desc = '', qty = 1, rate = 0) { items.push({ desc, qty, rate }); renderItems(); renderPreview(); }
@@ -1242,140 +1316,302 @@
       };
       let working = { ...payload };
       let { data, error } = await runSave(working);
-      if (error) {
-        delete working.payments; delete working.cash_paid; delete working.phonepe_paid; delete working.payment_mode; delete working.bill_time;
-        const retry = await runSave(working);
-        data = retry.data; error = retry.error;
-      }
       if (error) throw error;
       return { data };
     }
 
-    function deductFrameStockFromItems(billItems) {
-      let changed = false;
-      (billItems || []).forEach(it => {
-        const desc = String(it.desc || '').toLowerCase();
-        if (!desc.includes('frame')) return;
-        const qty = Math.max(1, Number(it.qty) || 1);
-        const type = desc.includes('mount') ? 'Mount' : 'Normal';
-        const sizeMatch = desc.match(/(\d+\s*x\s*\d+)/i);
-        const size = sizeMatch ? sizeMatch[1].replace(/\s+/g, '') : '';
-        const idx = frameStock.findIndex(f => f.frame_type === type && (!size || String(f.frame_size).replace(/\s+/g, '') === size));
-        if (idx !== -1) {
-          frameStock[idx].quantity = Math.max(0, (Number(frameStock[idx].quantity) || 0) - qty);
-          changed = true;
-        }
-      });
-      if (changed) {
-        try { localStorage.setItem('svd_frame_stock_cache', JSON.stringify(frameStock)); } catch (e) {}
-        renderFrameStock();
-      }
-    }
-
     async function saveBill() {
-      const customer_name = document.getElementById('custName').value.trim();
+      const customer_name = (document.getElementById('custName').value || '').trim();
       if (!customer_name) { showToast('Please enter Customer Name!', true); return; }
-      const cleanPayments = normalizePaymentsList(payments, document.getElementById('invDate').value || todayISO());
+      const btn = document.getElementById('saveBillBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Saving...'; }
+
+      const cleanPayments = normalizePaymentsList(payments, document.getElementById('invDate').value || todayISO()).map(p => ({
+        ...p,
+        time: p.time || nowTimeHHMM(),
+        received_by: p.received_by || (currentUser ? currentUser.full_name : 'admin')
+      }));
       const t = calcTotals();
-      const invoice_no = document.getElementById('invNo').value.trim() || 'SVD-1001';
+      const invoice_no = (document.getElementById('invNo').value || '').trim() || 'SVD-1001';
       const bill_time = document.getElementById('invTime').value || nowTimeHHMM();
+      const takenBy = viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin');
+
       const bill = {
-        invoice_no, date: document.getElementById('invDate').value || todayISO(), bill_time,
-        customer_name, customer_phone: document.getElementById('custPhone').value.trim(),
+        invoice_no,
+        date: document.getElementById('invDate').value || todayISO(),
+        bill_time,
+        customer_name,
+        customer_phone: (document.getElementById('custPhone').value || '').trim(),
         items: items.filter(it => it.desc || it.rate > 0),
-        subtotal: t.subtotal, discount: t.discount, total: t.total, advance: t.advance, balance: t.balance,
-        created_by: viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin'),
-        payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid, payments: cleanPayments
+        subtotal: t.subtotal,
+        discount: t.discount,
+        total: t.total,
+        advance: t.advance,
+        balance: t.balance,
+        created_by: takenBy,
+        payment_mode: t.mode,
+        cash_paid: t.cash_paid,
+        phonepe_paid: t.phonepe_paid,
+        payments: cleanPayments
       };
+
+      cacheBillPaymentInfo(invoice_no, cleanPayments, bill_time);
       let targetBillId = editingBillId;
       if (!targetBillId) {
-        const existing = bills.find(x => String(x.invoice_no || '').toLowerCase() === invoice_no.toLowerCase());
+        const existing = bills.find(x => String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
         if (existing) targetBillId = existing.id;
       }
-      const isEdit = Boolean(targetBillId);
+      const isEdit = targetBillId !== null && targetBillId !== undefined && String(targetBillId) !== '';
+
       try {
         if (!db) throw new Error('Offline');
         const { data } = await persistBillToSupabase(bill, isEdit ? targetBillId : null);
+        const savedRow = (data && data[0]) ? { ...data[0], bill_time, payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid } : { ...bill, id: targetBillId || ('local-' + Date.now()) };
         if (isEdit) {
-          const idx = bills.findIndex(x => String(x.id) === String(targetBillId) || String(x.invoice_no || '').toLowerCase() === invoice_no.toLowerCase());
-          if (idx !== -1 && data?.[0]) bills[idx] = { ...data[0], payments: cleanPayments };
+          const idx = bills.findIndex(x => String(x.id) === String(targetBillId) || String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
+          if (idx !== -1) bills[idx] = savedRow;
           showToast('Bill updated in Cloud!');
-        } else if (data?.[0]) {
-          bills.unshift({ ...data[0], payments: cleanPayments });
-          deductFrameStockFromItems(bill.items);
-          showToast('Bill saved to Cloud!');
+        } else {
+          bills.unshift(savedRow);
+          showToast('New bill saved to Cloud!');
         }
-      } catch (e) {
-        bill.id = targetBillId || ('local-' + Date.now());
-        bills.unshift(bill);
-        if (!isEdit) deductFrameStockFromItems(bill.items);
-        showToast('Saved locally.');
+      } catch (err) {
+        if (isEdit) {
+          const idx = bills.findIndex(x => String(x.id) === String(targetBillId));
+          if (idx !== -1) bills[idx] = { ...bills[idx], ...bill };
+          showToast('Updated locally.');
+        } else {
+          bills.unshift({ id: 'local-' + Date.now(), created_at: new Date().toISOString(), ...bill });
+          showToast('Saved locally.');
+        }
       }
+
       try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
-      editingBillId = null; viewingBillStaff = '';
-      renderHistory(); renderDailyCollection(); setNextInvoiceNo();
+      if (btn) { btn.disabled = false; }
+      editingBillId = null;
+      viewingBillStaff = '';
+      updateSaveButtonUI();
+      renderHistory();
+      renderDailyCollection();
+      if (currentUser?.role === 'owner') renderStaffOrders();
+      setNextInvoiceNo();
     }
 
     function setViewScope(scope) {
       viewScope = scope === 'all' ? 'all' : 'month';
-      document.getElementById('scopeBtn-month').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${viewScope === 'month' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
-      document.getElementById('scopeBtn-all').className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${viewScope === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+      const mBtn = document.getElementById('scopeBtn-month');
+      const aBtn = document.getElementById('scopeBtn-all');
+      if (mBtn) mBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${viewScope === 'month' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
+      if (aBtn) aBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold ${viewScope === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
       renderHistory();
     }
 
     function renderHistory() {
-      const q = (document.getElementById('searchInput').value || '').toLowerCase();
-      const selectedMonth = document.getElementById('monthFilter').value || todayISO().slice(0, 7);
-      const payFilter = document.getElementById('payModeFilter').value || 'ALL';
-      const periodBills = bills.filter(b => {
-        if (viewScope === 'all') return true;
-        const bMonth = String(b.date || b.created_at || '').slice(0, 7);
-        if (!bMonth || bMonth === selectedMonth) return true;
-        const pd = getBillPaymentDetails(b);
-        if (pd.payments.some(p => String(p.date || '').slice(0, 7) === selectedMonth)) return true;
-        return !bills.some(x => String(x.date || x.created_at || '').slice(0, 7) === selectedMonth);
-      });
-      const filtered = periodBills.filter(b => {
+      const isOwner = currentUser?.role === 'owner';
+      const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+      const selMonth = document.getElementById('monthFilter')?.value || todayISO().slice(0, 7);
+      const payFilter = document.getElementById('payModeFilter')?.value || 'ALL';
+      const labelEl = document.getElementById('periodLabel');
+      if (labelEl) labelEl.textContent = viewScope === 'all' ? 'Showing: All Time' : `Showing: ${selMonth}`;
+
+      const filtered = bills.filter(b => {
         const pd = getBillPaymentDetails(b);
         const bal = Math.max(0, (Number(b.total) || 0) - pd.total_paid);
+        const inMonth = viewScope === 'all' || String(b.date || '').slice(0, 7) === selMonth || pd.payments.some(p => String(p.date || '').slice(0, 7) === selMonth);
+        if (!inMonth) return false;
         if (payFilter === 'PENDING' && bal <= 0) return false;
+        if (payFilter === 'Cash' && pd.cash_paid <= 0) return false;
+        if (payFilter === 'PhonePe' && pd.phonepe_paid <= 0) return false;
+        if (payFilter === 'Split' && !(pd.cash_paid > 0 && pd.phonepe_paid > 0)) return false;
         if (!q) return true;
-        return `${b.customer_name || ''} ${b.customer_phone || ''} ${b.invoice_no || ''} ${b.created_by || ''}`.toLowerCase().includes(q);
+        return `${b.invoice_no || ''} ${b.customer_name || ''} ${b.customer_phone || ''} ${b.created_by || ''} ${pd.mode}`.toLowerCase().includes(q);
       });
-      let sales = 0, collected = 0, cash = 0, phonepe = 0, balTotal = 0;
+
+      let sales = 0, collected = 0, cash = 0, phonepe = 0, balance = 0;
       filtered.forEach(b => {
         const total = Number(b.total) || 0;
         const pd = getBillPaymentDetails(b);
-        sales += total; collected += pd.total_paid; cash += pd.cash_paid; phonepe += pd.phonepe_paid;
-        balTotal += Math.max(0, total - pd.total_paid);
+        sales += total;
+        balance += Math.max(0, total - pd.total_paid);
+        pd.payments.forEach(p => {
+          if (viewScope === 'all' || String(p.date || '').slice(0, 7) === selMonth) {
+            collected += p.amount;
+            if (p.mode === 'PhonePe') phonepe += p.amount; else cash += p.amount;
+          }
+        });
       });
+
       document.getElementById('statCount').textContent = filtered.length;
       document.getElementById('statSales').textContent = `₹${sales.toFixed(0)}`;
       document.getElementById('statCollected').textContent = `₹${collected.toFixed(0)}`;
       document.getElementById('statCash').textContent = `₹${cash.toFixed(0)}`;
       document.getElementById('statPhonePe').textContent = `₹${phonepe.toFixed(0)}`;
-      document.getElementById('statBalance').textContent = `₹${balTotal.toFixed(0)}`;
+      document.getElementById('statBalance').textContent = `₹${balance.toFixed(0)}`;
+
       const body = document.getElementById('historyBody');
       const empty = document.getElementById('historyEmpty');
-      if (!filtered.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
+      if (!filtered.length) { body.innerHTML = ''; empty?.classList.remove('hidden'); return; }
+      empty?.classList.add('hidden');
       body.innerHTML = filtered.map(b => {
         const pd = getBillPaymentDetails(b);
         const total = Number(b.total) || 0;
         const bal = Math.max(0, total - pd.total_paid);
+        const tStr = formatTime12h(b.bill_time, b.created_at);
         return `
           <tr class="hover:bg-slate-50">
-            <td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td>
-            <td class="p-3 text-slate-600">${escapeHtml(formatDateDMY(b.date))}</td>
-            <td class="p-3 font-medium">${escapeHtml(b.customer_name)}</td>
+            <td class="p-3 font-semibold text-indigo-700 whitespace-nowrap">${escapeHtml(b.invoice_no)}</td>
+            <td class="p-3 text-slate-600 whitespace-nowrap"><div>${escapeHtml(formatDateDMY(b.date))}</div>${tStr ? `<div class="text-[10px] text-slate-400">${escapeHtml(tStr)}</div>` : ''}</td>
+            <td class="p-3"><div class="font-medium">${escapeHtml(b.customer_name)}</div><div class="text-xs text-slate-500">${escapeHtml(b.customer_phone || '')}</div></td>
             <td class="p-3 text-xs">${escapeHtml(b.created_by || 'admin')}</td>
             <td class="p-3 text-xs font-semibold">${escapeHtml(pd.mode)}</td>
             <td class="p-3 text-right font-semibold">₹${total.toFixed(0)}</td>
-            <td class="p-3 text-right text-emerald-700 font-semibold">₹${pd.total_paid.toFixed(0)}</td>
+            <td class="p-3 text-right font-semibold text-emerald-700">₹${pd.total_paid.toFixed(0)}</td>
             <td class="p-3 text-right font-semibold ${bal > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${bal.toFixed(0)}</td>
-            <td class="p-3 text-center"><button type="button" onclick="viewBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded"><i class="fa-solid fa-pen-to-square"></i></button></td>
+            <td class="p-3 text-center whitespace-nowrap space-x-1">
+              <button type="button" onclick="openQuickPay('${escapeHtml(b.id)}')" class="px-2.5 py-1 text-xs font-semibold bg-emerald-600 text-white rounded">₹ Pay</button>
+              <button type="button" onclick="viewBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button type="button" onclick="shareWhatsAppById('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-green-50 text-green-700 rounded"><i class="fa-brands fa-whatsapp"></i></button>
+              ${isOwner ? `<button type="button" onclick="deleteBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded"><i class="fa-solid fa-trash"></i></button>` : ''}
+            </td>
           </tr>
         `;
+      }).join('');
+    }
+
+    function openQuickPay(id) {
+      const b = bills.find(x => String(x.id) === String(id));
+      if (!b) return;
+      quickPayBillId = b.id;
+      const pd = getBillPaymentDetails(b);
+      const total = Number(b.total) || 0;
+      const bal = Math.max(0, total - pd.total_paid);
+      document.getElementById('qpSubtitle').textContent = `${b.invoice_no} • ${b.customer_name}`;
+      document.getElementById('qpTotal').textContent = `₹${total.toFixed(0)}`;
+      document.getElementById('qpPaid').textContent = `₹${pd.total_paid.toFixed(0)}`;
+      document.getElementById('qpBalance').textContent = `₹${bal.toFixed(0)}`;
+      document.getElementById('qpDate').value = todayISO();
+      document.getElementById('qpAmount').value = bal > 0 ? bal.toFixed(2) : '';
+      document.getElementById('qpNote').value = bal > 0 ? `Payment #${pd.payments.length + 1}` : '';
+      setQuickPayMode('Cash');
+      document.getElementById('qpHistoryList').innerHTML = pd.payments.length
+        ? pd.payments.map(p => `<div class="flex justify-between text-xs bg-slate-50 border rounded-lg px-2.5 py-2"><div><b>${escapeHtml(formatDateDMY(p.date))}</b> <span class="text-slate-500">${escapeHtml(p.mode)}</span><div class="text-[10px] text-slate-500">By: ${escapeHtml(p.received_by || b.created_by || '—')}</div></div><b class="text-emerald-700">₹${p.amount.toFixed(0)}</b></div>`).join('')
+        : '<p class="text-xs text-slate-400 italic text-center py-2">No payments recorded yet.</p>';
+      document.getElementById('quickPayModal').classList.remove('hidden');
+    }
+
+    function setQuickPayMode(m) {
+      quickPayMode = normalizeSingleMode(m);
+      const cBtn = document.getElementById('qpModeBtn-Cash');
+      const pBtn = document.getElementById('qpModeBtn-PhonePe');
+      if (cBtn) cBtn.className = `py-2 rounded-lg border-2 font-semibold text-xs ${quickPayMode === 'Cash' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200 text-slate-600'}`;
+      if (pBtn) pBtn.className = `py-2 rounded-lg border-2 font-semibold text-xs ${quickPayMode === 'PhonePe' ? 'border-purple-600 bg-purple-50 text-purple-700' : 'border-slate-200 text-slate-600'}`;
+    }
+
+    async function saveQuickPay() {
+      if (quickPayBillId === null) return;
+      const b = bills.find(x => String(x.id) === String(quickPayBillId));
+      if (!b) return;
+      const amount = parseFloat(document.getElementById('qpAmount').value) || 0;
+      if (amount <= 0) { showToast('Enter valid amount!', true); return; }
+      const updated = [...getBillPayments(b), { date: document.getElementById('qpDate').value || todayISO(), time: nowTimeHHMM(), amount, mode: quickPayMode, note: document.getElementById('qpNote').value.trim() || 'Payment', received_by: currentUser ? currentUser.full_name : '' }];
+      const summary = summarizePayments(updated);
+      const total = Number(b.total) || 0;
+      const payload = { advance: summary.total_paid, balance: Math.max(0, total - summary.total_paid), payment_mode: summary.mode, cash_paid: summary.cash_paid, phonepe_paid: summary.phonepe_paid, payments: updated };
+      cacheBillPaymentInfo(b.invoice_no, updated, b.bill_time || '');
+      if (db && !String(b.id).startsWith('local-')) {
+        try { await persistBillToSupabase(payload, b.id); } catch (e) {}
+      }
+      const idx = bills.findIndex(x => String(x.id) === String(b.id));
+      if (idx !== -1) bills[idx] = { ...bills[idx], ...payload };
+      try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
+      closeQuickPay();
+      renderHistory(); renderDailyCollection();
+      if (currentUser?.role === 'owner') renderStaffOrders();
+      showToast(`₹${amount} (${quickPayMode}) saved!`);
+    }
+
+    async function deleteBill(id) {
+      if (currentUser?.role !== 'owner') { showToast('Only Owner can delete bills!', true); return; }
+      if (db && !String(id).startsWith('local-')) {
+        try { await db.from('svd_bills').delete().eq('id', id); } catch (e) {}
+      }
+      bills = bills.filter(b => String(b.id) !== String(id));
+      try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
+      renderHistory(); renderDailyCollection(); renderStaffOrders();
+      showToast('Bill deleted.');
+    }
+
+    function shareWhatsAppById(id) {
+      const b = bills.find(x => String(x.id) === String(id));
+      if (!b) return;
+      const pd = getBillPaymentDetails(b);
+      const msg = `*${settings.brand}*\nInvoice: ${b.invoice_no} | Date: ${formatDateDMY(b.date)}\nCustomer: ${b.customer_name}\nTotal: ₹${b.total} | Paid: ₹${pd.total_paid}\n*Balance Due: ₹${Math.max(0, (Number(b.total) || 0) - pd.total_paid)}*`;
+      const phone = (b.customer_phone || '').replace(/\D/g, '');
+      window.open(phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function shareWhatsAppCurrent() {
+      const t = calcTotals();
+      const msg = `*${settings.brand}*\nInvoice: ${document.getElementById('invNo').value}\nCustomer: ${document.getElementById('custName').value || 'Customer'}\nTotal: ₹${t.total} | Paid: ₹${t.advance} | Balance: ₹${t.balance}`;
+      const phone = (document.getElementById('custPhone').value || '').replace(/\D/g, '');
+      window.open(phone ? `https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    async function fetchUsers() {
+      let rows = [{ id: 1, username: 'admin', full_name: 'Owner (Admin)', role: 'owner' }, { id: 2, username: 'staff', full_name: 'Studio Staff', role: 'staff' }];
+      if (db) {
+        try { const { data } = await db.from('svd_users').select('id, username, full_name, role').order('id'); if (data?.length) rows = data; } catch (e) {}
+      }
+      usersList = rows;
+      const el = document.getElementById('usersBody');
+      if (el) el.innerHTML = rows.map(u => `<tr><td class="p-2.5 font-medium">${escapeHtml(u.full_name)}</td><td class="p-2.5">${escapeHtml(u.username)}</td><td class="p-2.5 text-xs font-semibold">${escapeHtml(u.role)}</td><td class="p-2.5 text-center">${u.username !== currentUser.username ? `<button type="button" onclick="deleteUser(${u.id})" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button>` : 'Active'}</td></tr>`).join('');
+    }
+
+    async function addUserAccount() {
+      const full_name = document.getElementById('newFullName').value.trim();
+      const username = document.getElementById('newUsername').value.trim();
+      const password = document.getElementById('newPassword').value.trim();
+      const role = document.getElementById('newRole').value;
+      if (!full_name || !username || !password || !db) { showToast('Fill all fields!', true); return; }
+      try {
+        await db.from('svd_users').upsert({ username, password, full_name, role }, { onConflict: 'username' });
+        document.getElementById('newFullName').value = ''; document.getElementById('newUsername').value = ''; document.getElementById('newPassword').value = '';
+        fetchUsers(); showToast('Account saved!');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function deleteUser(id) {
+      if (!db) return;
+      try { await db.from('svd_users').delete().eq('id', id); fetchUsers(); showToast('Account deleted.'); } catch (e) {}
+    }
+
+    async function fetchLoginLogs() {
+      let logs = [];
+      if (db) {
+        try { const { data } = await db.from('svd_login_logs').select('*').order('login_time', { ascending: false }).limit(25); if (data) logs = data; } catch (e) {}
+      }
+      const el = document.getElementById('logsBody');
+      if (el) el.innerHTML = logs.map(l => `<tr><td class="p-2">${escapeHtml(l.full_name || '—')}</td><td class="p-2">${escapeHtml(l.username)}</td><td class="p-2 text-xs">${escapeHtml(l.role)}</td><td class="p-2 text-xs text-slate-500">${new Date(l.login_time).toLocaleString('en-IN')}</td></tr>`).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">No logs.</td></tr>';
+    }
+
+    function setStaffScope(s) { staffScope = s === 'all' ? 'all' : 'month'; renderStaffOrders(); }
+    function renderStaffOrders() {
+      const month = document.getElementById('staffMonthFilter').value || todayISO().slice(0, 7);
+      const list = bills.filter(b => staffScope === 'all' || String(b.date || '').slice(0, 7) === month);
+      const cardsEl = document.getElementById('staffCardsContainer');
+      const stats = {};
+      list.forEach(b => {
+        const k = (b.created_by || 'Unknown').trim();
+        if (!stats[k]) stats[k] = { count: 0, sales: 0, paid: 0 };
+        const pd = getBillPaymentDetails(b);
+        stats[k].count++; stats[k].sales += Number(b.total) || 0; stats[k].paid += pd.total_paid;
+      });
+      if (cardsEl) cardsEl.innerHTML = Object.entries(stats).map(([k, v]) => `<div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600"><div class="font-bold text-slate-800 text-sm">${escapeHtml(k)}</div><div class="text-xs text-slate-500 mt-1">${v.count} orders • Sales: <b>₹${v.sales.toFixed(0)}</b> • Paid: <b class="text-emerald-700">₹${v.paid.toFixed(0)}</b></div></div>`).join('');
+      const filtered = selectedStaffFilter === 'ALL' ? list : list.filter(b => (b.created_by || 'Unknown').trim() === selectedStaffFilter);
+      document.getElementById('staffOrdersBody').innerHTML = filtered.map(b => {
+        const pd = getBillPaymentDetails(b);
+        const bal = Math.max(0, (Number(b.total) || 0) - pd.total_paid);
+        return `<tr><td class="p-3 font-semibold text-indigo-700">${escapeHtml(b.invoice_no)}</td><td class="p-3">${escapeHtml(formatDateDMY(b.date))}</td><td class="p-3">${escapeHtml(b.customer_name)}</td><td class="p-3 text-xs">${escapeHtml(b.created_by || '')}</td><td class="p-3 text-xs">${escapeHtml(pd.mode)}</td><td class="p-3 text-right">₹${Number(b.total || 0).toFixed(0)}</td><td class="p-3 text-right text-emerald-700">₹${pd.total_paid.toFixed(0)}</td><td class="p-3 text-right text-red-600">₹${bal.toFixed(0)}</td><td class="p-3 text-center space-x-1"><button type="button" onclick="openQuickPay('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-emerald-600 text-white rounded">₹ Pay</button><button type="button" onclick="viewBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 rounded">Edit</button><button type="button" onclick="deleteBill('${escapeHtml(b.id)}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded"><i class="fa-solid fa-trash"></i></button></td></tr>`;
       }).join('');
     }
 
@@ -1598,9 +1834,27 @@
       const blob = new Blob([JSON.stringify({ bills, salaries, frameStock }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `svd-backup-${todayISO()}.json`; a.click();
     }
+    function importBackup(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data)) bills = data;
+          else if (data && Array.isArray(data.bills)) {
+            bills = data.bills;
+            if (Array.isArray(data.salaries)) salaries = data.salaries;
+            if (Array.isArray(data.frameStock)) frameStock = data.frameStock;
+          }
+          try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (err) {}
+          renderHistory(); renderDailyCollection(); renderFrameStock();
+          showToast('Backup imported!');
+        } catch (err) { showToast('Invalid backup file.', true); }
+      };
+      reader.readAsText(file);
+    }
     function closeQuickPay() { document.getElementById('quickPayModal').classList.add('hidden'); }
-    function setQuickPayMode(m) { quickPayMode = normalizeSingleMode(m); }
-    async function saveQuickPay() { closeQuickPay(); }
 
     try {
       const u = JSON.parse(sessionStorage.getItem('svd_current_user') || 'null');
