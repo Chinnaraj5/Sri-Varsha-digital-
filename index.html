@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -617,8 +618,8 @@
           </div>
         </div>
 
-        <!-- Salary Summary Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Salary Summary Cards (5 cards: Salary Due without Hold + separate Held card) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Salary Due</p>
             <p id="salStatTarget" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p>
@@ -633,6 +634,11 @@
             <p class="text-xs text-slate-500 uppercase font-semibold">Pending Salary</p>
             <p id="salStatPending" class="text-2xl font-bold text-red-600 mt-1">₹0</p>
             <p id="salStatPendingNote" class="text-[11px] font-semibold text-red-500 mt-1">Remaining to pay</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-amber-500">
+            <p class="text-xs text-slate-500 uppercase font-semibold"><i class="fa-solid fa-piggy-bank mr-1"></i>Held (With Owner)</p>
+            <p id="salStatHeld" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Keep with owner balance</p>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600">
             <p class="text-xs text-slate-500 uppercase font-semibold">Cash vs PhonePe</p>
@@ -678,13 +684,14 @@
               <select id="salMode" class="w-full mt-1 px-2.5 py-2 border rounded-lg text-sm bg-white font-medium">
                 <option value="Cash">Cash</option>
                 <option value="PhonePe">PhonePe</option>
+                <option value="Hold">Hold (With Owner)</option>
               </select>
             </div>
           </div>
           <div class="flex flex-wrap items-end gap-3">
             <div class="flex-1 min-w-[200px]">
               <label class="text-xs font-medium text-slate-500">Note / Type (Optional)</label>
-              <input id="salNote" type="text" placeholder="e.g. December Salary / Advance / Bonus" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+              <input id="salNote" type="text" placeholder="e.g. December Salary / Advance / Held with owner" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
             </div>
             <button type="button" id="saveSalaryBtn" onclick="saveSalary()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2 rounded-lg shadow text-sm">
               <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Salary Payment
@@ -999,13 +1006,9 @@
     function formatPendingMonths(pending, target, oldPendingMonths = 0) {
       if (pending <= 0) return '';
       let months = 0;
-      if (target > 0) {
-        months = Number((pending / target).toFixed(1));
-      } else if (oldPendingMonths > 0) {
-        months = oldPendingMonths;
-      } else {
-        return '';
-      }
+      if (target > 0) months = Number((pending / target).toFixed(1));
+      else if (oldPendingMonths > 0) months = oldPendingMonths;
+      else return '';
       return months === 1 ? '1 month pending' : `${months} months pending`;
     }
 
@@ -2238,7 +2241,7 @@
       }).join('');
     }
 
-    // --- STAFF SALARIES LOGIC (SALARY DAY + START DATE + OLD PENDING + PENDING MONTHS + SUPABASE SYNC) ---
+    // --- STAFF SALARIES LOGIC (WITH HOLD MODE + SECOND OWNER + SALARY DAY + OLD PENDING) ---
     function updateStaffNameSuggestions() {
       const dl = document.getElementById('staffNameSuggestions');
       if (!dl) return;
@@ -2354,7 +2357,8 @@
       const pay_date = document.getElementById('salDate').value || todayISO();
       const pay_time = document.getElementById('salTime').value || nowTimeHHMM();
       const amount = parseFloat(document.getElementById('salAmount').value) || 0;
-      const mode = normalizeSingleMode(document.getElementById('salMode').value);
+      const rawMode = String(document.getElementById('salMode').value || 'Cash');
+      const mode = rawMode === 'Hold' ? 'Hold' : normalizeSingleMode(rawMode);
       const note = (document.getElementById('salNote').value || '').trim();
 
       if (!staff_name) { showToast('Please enter Staff Name!', true); return; }
@@ -2370,7 +2374,7 @@
         pay_time,
         amount,
         mode,
-        note: note || 'Salary',
+        note: note || (mode === 'Hold' ? 'Held with owner' : 'Salary'),
         paid_by: currentUser ? currentUser.full_name : 'Owner (Admin)'
       };
 
@@ -2379,7 +2383,9 @@
         const { data, error } = await db.from('svd_salaries').insert([payload]).select();
         if (error) throw error;
         if (data && data[0]) salaries.unshift(data[0]);
-        showToast(`₹${amount} salary saved to Cloud for ${staff_name}!`);
+        showToast(mode === 'Hold'
+          ? `₹${amount} Hold (With Owner) saved for ${staff_name}!`
+          : `₹${amount} salary saved to Cloud for ${staff_name}!`);
       } catch (err) {
         payload.id = 'local-sal-' + Date.now();
         salaries.unshift(payload);
@@ -2435,6 +2441,7 @@
           total: 0,
           cash: 0,
           phonepe: 0,
+          held: 0,
           count: 0,
           target: meta.target,
           salary_day: meta.salary_day,
@@ -2449,21 +2456,26 @@
       periodRows.forEach(s => {
         const amt = Number(s.amount) || 0;
         const name = (s.staff_name || 'Unknown').trim();
-        grandTotalPaid += amt;
+        const m = String(s.mode || 'Cash');
         if (!byStaff[name]) {
           const meta = getStaffSalaryMeta(name);
           const dueMonths = calcDueMonthsForStaff(name, salaryScope, selectedMonth);
           byStaff[name] = {
-            name, total: 0, cash: 0, phonepe: 0, count: 0,
+            name, total: 0, cash: 0, phonepe: 0, held: 0, count: 0,
             target: meta.target, salary_day: meta.salary_day,
             old_pending_amount: meta.old_pending_amount, old_pending_months: meta.old_pending_months,
             dueMonths, dueAmount: (meta.target * dueMonths) + meta.old_pending_amount
           };
         }
-        byStaff[name].total += amt;
-        byStaff[name].count += 1;
-        if (normalizeSingleMode(s.mode) === 'PhonePe') byStaff[name].phonepe += amt;
-        else byStaff[name].cash += amt;
+        if (m === 'Hold') {
+          byStaff[name].held += amt;
+        } else {
+          grandTotalPaid += amt;
+          byStaff[name].total += amt;
+          byStaff[name].count += 1;
+          if (normalizeSingleMode(m) === 'PhonePe') byStaff[name].phonepe += amt;
+          else byStaff[name].cash += amt;
+        }
       });
 
       const staffNames = Object.keys(byStaff).sort((a, b) => {
@@ -2486,7 +2498,7 @@
         const staffBtns = staffNames.map(name => {
           const st = byStaff[name];
           const active = selectedSalaryStaff === name;
-          const pending = Math.max(0, st.dueAmount - st.total);
+          const pending = Math.max(0, (st.dueAmount + st.held) - st.total);
           let pendingMonthsText = '';
           if (pending > 0) {
             if (st.target > 0) pendingMonthsText = ` · ${Number((pending / st.target).toFixed(1))} mo`;
@@ -2496,10 +2508,13 @@
           const badge = pending > 0
             ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-500/90 text-white text-[10px]">Due ₹${pending.toFixed(0)}${pendingMonthsText}</span>`
             : '';
+          const holdBadge = (st.held > 0 && pending > 0)
+            ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">Hold ₹${st.held.toFixed(0)}</span>`
+            : '';
           return `
             <button type="button" onclick="selectSalaryTab('${safeJs}')"
               class="px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${active ? 'bg-emerald-600 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
-              <i class="fa-solid ${name === 'Second Owner' ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>${escapeHtml(st.name)} <span class="opacity-85">(₹${st.total.toFixed(0)})</span>${badge}
+              <i class="fa-solid ${name === 'Second Owner' ? 'fa-crown text-amber-300' : 'fa-user-tie'}"></i>${escapeHtml(st.name)} <span class="opacity-85">(₹${st.total.toFixed(0)})</span>${badge}${holdBadge}
             </button>`;
         }).join('');
         tabsEl.innerHTML = allBtn + staffBtns;
@@ -2523,27 +2538,36 @@
         ? periodRows
         : periodRows.filter(s => (s.staff_name || 'Unknown').trim() === selectedSalaryStaff);
 
-      let totalPaid = 0, cashPaid = 0, phonepePaid = 0;
+      let totalPaid = 0, cashPaid = 0, phonepePaid = 0, heldAmount = 0;
       tabRows.forEach(s => {
         const amt = Number(s.amount) || 0;
-        totalPaid += amt;
-        if (normalizeSingleMode(s.mode) === 'PhonePe') phonepePaid += amt;
-        else cashPaid += amt;
+        const m = String(s.mode || 'Cash');
+        if (m === 'Hold') {
+          heldAmount += amt;
+        } else {
+          totalPaid += amt;
+          if (normalizeSingleMode(m) === 'PhonePe') phonepePaid += amt;
+          else cashPaid += amt;
+        }
       });
 
       const activeSt = selectedSalaryStaff === 'ALL' ? null : byStaff[selectedSalaryStaff];
       const dueAmount = selectedSalaryStaff === 'ALL' ? grandTotalDue : (activeSt ? activeSt.dueAmount : 0);
-      const pendingAmount = Math.max(0, dueAmount - totalPaid);
+      const totalDueWithHold = dueAmount + heldAmount;
+      const pendingAmount = Math.max(0, totalDueWithHold - totalPaid);
+      // Remaining held amount after paying salary due + held amount
+      const paidTowardsHold = Math.max(0, totalPaid - dueAmount);
+      const remainingHeldAmount = Math.max(0, heldAmount - paidTowardsHold);
 
       let targetNote = 'As per Salary Day + Old Due';
       let pendingMonthsNote = 'Set salary target or old due above';
       if (selectedSalaryStaff === 'ALL') {
         targetNote = salaryScope === 'all' ? 'All due cycles + old due' : `Due in ${formatMonthName(selectedMonth)} + old due`;
-        if (dueAmount > 0) {
+        if (dueAmount > 0 || heldAmount > 0) {
           if (pendingAmount > 0) {
             const totalPendingMo = staffNames.reduce((sum, n) => {
               const st = byStaff[n];
-              const p = Math.max(0, st.dueAmount - st.total);
+              const p = Math.max(0, (st.dueAmount + st.held) - st.total);
               if (p <= 0) return sum;
               if (st.target > 0) return sum + (p / st.target);
               return sum + (st.old_pending_months || 0);
@@ -2556,11 +2580,11 @@
             pendingMonthsNote = 'All due salaries paid!';
           }
         }
-      } else if (activeSt && (activeSt.target > 0 || activeSt.old_pending_amount > 0)) {
+      } else if (activeSt && (activeSt.target > 0 || activeSt.old_pending_amount > 0 || heldAmount > 0)) {
         const oldTxt = activeSt.old_pending_amount > 0 ? ` + Old ₹${activeSt.old_pending_amount.toFixed(0)}` : '';
         targetNote = activeSt.target > 0
           ? `₹${activeSt.target.toFixed(0)}/mo · Day ${activeSt.salary_day} (${activeSt.dueMonths} mo due)${oldTxt}`
-          : `Old Pending: ₹${activeSt.old_pending_amount.toFixed(0)}`;
+          : (activeSt.old_pending_amount > 0 ? `Old Pending: ₹${activeSt.old_pending_amount.toFixed(0)}` : 'Hold balance added to pending');
         if (pendingAmount > 0) {
           pendingMonthsNote = formatPendingMonths(pendingAmount, activeSt.target, activeSt.old_pending_months) || 'Pending amount due';
         } else if (activeSt.dueMonths === 0 && activeSt.old_pending_amount === 0) {
@@ -2569,7 +2593,11 @@
           pendingMonthsNote = 'Salary fully paid!';
         }
       }
+      if (remainingHeldAmount > 0 && pendingAmount > 0) {
+        pendingMonthsNote += ` (incl. ₹${remainingHeldAmount.toFixed(0)} held)`;
+      }
 
+      const paidEntriesCount = tabRows.filter(s => String(s.mode || 'Cash') !== 'Hold').length;
       document.getElementById('salStatTargetLabel').textContent =
         selectedSalaryStaff === 'ALL' ? 'Total Salary Due' : `${selectedSalaryStaff} — Salary Due`;
       document.getElementById('salStatTarget').textContent = `₹${dueAmount.toFixed(0)}`;
@@ -2579,9 +2607,10 @@
       document.getElementById('salFormHeading').textContent =
         selectedSalaryStaff === 'ALL' ? 'Record Staff Salary / Advance' : `Add Salary / Advance for ${selectedSalaryStaff}`;
       document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
-      document.getElementById('salStatCount').textContent = `${tabRows.length} payment${tabRows.length !== 1 ? 's' : ''}`;
+      document.getElementById('salStatCount').textContent = `${paidEntriesCount} payment${paidEntriesCount !== 1 ? 's' : ''}`;
       document.getElementById('salStatPending').textContent = `₹${pendingAmount.toFixed(0)}`;
       document.getElementById('salStatPendingNote').textContent = pendingMonthsNote;
+      document.getElementById('salStatHeld').textContent = `₹${remainingHeldAmount.toFixed(0)}`;
       document.getElementById('salStatCash').textContent = `₹${cashPaid.toFixed(0)}`;
       document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
 
@@ -2599,7 +2628,11 @@
       empty.classList.add('hidden');
       body.innerHTML = filtered.map((s, i) => {
         const tStr = formatTime12h(s.pay_time);
-        const mode = normalizeSingleMode(s.mode);
+        const rawM = String(s.mode || 'Cash');
+        const mode = rawM === 'Hold' ? 'Hold (With Owner)' : normalizeSingleMode(rawM);
+        const modeClass = rawM === 'Hold'
+          ? 'bg-amber-100 text-amber-800'
+          : (mode === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700');
         return `
           <tr class="hover:bg-slate-50">
             <td class="p-3 text-slate-500 text-xs">${i + 1}</td>
@@ -2609,7 +2642,7 @@
             </td>
             <td class="p-3 font-semibold text-slate-800">${escapeHtml(s.staff_name)}</td>
             <td class="p-3 text-xs text-slate-600">${escapeHtml(s.note || 'Salary')}</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${mode === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(mode)}</span></td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${modeClass}">${escapeHtml(mode)}</span></td>
             <td class="p-3 text-right font-bold text-indigo-900">₹${(Number(s.amount) || 0).toFixed(0)}</td>
             <td class="p-3 text-center"><button type="button" onclick="deleteSalary('${escapeHtml(s.id)}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100" title="Delete"><i class="fa-solid fa-trash"></i></button></td>
           </tr>
@@ -2827,7 +2860,7 @@
         if (usersErr) throw new Error('svd_users: ' + usersErr.message);
         const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
         if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including old_pending_amount & old_pending_months) ready!</span>';
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including Hold mode & old_pending) ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${escapeHtml(err.message)}</span>`;
       }
@@ -2886,3 +2919,4 @@
   </script>
 </body>
 </html>
+```
