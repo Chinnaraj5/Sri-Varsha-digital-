@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1320,8 +1319,8 @@
           showToast('Bill updated in Cloud!');
         } else {
           bills.unshift(savedRow);
-          deductFramesForBillItems(bill.items);
-          showToast('New bill saved to Cloud!');
+          await deductFramesForBillItems(bill.items);
+          showToast('New bill saved to Cloud & frame stock updated!');
         }
       } catch (e) {
         if (isEdit) {
@@ -1330,22 +1329,84 @@
           showToast('Updated locally.');
         } else {
           bill.id = 'local-' + Date.now(); bill.created_at = new Date().toISOString();
-          bills.unshift(bill); deductFramesForBillItems(bill.items);
-          showToast('Saved locally.');
+          bills.unshift(bill); await deductFramesForBillItems(bill.items);
+          showToast('Saved locally & frame stock updated.');
         }
+      } finally {
+        btn.disabled = false;
       }
       try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
-      btn.disabled = false; editingBillId = null; viewingBillStaff = ''; updateSaveButtonUI();
-      renderHistory(); renderDailyCollection(); if (currentUser?.role === 'owner') renderStaffOrders(); setNextInvoiceNo();
+      resetBill(); renderHistory(); renderDailyCollection();
+      if (currentUser?.role === 'owner') renderStaffOrders();
     }
 
-    // Frame Stock
-    function setFrameTypeFilter(type) {
-      frameTypeFilter = type;
-      ['ALL', 'Normal', 'Mount'].forEach(t => {
-        const b = document.getElementById('frameFilter-' + t);
-        if (b) b.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold ${t === type ? 'bg-indigo-900 text-white' : 'bg-slate-100 text-slate-700'}`;
+    async function deductFramesForBillItems(billItems) {
+      if (!Array.isArray(billItems) || !billItems.length) return;
+      if (!frameStock.length) await fetchFrameStock();
+      if (!frameStock.length) return;
+
+      let changed = false;
+      const updates = [];
+
+      billItems.forEach(it => {
+        const rawDesc = String(it?.desc || '').trim();
+        const desc = rawDesc.toLowerCase();
+        if (!desc.includes('frame')) return;
+
+        const type = desc.includes('mount') ? 'Mount' : 'Normal';
+        const sizeMatch = desc.match(/(\d+\s*x\s*\d+)/i);
+        const normSize = sizeMatch ? sizeMatch[1].toLowerCase().replace(/\s+/g, '') : '';
+        const qty = Math.max(1, Number(it?.qty) || 1);
+
+        let target = frameStock.find(f => {
+          const fType = f.frame_type === 'Mount' ? 'Mount' : 'Normal';
+          const fSize = String(f.frame_size || '').toLowerCase().replace(/\s+/g, '');
+          return fType === type && normSize && (fSize === normSize || fSize.includes(normSize));
+        });
+
+        if (!target && normSize) {
+          target = frameStock.find(f => String(f.frame_size || '').toLowerCase().replace(/\s+/g, '').includes(normSize));
+        }
+
+        if (target) {
+          const nextQty = Math.max(0, (Number(target.quantity) || 0) - qty);
+          target.quantity = nextQty;
+          target.updated_at = new Date().toISOString();
+          changed = true;
+          updates.push(target);
+        }
       });
+
+      if (!changed) return;
+
+      try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
+
+      if (db) {
+        for (const target of updates) {
+          try {
+            if (target.id && !String(target.id).startsWith('local-') && !String(target.id).startsWith('db-')) {
+              const { error } = await db
+                .from('svd_frame_stock')
+                .update({ quantity: target.quantity, updated_at: target.updated_at })
+                .eq('id', target.id);
+              if (error && target.frame_size) {
+                await db
+                  .from('svd_frame_stock')
+                  .update({ quantity: target.quantity, updated_at: target.updated_at })
+                  .eq('frame_size', target.frame_size);
+              }
+            } else if (target.frame_size) {
+              await db
+                .from('svd_frame_stock')
+                .update({ quantity: target.quantity, updated_at: target.updated_at })
+                .eq('frame_size', target.frame_size);
+            }
+          } catch (e) {
+            console.warn('Frame stock deduction sync failed:', e);
+          }
+        }
+      }
+
       renderFrameStock();
     }
     async function fetchFrameStock() {
