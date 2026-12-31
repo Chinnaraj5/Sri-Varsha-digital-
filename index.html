@@ -582,19 +582,29 @@
           <div id="salaryStaffTabs" class="flex items-center gap-2 min-w-max"></div>
         </div>
 
-        <!-- Set Monthly Fixed Salary Bar (Supabase synced!) -->
+        <!-- Set Monthly Fixed Salary & Salary Day Bar (Supabase synced!) -->
         <div id="monthlyTargetBox" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="text-sm font-bold text-indigo-900">
-              <i class="fa-solid fa-sliders mr-1.5"></i><span id="targetStaffLabel">Staff</span> — Monthly Salary Target
+              <i class="fa-solid fa-sliders mr-1.5"></i><span id="targetStaffLabel">Staff</span> — Monthly Salary & Salary Day
             </p>
-            <p class="text-xs text-indigo-700">Fixed monthly salary ikkada save chesthe Supabase lo sync ayyi Pending Salary & Months calculate avtundhi.</p>
+            <p class="text-xs text-indigo-700">Set chesina Salary Day roju automatic ga Pending Salary lo add avtundhi.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-sm font-bold text-slate-700">₹</span>
-            <input id="salTargetInput" type="number" min="0" step="100" placeholder="e.g. 15000" class="w-32 px-3 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-semibold text-slate-600">Salary ₹</span>
+              <input id="salTargetInput" type="number" min="0" step="100" placeholder="15000" class="w-28 px-2.5 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-semibold text-slate-600">Day (1-31)</span>
+              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-16 px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-sm font-bold text-center outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-semibold text-slate-600">Start</span>
+              <input id="salStartDateInput" type="date" class="px-2 py-1.5 border border-indigo-300 bg-white rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
             <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
-              Save Target
+              Save
             </button>
           </div>
         </div>
@@ -602,9 +612,9 @@
         <!-- Salary Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
-            <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Monthly Salary Target</p>
+            <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Salary Due</p>
             <p id="salStatTarget" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p>
-            <p class="text-[11px] text-slate-400 mt-1">Fixed salary set</p>
+            <p id="salStatTargetNote" class="text-[11px] text-slate-400 mt-1">As per Salary Day</p>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTotalLabel">Total Paid</p>
@@ -910,6 +920,9 @@
     let salaryTargets = {};
     try { salaryTargets = JSON.parse(localStorage.getItem('svd_salary_targets') || '{}') || {}; } catch (e) {}
 
+    let salaryMeta = {};
+    try { salaryMeta = JSON.parse(localStorage.getItem('svd_salary_meta') || '{}') || {}; } catch (e) {}
+
     let settings = {
       brand: 'Sri Varsha Digital',
       tagline: 'Photo Studio & Flex Printing',
@@ -979,6 +992,49 @@
       if (target <= 0 || pending <= 0) return '';
       const months = Number((pending / target).toFixed(1));
       return months === 1 ? '1 month pending' : `${months} months pending`;
+    }
+
+    function getStaffSalaryMeta(name) {
+      const m = salaryMeta[name] || {};
+      return {
+        target: Number(m.target ?? salaryTargets[name] ?? 0) || 0,
+        salary_day: Math.min(31, Math.max(1, parseInt(m.salary_day, 10) || 1)),
+        start_date: m.start_date || todayISO()
+      };
+    }
+
+    function calcDueMonthsForStaff(name, scope, selectedMonth) {
+      const meta = getStaffSalaryMeta(name);
+      if (meta.target <= 0) return 0;
+
+      const today = new Date();
+      const tY = today.getFullYear(), tM = today.getMonth() + 1, tD = today.getDate();
+
+      const dueDateForMonth = (y, m) => {
+        const lastDay = new Date(y, m, 0).getDate();
+        return new Date(y, m - 1, Math.min(meta.salary_day, lastDay));
+      };
+
+      const startParts = String(meta.start_date || todayISO()).split('-').map(Number);
+      const startDate = new Date(startParts[0], (startParts[1] || 1) - 1, startParts[2] || 1);
+      const todayDate = new Date(tY, tM - 1, tD);
+
+      if (scope === 'month') {
+        const [y, m] = (selectedMonth || todayISO().slice(0, 7)).split('-').map(Number);
+        const dueDate = dueDateForMonth(y, m);
+        return (dueDate <= todayDate && dueDate >= startDate) ? 1 : 0;
+      }
+
+      let count = 0;
+      let y = startDate.getFullYear(), m = startDate.getMonth() + 1;
+      for (let guard = 0; guard < 120; guard++) {
+        const dueDate = dueDateForMonth(y, m);
+        if (dueDate > todayDate) break;
+        if (dueDate >= startDate) count++;
+        m++;
+        if (m > 12) { m = 1; y++; }
+      }
+      return count;
     }
 
     function offsetISO(days) {
@@ -2155,7 +2211,7 @@
       }).join('');
     }
 
-    // --- STAFF SALARIES LOGIC (SUPABASE SYNCED TARGETS + SECOND OWNER TAB + PENDING MONTHS) ---
+    // --- STAFF SALARIES LOGIC (SALARY DAY + START DATE + PENDING MONTHS + SUPABASE SYNC) ---
     function updateStaffNameSuggestions() {
       const dl = document.getElementById('staffNameSuggestions');
       if (!dl) return;
@@ -2176,11 +2232,17 @@
     async function saveMonthlySalaryTarget() {
       if (selectedSalaryStaff === 'ALL') return;
       const val = Math.max(0, parseFloat(document.getElementById('salTargetInput').value) || 0);
+      const day = Math.min(31, Math.max(1, parseInt(document.getElementById('salDayInput').value, 10) || 1));
+      const start_date = document.getElementById('salStartDateInput').value || todayISO();
       const btn = document.getElementById('saveTargetBtn');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
 
       salaryTargets[selectedSalaryStaff] = val;
-      try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); } catch (e) {}
+      salaryMeta[selectedSalaryStaff] = { target: val, salary_day: day, start_date };
+      try {
+        localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets));
+        localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta));
+      } catch (e) {}
 
       if (db) {
         try {
@@ -2190,20 +2252,22 @@
               {
                 staff_name: selectedSalaryStaff,
                 monthly_target: val,
+                salary_day: day,
+                start_date,
                 updated_at: new Date().toISOString()
               },
               { onConflict: 'staff_name' }
             );
           if (error) throw error;
-          showToast(`Monthly salary ₹${val.toFixed(0)} Supabase lo save ayyindhi (${selectedSalaryStaff})!`);
+          showToast(`${selectedSalaryStaff}: ₹${val.toFixed(0)} (Day ${day}) Supabase lo save ayyindhi!`);
         } catch (err) {
           showToast('Supabase error: ' + err.message, true);
         }
       } else {
-        showToast(`Monthly salary ₹${val.toFixed(0)} saved locally for ${selectedSalaryStaff}.`);
+        showToast(`${selectedSalaryStaff}: ₹${val.toFixed(0)} (Day ${day}) saved locally.`);
       }
 
-      if (btn) { btn.disabled = false; btn.textContent = 'Save Target'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
       renderSalaries();
     }
 
@@ -2226,10 +2290,22 @@
 
         if (!targetErr && Array.isArray(targetData)) {
           salaryTargets = {};
+          salaryMeta = {};
           targetData.forEach(row => {
-            if (row.staff_name) salaryTargets[row.staff_name] = Number(row.monthly_target) || 0;
+            if (row.staff_name) {
+              const t = Number(row.monthly_target) || 0;
+              salaryTargets[row.staff_name] = t;
+              salaryMeta[row.staff_name] = {
+                target: t,
+                salary_day: Math.min(31, Math.max(1, parseInt(row.salary_day, 10) || 1)),
+                start_date: row.start_date || todayISO()
+              };
+            }
           });
-          try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); } catch (e) {}
+          try {
+            localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets));
+            localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta));
+          } catch (e) {}
         }
       } catch (err) {
         try { salaries = JSON.parse(localStorage.getItem('svd_salaries_cache') || '[]'); } catch (e) { salaries = []; }
@@ -2313,19 +2389,39 @@
       allStaffSet.add('Second Owner');
       usersList.forEach(u => { if (u.full_name && u.role !== 'owner') allStaffSet.add(u.full_name.trim()); });
       Object.keys(salaryTargets).forEach(n => { if (n) allStaffSet.add(n); });
+      Object.keys(salaryMeta).forEach(n => { if (n) allStaffSet.add(n); });
       periodRows.forEach(s => { if (s.staff_name) allStaffSet.add(s.staff_name.trim()); });
 
       const byStaff = {};
       allStaffSet.forEach(name => {
-        byStaff[name] = { name, total: 0, cash: 0, phonepe: 0, count: 0, target: Number(salaryTargets[name]) || 0 };
+        const meta = getStaffSalaryMeta(name);
+        const dueMonths = calcDueMonthsForStaff(name, salaryScope, selectedMonth);
+        byStaff[name] = {
+          name,
+          total: 0,
+          cash: 0,
+          phonepe: 0,
+          count: 0,
+          target: meta.target,
+          salary_day: meta.salary_day,
+          dueMonths,
+          dueAmount: meta.target * dueMonths
+        };
       });
 
-      let grandTotalPaid = 0, grandTotalTarget = 0;
+      let grandTotalPaid = 0, grandTotalDue = 0;
       periodRows.forEach(s => {
         const amt = Number(s.amount) || 0;
         const name = (s.staff_name || 'Unknown').trim();
         grandTotalPaid += amt;
-        if (!byStaff[name]) byStaff[name] = { name, total: 0, cash: 0, phonepe: 0, count: 0, target: Number(salaryTargets[name]) || 0 };
+        if (!byStaff[name]) {
+          const meta = getStaffSalaryMeta(name);
+          const dueMonths = calcDueMonthsForStaff(name, salaryScope, selectedMonth);
+          byStaff[name] = {
+            name, total: 0, cash: 0, phonepe: 0, count: 0,
+            target: meta.target, salary_day: meta.salary_day, dueMonths, dueAmount: meta.target * dueMonths
+          };
+        }
         byStaff[name].total += amt;
         byStaff[name].count += 1;
         if (normalizeSingleMode(s.mode) === 'PhonePe') byStaff[name].phonepe += amt;
@@ -2337,7 +2433,7 @@
         if (b === 'Second Owner') return 1;
         return byStaff[b].total - byStaff[a].total;
       });
-      staffNames.forEach(n => { grandTotalTarget += byStaff[n].target; });
+      staffNames.forEach(n => { grandTotalDue += byStaff[n].dueAmount; });
 
       if (selectedSalaryStaff !== 'ALL' && !byStaff[selectedSalaryStaff]) selectedSalaryStaff = 'ALL';
 
@@ -2352,7 +2448,7 @@
         const staffBtns = staffNames.map(name => {
           const st = byStaff[name];
           const active = selectedSalaryStaff === name;
-          const pending = Math.max(0, st.target - st.total);
+          const pending = Math.max(0, st.dueAmount - st.total);
           const pendingMonthsText = st.target > 0 && pending > 0
             ? ` · ${Number((pending / st.target).toFixed(1))} mo`
             : '';
@@ -2374,8 +2470,11 @@
         targetBox.classList.add('hidden');
       } else {
         targetBox.classList.remove('hidden');
+        const meta = getStaffSalaryMeta(selectedSalaryStaff);
         document.getElementById('targetStaffLabel').textContent = selectedSalaryStaff;
-        document.getElementById('salTargetInput').value = salaryTargets[selectedSalaryStaff] || '';
+        document.getElementById('salTargetInput').value = meta.target || '';
+        document.getElementById('salDayInput').value = meta.salary_day || 1;
+        document.getElementById('salStartDateInput').value = meta.start_date || todayISO();
       }
 
       const tabRows = selectedSalaryStaff === 'ALL'
@@ -2390,30 +2489,41 @@
         else cashPaid += amt;
       });
 
-      const targetAmount = selectedSalaryStaff === 'ALL' ? grandTotalTarget : (Number(salaryTargets[selectedSalaryStaff]) || 0);
-      const pendingAmount = Math.max(0, targetAmount - totalPaid);
+      const activeSt = selectedSalaryStaff === 'ALL' ? null : byStaff[selectedSalaryStaff];
+      const dueAmount = selectedSalaryStaff === 'ALL' ? grandTotalDue : (activeSt ? activeSt.dueAmount : 0);
+      const pendingAmount = Math.max(0, dueAmount - totalPaid);
 
-      let pendingMonthsNote = 'Set target above to track';
-      if (targetAmount > 0) {
-        if (pendingAmount > 0) {
-          if (selectedSalaryStaff === 'ALL') {
+      let targetNote = 'As per Salary Day';
+      let pendingMonthsNote = 'Set salary target above to track';
+      if (selectedSalaryStaff === 'ALL') {
+        targetNote = salaryScope === 'all' ? 'All due cycles till today' : `Due in ${formatMonthName(selectedMonth)}`;
+        if (dueAmount > 0) {
+          if (pendingAmount > 0) {
             const totalPendingMo = staffNames.reduce((sum, n) => {
               const st = byStaff[n];
-              return sum + (st.target > 0 ? Math.max(0, (st.target - st.total) / st.target) : 0);
+              return sum + (st.target > 0 ? Math.max(0, (st.dueAmount - st.total) / st.target) : 0);
             }, 0);
             const roundedMo = Number(totalPendingMo.toFixed(1));
             pendingMonthsNote = roundedMo === 1 ? '1 month pending (combined)' : `${roundedMo} months pending (combined)`;
           } else {
-            pendingMonthsNote = formatPendingMonths(pendingAmount, targetAmount);
+            pendingMonthsNote = 'All due salaries paid!';
           }
+        }
+      } else if (activeSt && activeSt.target > 0) {
+        targetNote = `₹${activeSt.target.toFixed(0)}/mo · Day ${activeSt.salary_day} (${activeSt.dueMonths} cycle${activeSt.dueMonths !== 1 ? 's' : ''} due)`;
+        if (pendingAmount > 0) {
+          pendingMonthsNote = formatPendingMonths(pendingAmount, activeSt.target);
+        } else if (activeSt.dueMonths === 0) {
+          pendingMonthsNote = `Not due yet (Salary Day: ${activeSt.salary_day})`;
         } else {
           pendingMonthsNote = 'Salary fully paid!';
         }
       }
 
       document.getElementById('salStatTargetLabel').textContent =
-        selectedSalaryStaff === 'ALL' ? 'Total Monthly Salary Target' : `${selectedSalaryStaff} — Monthly Salary`;
-      document.getElementById('salStatTarget').textContent = `₹${targetAmount.toFixed(0)}`;
+        selectedSalaryStaff === 'ALL' ? 'Total Salary Due' : `${selectedSalaryStaff} — Salary Due`;
+      document.getElementById('salStatTarget').textContent = `₹${dueAmount.toFixed(0)}`;
+      document.getElementById('salStatTargetNote').textContent = targetNote;
       document.getElementById('salStatTotalLabel').textContent =
         selectedSalaryStaff === 'ALL' ? 'Total Paid (All Staff)' : `${selectedSalaryStaff} — Total Paid`;
       document.getElementById('salFormHeading').textContent =
@@ -2661,20 +2771,20 @@
         if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
         const { error: salErr } = await db.from('svd_salaries').select('id').limit(1);
         if (salErr) throw new Error('svd_salaries: ' + salErr.message);
-        const { error: tgtErr } = await db.from('svd_salary_targets').select('staff_name').limit(1);
+        const { error: tgtErr } = await db.from('svd_salary_targets').select('staff_name, salary_day, start_date').limit(1);
         if (tgtErr) throw new Error('svd_salary_targets: ' + tgtErr.message);
         const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
         if (usersErr) throw new Error('svd_users: ' + usersErr.message);
         const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
         if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including svd_salaries & svd_salary_targets) ready!</span>';
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including salary_day & start_date) ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${escapeHtml(err.message)}</span>`;
       }
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify({ bills, salaries, salaryTargets }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ bills, salaries, salaryTargets, salaryMeta }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `sri-varsha-backup-${todayISO()}.json`;
@@ -2698,6 +2808,10 @@
             if (imported.salaryTargets && typeof imported.salaryTargets === 'object') {
               salaryTargets = { ...salaryTargets, ...imported.salaryTargets };
               try { localStorage.setItem('svd_salary_targets', JSON.stringify(salaryTargets)); } catch (err) {}
+            }
+            if (imported.salaryMeta && typeof imported.salaryMeta === 'object') {
+              salaryMeta = { ...salaryMeta, ...imported.salaryMeta };
+              try { localStorage.setItem('svd_salary_meta', JSON.stringify(salaryMeta)); } catch (err) {}
             }
             try {
               localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
