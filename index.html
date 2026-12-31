@@ -1220,10 +1220,55 @@
       document.getElementById('pCustPhone').textContent = document.getElementById('custPhone').value || '';
       document.getElementById('pTakenBy').textContent = viewingBillStaff || (currentUser ? currentUser.full_name : '—');
       const t = calcTotals();
+      const activePayments = normalizePaymentsList(payments);
+
+      const modeLabel = t.advance <= 0 ? 'Unpaid' : (t.mode === 'Split' ? 'Cash + PhonePe' : t.mode);
+      const modeColor = t.advance <= 0
+        ? 'text-slate-500'
+        : (t.mode === 'PhonePe' ? 'text-purple-700' : (t.mode === 'Split' ? 'text-indigo-700' : 'text-emerald-700'));
+      const modeEl = document.getElementById('pPayMode');
+      const modeBottomEl = document.getElementById('pPayModeBottom');
+      const splitBreakEl = document.getElementById('pSplitBreakdown');
+      if (modeEl) { modeEl.textContent = modeLabel; modeEl.className = modeColor; }
+      if (modeBottomEl) { modeBottomEl.textContent = modeLabel; modeBottomEl.className = modeColor; }
+      if (splitBreakEl) {
+        if (t.mode === 'Split') {
+          splitBreakEl.textContent = `Cash: ₹${t.cash_paid.toFixed(2)} | PhonePe: ₹${t.phonepe_paid.toFixed(2)}`;
+          splitBreakEl.classList.remove('hidden');
+        } else {
+          splitBreakEl.classList.add('hidden');
+        }
+      }
+
       document.getElementById('formTotalDisplay').textContent = `₹${t.total.toFixed(2)}`;
       document.getElementById('formPaidDisplay').textContent = `₹${t.advance.toFixed(2)}`;
       document.getElementById('formModeSplitDisplay').textContent = `₹${t.cash_paid.toFixed(0)} Cash • ₹${t.phonepe_paid.toFixed(0)} PhonePe`;
       document.getElementById('formBalanceDisplay').textContent = `₹${t.balance.toFixed(2)}`;
+
+      const pHistBox = document.getElementById('pPaymentsHistoryBox');
+      const pHistList = document.getElementById('pPaymentsHistoryList');
+      if (pHistBox && pHistList) {
+        if (activePayments.length > 0) {
+          pHistBox.classList.remove('hidden');
+          pHistList.innerHTML = activePayments.map(p => {
+            const pTimeStr = formatTime12h(p.time);
+            const recBy = p.received_by || viewingBillStaff || (currentUser ? currentUser.full_name : '—');
+            return `
+              <div class="flex justify-between items-start gap-2 border-b border-slate-200/70 last:border-b-0 pb-1">
+                <div>
+                  <div>• <b>${escapeHtml(formatDateDMY(p.date))}</b>${pTimeStr ? ` <span class="text-[11px] text-slate-500">(${escapeHtml(pTimeStr)})</span>` : ''} — ${escapeHtml(p.mode)}${p.note ? ` (${escapeHtml(p.note)})` : ''}</div>
+                  <div class="text-[11px] text-slate-500 pl-2.5">Received by: <b>${escapeHtml(recBy)}</b></div>
+                </div>
+                <span class="font-semibold whitespace-nowrap">₹${p.amount.toFixed(2)}</span>
+              </div>
+            `;
+          }).join('');
+        } else {
+          pHistBox.classList.add('hidden');
+          pHistList.innerHTML = '';
+        }
+      }
+
       document.getElementById('pItemsBody').innerHTML = items.map((it, i) => `
         <tr><td class="border p-2">${i + 1}</td><td class="border p-2">${escapeHtml(it.desc || '—')}</td><td class="border p-2 text-right">${it.qty}</td><td class="border p-2 text-right">₹${Number(it.rate).toFixed(2)}</td><td class="border p-2 text-right font-medium">₹${(it.qty * it.rate).toFixed(2)}</td></tr>
       `).join('');
@@ -1232,6 +1277,22 @@
       document.getElementById('pTotal').textContent = `₹${t.total.toFixed(2)}`;
       document.getElementById('pAdvance').textContent = `₹${t.advance.toFixed(2)}`;
       document.getElementById('pBalance').textContent = `₹${t.balance.toFixed(2)}`;
+
+      const qrImg = document.getElementById('pQrImg');
+      const upiText = document.getElementById('pUpiText');
+      const upiId = (settings.upi || '').trim();
+      if (qrImg && upiText) {
+        if (upiId) {
+          const amountParam = t.balance > 0 ? `&am=${t.balance.toFixed(2)}` : '';
+          const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(settings.brand || 'Sri Varsha Digital')}${amountParam}&cu=INR`;
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiUrl)}`;
+          qrImg.classList.remove('hidden');
+          upiText.textContent = t.balance > 0 ? `UPI: ${upiId} (Pay ₹${t.balance.toFixed(0)})` : `UPI: ${upiId}`;
+        } else {
+          qrImg.classList.add('hidden');
+          upiText.textContent = '';
+        }
+      }
     }
 
     function setNextInvoiceNo() {
