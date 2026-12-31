@@ -729,7 +729,9 @@
       if (!raw) return '';
       const [h, m] = raw.split(':').map(Number);
       if (isNaN(h) || isNaN(m)) return '';
-      return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+      const period = h >= 12 ? 'PM' : 'AM';
+      const hour12 = h % 12 || 12;
+      return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
     }
     function formatDateDMY(iso) {
       if (!iso) return '—';
@@ -843,6 +845,10 @@
         if (!error && data) {
           settings = { brand: data.brand || settings.brand, tagline: data.tagline || settings.tagline, address: data.address || settings.address, phone: data.phone || '', upi: data.upi || '' };
           try { localStorage.setItem('svd_settings', JSON.stringify(settings)); } catch (e) {}
+          if (Array.isArray(data.quick_presets) && data.quick_presets.length) {
+            quickPresets = data.quick_presets;
+            savePresetsCache();
+          }
         }
       } catch (e) {}
     }
@@ -920,28 +926,18 @@
     function savePresetsCache() {
       try { localStorage.setItem('svd_quick_presets', JSON.stringify(quickPresets)); } catch (e) {}
     }
-    function renderPresets() {
-      const el = document.getElementById('presetsContainer');
-      if (!el) return;
-      const tones = {
-        indigo: 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
-        blue: 'bg-blue-50 text-blue-700 hover:bg-blue-100',
-        purple: 'bg-purple-50 text-purple-700 hover:bg-purple-100',
-        emerald: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-      };
-      el.innerHTML = quickPresets.map((p, idx) => {
-        const cls = tones[p.tone] || tones.indigo;
-        return `
-          <div class="inline-flex items-center rounded-lg overflow-hidden ${cls}">
-            <button type="button" onclick="addPreset(${JSON.stringify(p.desc)}, ${Number(p.qty) || 1}, ${Number(p.rate) || 0})" class="px-2.5 py-1.5 text-xs font-medium">
-              + ${escapeHtml(p.desc)}
-            </button>
-            <button type="button" onclick="deletePreset(${idx})" title="Remove preset" class="px-1.5 py-1.5 text-[10px] opacity-60 hover:opacity-100 hover:bg-black/5">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-        `;
-      }).join('');
+    async function syncPresetsToCloud() {
+      savePresetsCache();
+      if (!db) return;
+      try {
+        const { error } = await db.from('svd_settings').upsert(
+          { id: 1, ...settings, quick_presets: quickPresets, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+        if (error) console.warn('syncPresetsToCloud error:', error);
+      } catch (e) {
+        console.warn('syncPresetsToCloud failed:', e);
+      }
     }
     function saveCustomPreset() {
       const desc = (document.getElementById('presetDescInput')?.value || '').trim();
@@ -949,155 +945,22 @@
       const rate = Math.max(0, parseFloat(document.getElementById('presetRateInput')?.value) || 0);
       if (!desc) { showToast('Enter preset name!', true); return; }
       quickPresets.push({ desc, qty, rate, tone: 'indigo' });
-      savePresetsCache();
+      syncPresetsToCloud();
       document.getElementById('presetDescInput').value = '';
       document.getElementById('presetRateInput').value = '';
       renderPresets();
-      showToast('Preset added!');
+      showToast('Preset added & synced!');
     }
     function deletePreset(idx) {
       quickPresets.splice(idx, 1);
-      savePresetsCache();
+      syncPresetsToCloud();
       renderPresets();
     }
     function resetPresetsToDefault() {
       quickPresets = DEFAULT_PRESETS.slice();
-      savePresetsCache();
+      syncPresetsToCloud();
       renderPresets();
       showToast('Default presets restored!');
-    }
-    function removeItem(i) { items.splice(i, 1); if (!items.length) items.push({ desc: '', qty: 1, rate: 0 }); renderItems(); renderPreview(); }
-    function updateItem(i, f, v) { items[i][f] = f === 'desc' ? v : (parseFloat(v) || 0); renderPreview(); }
-    function renderItems() {
-      document.getElementById('itemsContainer').innerHTML = items.map((it, i) => `
-        <div class="grid grid-cols-12 gap-2 items-center">
-          <input type="text" value="${escapeHtml(it.desc)}" placeholder="Service / Item" oninput="updateItem(${i}, 'desc', this.value)" class="col-span-5 px-2.5 py-2 border rounded-lg text-sm" />
-          <input type="number" step="0.01" value="${it.qty}" oninput="updateItem(${i}, 'qty', this.value)" class="col-span-2 px-2 py-2 border rounded-lg text-sm text-right" />
-          <input type="number" step="0.01" value="${it.rate}" oninput="updateItem(${i}, 'rate', this.value)" class="col-span-3 px-2 py-2 border rounded-lg text-sm text-right" />
-          <button type="button" onclick="removeItem(${i})" class="col-span-2 text-red-500 hover:bg-red-50 py-2 rounded-lg text-sm"><i class="fa-solid fa-trash"></i></button>
-        </div>
-      `).join('');
-    }
-
-    function addPaymentRow(amount = 0, mode = 'Cash', note = '', date = '', time = '') {
-      payments.push({ date: date || document.getElementById('invDate').value || todayISO(), time: time || nowTimeHHMM(), amount: Number(amount) || 0, mode: normalizeSingleMode(mode), note: note || (payments.length === 0 ? 'Advance' : `Payment #${payments.length + 1}`), received_by: currentUser?.full_name || '' });
-      renderPaymentsForm(); renderPreview();
-    }
-    function removePaymentRow(i) { payments.splice(i, 1); renderPaymentsForm(); renderPreview(); }
-    function updatePaymentRow(i, f, v) {
-      if (!payments[i]) return;
-      if (f === 'amount') payments[i].amount = Math.max(0, parseFloat(v) || 0);
-      else if (f === 'mode') payments[i].mode = normalizeSingleMode(v);
-      else payments[i][f] = v;
-      renderPreview();
-    }
-    function payRemainingQuick(mode) {
-      const t = calcTotals();
-      if (t.balance <= 0) { showToast('Balance already ₹0 undhi!'); return; }
-      addPaymentRow(t.balance, mode, 'Balance Paid', todayISO(), nowTimeHHMM());
-    }
-    function renderPaymentsForm() {
-      const c = document.getElementById('paymentsContainer');
-      if (!payments.length) { c.innerHTML = '<p class="text-xs text-slate-400 italic bg-slate-50 border border-dashed rounded-lg p-3 text-center">No payments recorded yet.</p>'; return; }
-      c.innerHTML = payments.map((p, i) => `
-        <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border">
-          <input type="date" value="${escapeHtml(p.date || todayISO())}" oninput="updatePaymentRow(${i}, 'date', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs" />
-          <input type="number" step="0.01" min="0" value="${p.amount || ''}" oninput="updatePaymentRow(${i}, 'amount', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs font-semibold text-right" />
-          <select onchange="updatePaymentRow(${i}, 'mode', this.value)" class="col-span-2 px-1.5 py-1.5 border bg-white rounded-md text-xs">
-            <option value="Cash" ${p.mode === 'Cash' ? 'selected' : ''}>Cash</option>
-            <option value="PhonePe" ${p.mode === 'PhonePe' ? 'selected' : ''}>PhonePe</option>
-          </select>
-          <input type="text" value="${escapeHtml(p.note || '')}" oninput="updatePaymentRow(${i}, 'note', this.value)" class="col-span-3 px-2 py-1.5 border bg-white rounded-md text-xs" />
-          <button type="button" onclick="removePaymentRow(${i})" class="col-span-1 text-red-500 py-1.5 text-xs"><i class="fa-solid fa-trash"></i></button>
-        </div>
-      `).join('');
-    }
-
-    function calcTotals() {
-      const subtotal = items.reduce((s, it) => s + (it.qty * it.rate), 0);
-      const discount = parseFloat(document.getElementById('discountInput').value) || 0;
-      const total = Math.max(0, subtotal - discount);
-      const ps = summarizePayments(payments);
-      return { subtotal, discount, total, advance: ps.total_paid, balance: Math.max(0, total - ps.total_paid), ...ps };
-    }
-
-    function renderPreview() {
-      document.getElementById('pInvNo').textContent = document.getElementById('invNo').value || 'SVD-1001';
-      document.getElementById('pDate').textContent = formatDateDMY(document.getElementById('invDate').value);
-      const ft = formatTime12h(document.getElementById('invTime')?.value || '');
-      document.getElementById('pTime').textContent = ft ? `• ${ft}` : '';
-      document.getElementById('pCustName').textContent = document.getElementById('custName').value || '—';
-      document.getElementById('pCustPhone').textContent = document.getElementById('custPhone').value || '';
-      document.getElementById('pTakenBy').textContent = viewingBillStaff || currentUser?.full_name || '—';
-
-      const t = calcTotals();
-      const activePayments = normalizePaymentsList(payments);
-      const modeLabel = t.advance <= 0 ? 'Unpaid' : (t.mode === 'Split' ? 'Cash + PhonePe' : t.mode);
-      document.getElementById('pPayMode').textContent = modeLabel;
-      document.getElementById('pPayModeBottom').textContent = modeLabel;
-      const splitEl = document.getElementById('pSplitBreakdown');
-      if (t.mode === 'Split') { splitEl.textContent = `Cash: ₹${t.cash_paid.toFixed(2)} | PhonePe: ₹${t.phonepe_paid.toFixed(2)}`; splitEl.classList.remove('hidden'); }
-      else splitEl.classList.add('hidden');
-
-      document.getElementById('formTotalDisplay').textContent = `₹${t.total.toFixed(2)}`;
-      document.getElementById('formPaidDisplay').textContent = `₹${t.advance.toFixed(2)}`;
-      document.getElementById('formModeSplitDisplay').textContent = `₹${t.cash_paid.toFixed(0)} Cash • ₹${t.phonepe_paid.toFixed(0)} PhonePe`;
-      document.getElementById('formBalanceDisplay').textContent = `₹${t.balance.toFixed(2)}`;
-
-      const pBox = document.getElementById('pPaymentsHistoryBox');
-      if (activePayments.length > 0) {
-        pBox.classList.remove('hidden');
-        document.getElementById('pPaymentsHistoryList').innerHTML = activePayments.map(p => {
-          const pt = formatTime12h(p.time);
-          const rec = p.received_by || viewingBillStaff || currentUser?.full_name || '—';
-          return `<div class="flex justify-between items-start gap-2 border-b border-slate-200/70 last:border-b-0 pb-1"><div><div>• <b>${escapeHtml(formatDateDMY(p.date))}</b>${pt ? ` <span class="text-[11px] text-slate-500">(${escapeHtml(pt)})</span>` : ''} — ${escapeHtml(p.mode)}${p.note ? ` (${escapeHtml(p.note)})` : ''}</div><div class="text-[11px] text-slate-500 pl-2.5">Received by: <b>${escapeHtml(rec)}</b></div></div><span class="font-semibold">₹${p.amount.toFixed(2)}</span></div>`;
-        }).join('');
-      } else pBox.classList.add('hidden');
-
-      document.getElementById('pItemsBody').innerHTML = items.map((it, i) => `<tr><td class="border p-2">${i + 1}</td><td class="border p-2">${escapeHtml(it.desc || '—')}</td><td class="border p-2 text-right">${it.qty}</td><td class="border p-2 text-right">₹${Number(it.rate).toFixed(2)}</td><td class="border p-2 text-right font-medium">₹${(it.qty * it.rate).toFixed(2)}</td></tr>`).join('');
-      document.getElementById('pSubtotal').textContent = `₹${t.subtotal.toFixed(2)}`;
-      document.getElementById('pDiscount').textContent = `-₹${t.discount.toFixed(2)}`;
-      document.getElementById('pTotal').textContent = `₹${t.total.toFixed(2)}`;
-      document.getElementById('pAdvance').textContent = `₹${t.advance.toFixed(2)}`;
-      document.getElementById('pBalance').textContent = `₹${t.balance.toFixed(2)}`;
-
-      const qrImg = document.getElementById('pQrImg'), upiText = document.getElementById('pUpiText');
-      if (settings.upi) {
-        const amtPart = t.balance > 0 ? `&am=${t.balance.toFixed(2)}` : '';
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(settings.brand)}${amtPart}&cu=INR`;
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(upiUrl)}`;
-        qrImg.classList.remove('hidden');
-        upiText.textContent = `UPI: ${settings.upi}`;
-      } else { qrImg.classList.add('hidden'); upiText.textContent = ''; }
-    }
-
-    function setNextInvoiceNo() {
-      let maxNum = 1000;
-      bills.forEach(b => { const m = String(b.invoice_no || '').match(/(\d+)$/); if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10)); });
-      document.getElementById('invNo').value = `SVD-${maxNum + 1}`;
-    }
-    function updateSaveButtonUI() {
-      const btn = document.getElementById('saveBillBtn'), banner = document.getElementById('editBanner');
-      if (editingBillId !== null) {
-        btn.innerHTML = '<i class="fa-solid fa-pen-to-square mr-2"></i>Update Existing Bill';
-        btn.className = 'flex-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm';
-        banner.classList.remove('hidden');
-        document.getElementById('editBannerNo').textContent = document.getElementById('invNo').value;
-      } else {
-        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Save Bill to Cloud';
-        btn.className = 'flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition text-sm';
-        banner.classList.add('hidden');
-      }
-    }
-    function resetBill() {
-      editingBillId = null; viewingBillStaff = '';
-      const today = todayISO(), timeNow = nowTimeHHMM();
-      document.getElementById('custName').value = ''; document.getElementById('custPhone').value = '';
-      document.getElementById('invDate').value = today; document.getElementById('invTime').value = timeNow;
-      document.getElementById('discountInput').value = 0;
-      items = [{ desc: '', qty: 1, rate: 0 }];
-      payments = [{ date: today, time: timeNow, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser?.full_name || '' }];
-      setNextInvoiceNo(); updateSaveButtonUI(); renderItems(); renderPaymentsForm(); renderPreview();
     }
 
     async function fetchBills() {
@@ -1771,7 +1634,12 @@
       settings = { brand: document.getElementById('setBrand').value.trim() || 'Sri Varsha Digital', tagline: document.getElementById('setTagline').value.trim(), address: document.getElementById('setAddress').value.trim(), phone: document.getElementById('setPhone').value.trim(), upi: document.getElementById('setUpi').value.trim() };
       try { localStorage.setItem('svd_settings', JSON.stringify(settings)); } catch (e) {}
       applySettingsToUI(); renderPreview();
-      if (db) { try { await db.from('svd_settings').upsert({ id: 1, ...settings, updated_at: new Date().toISOString() }); showToast('Settings saved to Cloud!'); } catch (e) { showToast('Saved locally.', true); } }
+      if (db) {
+        try {
+          await db.from('svd_settings').upsert({ id: 1, ...settings, quick_presets: quickPresets, updated_at: new Date().toISOString() });
+          showToast('Settings saved to Cloud!');
+        } catch (e) { showToast('Saved locally.', true); }
+      }
     }
     async function fetchUsers() {
       let rows = [{ id: 1, username: 'admin', full_name: 'Owner (Admin)', role: 'owner' }, { id: 2, username: 'staff', full_name: 'Studio Staff', role: 'staff' }];
@@ -1791,7 +1659,7 @@
     async function fetchLoginLogs() {
       let logs = [];
       if (db) { try { const { data } = await db.from('svd_login_logs').select('*').order('login_time', { ascending: false }).limit(30); if (data) logs = data; } catch (e) {} }
-      document.getElementById('logsBody').innerHTML = logs.map(l => `<tr><td class="p-2">${escapeHtml(l.full_name || '—')}</td><td class="p-2">${escapeHtml(l.username)}</td><td class="p-2 text-xs">${escapeHtml(l.role)}</td><td class="p-2 text-xs">${new Date(l.login_time).toLocaleString('en-IN')}</td></tr>`).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">No logs.</td></tr>';
+      document.getElementById('logsBody').innerHTML = logs.map(l => `<tr><td class="p-2">${escapeHtml(l.full_name || '—')}</td><td class="p-2">${escapeHtml(l.username)}</td><td class="p-2 text-xs">${escapeHtml(l.role)}</td><td class="p-2 text-xs">${new Date(l.login_time).toLocaleString('en-IN', { hour12: true })}</td></tr>`).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">No logs.</td></tr>';
     }
     async function testCloudConnection() {
       const el = document.getElementById('cloudTestResult');
