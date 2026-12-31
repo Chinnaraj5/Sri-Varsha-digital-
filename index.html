@@ -154,17 +154,23 @@
           </div>
 
           <div class="bg-white rounded-xl shadow p-5">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Quick Add Presets</h3>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="addPreset('Flex Banner Printing (sq.ft)', 1, 15)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Flex Banner</button>
-              <button type="button" onclick="addPreset('Star Flex Printing (sq.ft)', 1, 25)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Star Flex</button>
-              <button type="button" onclick="addPreset('Vinyl Print (sq.ft)', 1, 35)" class="px-2.5 py-1.5 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-medium">+ Vinyl Print</button>
-              <button type="button" onclick="addPreset('Normal Photo Frame (12x18)', 1, 450)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Normal Frame</button>
-              <button type="button" onclick="addPreset('Mount Photo Frame (12x18)', 1, 650)" class="px-2.5 py-1.5 text-xs bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg font-medium">+ Mount Frame</button>
-              <button type="button" onclick="addPreset('Passport Size Photos', 1, 100)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Passport Photos</button>
-              <button type="button" onclick="addPreset('4x6 Photo Print', 1, 100)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ 4x6 Photo Print</button>
-              <button type="button" onclick="addPreset('Album Design', 1, 2500)" class="px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg font-medium">+ Album Design</button>
-              <button type="button" onclick="addPreset('Xerox', 1, 5)" class="px-2.5 py-1.5 text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg font-medium">+ Xerox</button>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Quick Add Presets</h3>
+              <button type="button" onclick="togglePresetManager()" class="text-[11px] font-semibold text-indigo-600 hover:underline">
+                <i class="fa-solid fa-sliders mr-1"></i>Manage
+              </button>
+            </div>
+            <div id="presetsContainer" class="flex flex-wrap gap-2"></div>
+            <div id="presetManagerBox" class="hidden mt-3 pt-3 border-t space-y-2">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input id="presetDescInput" type="text" placeholder="Preset name (e.g. Lamination)" class="sm:col-span-6 px-2.5 py-1.5 border rounded-lg text-xs" />
+                <input id="presetQtyInput" type="number" step="0.01" min="0" value="1" placeholder="Qty" class="sm:col-span-2 px-2 py-1.5 border rounded-lg text-xs text-right" />
+                <input id="presetRateInput" type="number" step="0.01" min="0" placeholder="Rate ₹" class="sm:col-span-2 px-2 py-1.5 border rounded-lg text-xs text-right" />
+                <button type="button" onclick="saveCustomPreset()" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold py-1.5">Add</button>
+              </div>
+              <div class="flex justify-end">
+                <button type="button" onclick="resetPresetsToDefault()" class="text-[11px] text-slate-500 hover:text-red-600 underline">Reset Default Presets</button>
+              </div>
             </div>
           </div>
 
@@ -688,6 +694,23 @@
     let settings = { brand: 'Sri Varsha Digital', tagline: 'Photo Studio & Flex Printing', address: 'Chennur, Telangana', phone: '98765 43210', upi: 'srivarshadigital@ybl' };
     try { const s = JSON.parse(localStorage.getItem('svd_settings') || 'null'); if (s) settings = { ...settings, ...s }; } catch (e) {}
 
+    const DEFAULT_PRESETS = [
+      { desc: 'Flex Banner Printing (sq.ft)', qty: 1, rate: 15, tone: 'indigo' },
+      { desc: 'Star Flex Printing (sq.ft)', qty: 1, rate: 25, tone: 'indigo' },
+      { desc: 'Vinyl Print (sq.ft)', qty: 1, rate: 35, tone: 'indigo' },
+      { desc: 'Normal Photo Frame (12x18)', qty: 1, rate: 450, tone: 'blue' },
+      { desc: 'Mount Photo Frame (12x18)', qty: 1, rate: 650, tone: 'purple' },
+      { desc: 'Passport Size Photos', qty: 1, rate: 100, tone: 'blue' },
+      { desc: '4x6 Photo Print', qty: 1, rate: 100, tone: 'blue' },
+      { desc: 'Album Design', qty: 1, rate: 2500, tone: 'blue' },
+      { desc: 'Xerox', qty: 1, rate: 5, tone: 'emerald' }
+    ];
+    let quickPresets = DEFAULT_PRESETS.slice();
+    try {
+      const savedPresets = JSON.parse(localStorage.getItem('svd_quick_presets') || 'null');
+      if (Array.isArray(savedPresets) && savedPresets.length) quickPresets = savedPresets;
+    } catch (e) {}
+
     let items = [], payments = [], bills = [], salaries = [], usersList = [], frameStock = [];
 
     function escapeHtml(str) {
@@ -854,6 +877,7 @@
 
       await loadCloudSettings();
       applySettingsToUI();
+      renderPresets();
       if (items.length === 0) addItemRow('Flex Banner Printing (sq.ft)', 20, 15);
       if (payments.length === 0) payments = [{ date: today, time: timeNow, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser.full_name }];
       renderPaymentsForm();
@@ -889,6 +913,59 @@
 
     function addItemRow(desc = '', qty = 1, rate = 0) { items.push({ desc, qty, rate }); renderItems(); renderPreview(); }
     function addPreset(desc, qty, rate) { if (items.length === 1 && !items[0].desc && items[0].rate === 0) items = []; addItemRow(desc, qty, rate); }
+    function togglePresetManager() {
+      const box = document.getElementById('presetManagerBox');
+      if (box) box.classList.toggle('hidden');
+    }
+    function savePresetsCache() {
+      try { localStorage.setItem('svd_quick_presets', JSON.stringify(quickPresets)); } catch (e) {}
+    }
+    function renderPresets() {
+      const el = document.getElementById('presetsContainer');
+      if (!el) return;
+      const tones = {
+        indigo: 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
+        blue: 'bg-blue-50 text-blue-700 hover:bg-blue-100',
+        purple: 'bg-purple-50 text-purple-700 hover:bg-purple-100',
+        emerald: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+      };
+      el.innerHTML = quickPresets.map((p, idx) => {
+        const cls = tones[p.tone] || tones.indigo;
+        return `
+          <div class="inline-flex items-center rounded-lg overflow-hidden ${cls}">
+            <button type="button" onclick="addPreset(${JSON.stringify(p.desc)}, ${Number(p.qty) || 1}, ${Number(p.rate) || 0})" class="px-2.5 py-1.5 text-xs font-medium">
+              + ${escapeHtml(p.desc)}
+            </button>
+            <button type="button" onclick="deletePreset(${idx})" title="Remove preset" class="px-1.5 py-1.5 text-[10px] opacity-60 hover:opacity-100 hover:bg-black/5">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+    function saveCustomPreset() {
+      const desc = (document.getElementById('presetDescInput')?.value || '').trim();
+      const qty = Math.max(0.01, parseFloat(document.getElementById('presetQtyInput')?.value) || 1);
+      const rate = Math.max(0, parseFloat(document.getElementById('presetRateInput')?.value) || 0);
+      if (!desc) { showToast('Enter preset name!', true); return; }
+      quickPresets.push({ desc, qty, rate, tone: 'indigo' });
+      savePresetsCache();
+      document.getElementById('presetDescInput').value = '';
+      document.getElementById('presetRateInput').value = '';
+      renderPresets();
+      showToast('Preset added!');
+    }
+    function deletePreset(idx) {
+      quickPresets.splice(idx, 1);
+      savePresetsCache();
+      renderPresets();
+    }
+    function resetPresetsToDefault() {
+      quickPresets = DEFAULT_PRESETS.slice();
+      savePresetsCache();
+      renderPresets();
+      showToast('Default presets restored!');
+    }
     function removeItem(i) { items.splice(i, 1); if (!items.length) items.push({ desc: '', qty: 1, rate: 0 }); renderItems(); renderPreview(); }
     function updateItem(i, f, v) { items[i][f] = f === 'desc' ? v : (parseFloat(v) || 0); renderPreview(); }
     function renderItems() {
@@ -1280,6 +1357,7 @@
       const list = listAll.filter(f => frameTypeFilter === 'ALL' || (f?.frame_type || 'Normal') === frameTypeFilter);
       gridEl.innerHTML = list.map(f => {
         const fType = f?.frame_type === 'Mount' ? 'Mount' : 'Normal';
+        const frameKey = encodeURIComponent(`${f?.id ?? ''}||${f?.frame_size ?? ''}||${fType}`);
         return `
         <div class="bg-white rounded-xl shadow p-4 border">
           <div class="flex justify-between items-center mb-2">
@@ -1293,9 +1371,48 @@
               <button type="button" onclick="adjustFrameQty(${JSON.stringify(String(f?.id ?? ''))}, 1)" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+</button>
             </div>
           </div>
+          <div class="mt-3 pt-2.5 border-t flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Rate: <b class="text-slate-700">₹${(Number(f?.rate) || 0).toFixed(0)}</b></span>
+            <button type="button" onclick="addFrameToBill('${frameKey}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+              <i class="fa-solid fa-plus mr-1"></i>Add to Bill
+            </button>
+          </div>
         </div>
       `;
       }).join('') || '<p class="col-span-full text-center text-slate-400 text-sm py-6">No frame stock entries yet.</p>';
+    }
+
+    function addFrameToBill(keyOrId) {
+      const raw = decodeURIComponent(String(keyOrId ?? ''));
+      const parts = raw.split('||');
+      const idPart = parts[0] ?? '';
+      const sizePart = (parts[1] ?? '').trim().toLowerCase();
+      const typePart = parts[2] === 'Mount' ? 'Mount' : 'Normal';
+
+      let f = frameStock.find(x => String(x?.id ?? '') === idPart);
+      if (!f && sizePart) {
+        f = frameStock.find(x =>
+          String(x?.frame_size || '').trim().toLowerCase() === sizePart &&
+          (x?.frame_type === 'Mount' ? 'Mount' : 'Normal') === typePart
+        );
+      }
+      if (!f) {
+        showToast('Frame item not found!', true);
+        return;
+      }
+
+      const fType = f.frame_type === 'Mount' ? 'Mount' : 'Normal';
+      const desc = `${fType} Photo Frame (${f.frame_size})`;
+      const rate = Number(f.rate) || 0;
+
+      if (!Array.isArray(items) || (items.length === 1 && !items[0].desc && Number(items[0].rate || 0) === 0)) {
+        items = [];
+      }
+      items.push({ desc, qty: 1, rate });
+      renderItems();
+      renderPreview();
+      switchTab('create');
+      showToast(`${desc} added to bill!`);
     }
 
     // Quick Pay
