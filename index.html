@@ -44,12 +44,12 @@
       <div id="loginForm" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
-          <input id="loginUser" type="text" placeholder="Enter username" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <input id="loginUser" type="text" placeholder="Enter username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" onkeypress="if(event.key==='Enter') document.getElementById('loginPass').focus()" class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
           <div class="relative">
-            <input id="loginPass" type="password" placeholder="Enter password" onkeypress="if(event.key==='Enter') doLogin()" class="w-full px-4 py-2.5 pr-11 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input id="loginPass" type="password" placeholder="Enter password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password" onkeypress="if(event.key==='Enter') doLogin()" class="w-full px-4 py-2.5 pr-11 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
             <button type="button" onclick="togglePassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-indigo-600 focus:outline-none p-1" title="Show / Hide Password" aria-label="Show or Hide Password">
               <i id="loginPassIcon" class="fa-solid fa-eye"></i>
             </button>
@@ -669,8 +669,8 @@
           <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Manage Owner & Staff Logins</h2>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <input id="newFullName" type="text" placeholder="Full Name" class="px-3 py-2 border rounded-lg text-sm" />
-            <input id="newUsername" type="text" placeholder="Username" class="px-3 py-2 border rounded-lg text-sm" />
-            <input id="newPassword" type="text" placeholder="Password" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="newUsername" type="text" placeholder="Username" autocapitalize="none" autocorrect="off" spellcheck="false" class="px-3 py-2 border rounded-lg text-sm" />
+            <input id="newPassword" type="text" placeholder="Password" autocapitalize="none" autocorrect="off" spellcheck="false" class="px-3 py-2 border rounded-lg text-sm" />
             <select id="newRole" class="px-3 py-2 border rounded-lg text-sm bg-white"><option value="staff">Staff</option><option value="owner">Owner</option></select>
           </div>
           <button type="button" onclick="addUserAccount()" class="bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg text-sm">Add / Update Account</button>
@@ -702,7 +702,7 @@
             <button type="button" onclick="exportBackup()" class="bg-slate-700 text-white text-sm px-4 py-2 rounded-lg">Export JSON Backup</button>
             <label class="bg-slate-200 text-slate-800 text-sm px-4 py-2 rounded-lg cursor-pointer">Import Backup<input type="file" accept=".json" class="hidden" onchange="importBackup(event)" /></label>
           </div>
-          <p id="cloudTestResult" class="text-sm text-slate-600"></p>
+          <div id="cloudTestResult" class="text-sm text-slate-600 space-y-1"></div>
         </div>
       </section>
     </main>
@@ -743,6 +743,9 @@
   <script>
     const SUPABASE_URL = 'https://mfwblmieiefsmeiepzdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1md2JsbWllaWVmc21laWVwemRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODU3NjIsImV4cCI6MjExMzU2MTc2Mn0.w1310gSnOlATHvzuI3HbkCWc0AMD9jwC8qZMkpoOx5I';
+    // Mee svd_users table lo password column peru vere ga unte (e.g. 'pass' or 'pwd'), ikkada marchandi:
+    const USER_PASSWORD_COLUMN = 'password';
+
     let db = null;
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
@@ -765,6 +768,9 @@
 
     function isOwnerUser() {
       return String(currentUser?.role || '').toLowerCase() === 'owner';
+    }
+    function escapeLikePattern(str) {
+      return String(str || '').replace(/[\\%_]/g, '\\$&');
     }
 
     let paymentModeMap = {};
@@ -1103,27 +1109,81 @@
 
     async function doLogin() {
       const u = (document.getElementById('loginUser').value || '').trim();
-      const p = document.getElementById('loginPass').value || '';
+      const p = (document.getElementById('loginPass').value || '').trim();
       const errEl = document.getElementById('loginError');
       const btn = document.getElementById('loginBtn');
+
+      errEl.classList.add('hidden');
+      errEl.textContent = 'Invalid username or password!';
+
+      if (!u || !p) {
+        errEl.textContent = 'Username mariyu Password enter cheyandi!';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
       btn.disabled = true;
       let matched = null;
-      if (u === 'admin' && p === 'varsha123') matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
-      else if (u === 'staff' && p === 'staff123') matched = { username: 'staff', full_name: 'Studio Staff', role: 'staff' };
-      if (!matched && db) {
+      let dbErrorMsg = '';
+      let existsInDb = false;
+
+      if (db) {
         try {
-          const { data, error } = await db.from('svd_users').select('username, full_name, role').eq('username', u).eq('password', p).single();
-          if (!error && data) matched = data;
-        } catch (e) {}
+          const safeU = escapeLikePattern(u);
+          const { data, error } = await db
+            .from('svd_users')
+            .select('username, full_name, role')
+            .ilike('username', safeU)
+            .eq(USER_PASSWORD_COLUMN, p)
+            .limit(1);
+
+          if (error) {
+            dbErrorMsg = error.message || 'Database error';
+          } else if (Array.isArray(data) && data.length > 0) {
+            const row = data[0];
+            matched = {
+              username: row.username || u,
+              full_name: row.full_name || row.username || u,
+              role: String(row.role || 'staff').toLowerCase() === 'owner' ? 'owner' : 'staff'
+            };
+          } else if (u.toLowerCase() === 'admin' || u.toLowerCase() === 'staff') {
+            const chk = await db.from('svd_users').select('username').ilike('username', safeU).limit(1);
+            if (!chk.error && Array.isArray(chk.data) && chk.data.length > 0) existsInDb = true;
+          }
+        } catch (e) {
+          dbErrorMsg = e?.message || 'Network error';
+        }
       }
+
+      // Built-in fallback only when not overridden by a DB record
+      if (!matched && !existsInDb) {
+        if (u.toLowerCase() === 'admin' && p === 'varsha123') {
+          matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
+        } else if (u.toLowerCase() === 'staff' && p === 'staff123') {
+          matched = { username: 'staff', full_name: 'Studio Staff', role: 'staff' };
+        }
+      }
+
       btn.disabled = false;
+
       if (matched) {
         currentUser = matched;
         errEl.classList.add('hidden');
         try { sessionStorage.setItem('svd_current_user', JSON.stringify(matched)); } catch (e) {}
-        if (db) { try { await db.from('svd_login_logs').insert([{ username: matched.username, full_name: matched.full_name, role: matched.role }]); } catch (e) {} }
+        if (db) {
+          try {
+            await db.from('svd_login_logs').insert([{
+              username: matched.username,
+              full_name: matched.full_name,
+              role: matched.role
+            }]);
+          } catch (e) {}
+        }
         initApp();
       } else {
+        errEl.textContent = dbErrorMsg
+          ? `Cloud Login Error: ${dbErrorMsg}`
+          : 'Invalid username or password!';
         errEl.classList.remove('hidden');
       }
     }
@@ -2444,27 +2504,73 @@
     async function fetchUsers() {
       if (!isOwnerUser()) return;
       let rows = [{ id: 1, username: 'admin', full_name: 'Owner (Admin)', role: 'owner' }, { id: 2, username: 'staff', full_name: 'Studio Staff', role: 'staff' }];
-      if (db) { try { const { data, error } = await db.from('svd_users').select('id, username, full_name, role').order('id'); if (!error && data?.length) rows = data; } catch (e) {} }
+      if (db) {
+        try {
+          const { data, error } = await db.from('svd_users').select('id, username, full_name, role').order('id');
+          if (error) {
+            showToast(`Users load failed: ${error.message}`, true);
+          } else if (Array.isArray(data) && data.length) {
+            rows = data;
+          }
+        } catch (e) {
+          showToast(`Users load failed: ${e?.message || 'Network error'}`, true);
+        }
+      }
       usersList = rows; updateStaffNameSuggestions();
-      document.getElementById('usersBody').innerHTML = rows.map(u => `<tr><td class="p-2.5 font-medium">${escapeHtml(u.full_name)}</td><td class="p-2.5">${escapeHtml(u.username)}</td><td class="p-2.5 text-xs font-semibold">${escapeHtml(u.role)}</td><td class="p-2.5 text-center">${u.username !== currentUser.username ? `<button type="button" onclick="deleteUser('${escapeHtml(u.id)}')" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button>` : 'Active'}</td></tr>`).join('');
+      document.getElementById('usersBody').innerHTML = rows.map(u => `<tr><td class="p-2.5 font-medium">${escapeHtml(u.full_name || '—')}</td><td class="p-2.5">${escapeHtml(u.username || '—')}</td><td class="p-2.5 text-xs font-semibold">${escapeHtml(u.role || 'staff')}</td><td class="p-2.5 text-center">${String(u.username || '').toLowerCase() !== String(currentUser?.username || '').toLowerCase() ? `<button type="button" onclick="deleteUser('${escapeHtml(u.id)}')" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button>` : 'Active'}</td></tr>`).join('');
       if (isOwnerUser()) renderSalaries();
     }
     async function addUserAccount() {
       if (!isOwnerUser()) { showToast('Only owners can manage user accounts!', true); return; }
-      const full_name = document.getElementById('newFullName').value.trim(), username = document.getElementById('newUsername').value.trim(), password = document.getElementById('newPassword').value.trim(), role = document.getElementById('newRole').value;
+      const full_name = document.getElementById('newFullName').value.trim();
+      const username = document.getElementById('newUsername').value.trim();
+      const password = document.getElementById('newPassword').value.trim();
+      const role = document.getElementById('newRole').value === 'owner' ? 'owner' : 'staff';
       if (!full_name || !username || !password) { showToast('Enter name, username & password!', true); return; }
       if (!db) { showToast('Cloud connection required to save user accounts!', true); return; }
-      await db.from('svd_users').upsert({ username, password, full_name, role }, { onConflict: 'username' });
-      document.getElementById('newFullName').value = ''; document.getElementById('newUsername').value = ''; document.getElementById('newPassword').value = '';
-      await fetchUsers(); showToast('Account saved!');
+
+      const payload = { username, [USER_PASSWORD_COLUMN]: password, full_name, role };
+      let { error } = await db.from('svd_users').upsert(payload, { onConflict: 'username' });
+
+      // Fallback if username has no UNIQUE constraint in an older table (42P10)
+      if (error && /constraint|conflict|42P10/i.test(`${error.code || ''} ${error.message || ''}`)) {
+        const safeU = escapeLikePattern(username);
+        const existing = await db.from('svd_users').select('id').ilike('username', safeU).limit(1);
+        if (!existing.error && Array.isArray(existing.data) && existing.data.length > 0) {
+          if (existing.data[0].id !== undefined && existing.data[0].id !== null) {
+            ({ error } = await db.from('svd_users').update(payload).eq('id', existing.data[0].id));
+          } else {
+            ({ error } = await db.from('svd_users').update(payload).ilike('username', safeU));
+          }
+        } else {
+          ({ error } = await db.from('svd_users').insert([payload]));
+        }
+      }
+
+      if (error) {
+        showToast(`Account save failed: ${error.message}`, true);
+        return;
+      }
+
+      document.getElementById('newFullName').value = '';
+      document.getElementById('newUsername').value = '';
+      document.getElementById('newPassword').value = '';
+      await fetchUsers();
+      showToast('Account saved to Cloud!');
     }
     async function deleteUser(id) {
       if (!isOwnerUser()) { showToast('Only owners can delete user accounts!', true); return; }
       if (!db) return;
       const target = usersList.find(u => String(u.id) === String(id));
-      if (target && target.username === currentUser?.username) { showToast('You cannot delete your own active account!', true); return; }
-      await db.from('svd_users').delete().eq('id', id);
-      await fetchUsers(); showToast('Deleted.');
+      if (target && String(target.username || '').toLowerCase() === String(currentUser?.username || '').toLowerCase()) { showToast('You cannot delete your own active account!', true); return; }
+      if (!confirm(`Delete account "${target?.username || id}"?`)) return;
+      const { error } = await db.from('svd_users').delete().eq('id', id);
+      if (error) {
+        showToast(`Delete failed: ${error.message}`, true);
+        return;
+      }
+      await fetchUsers();
+      showToast('Deleted.');
     }
     async function fetchLoginLogs() {
       if (!isOwnerUser()) return;
@@ -2476,10 +2582,26 @@
       if (!isOwnerUser()) { showToast('Only owners can test cloud connections!', true); return; }
       const el = document.getElementById('cloudTestResult');
       if (!db) { el.textContent = 'Supabase not loaded.'; return; }
+      el.textContent = 'Checking tables...';
       try {
-        await Promise.all([db.from('svd_bills').select('id').limit(1), db.from('svd_salaries').select('id').limit(1), db.from('svd_salary_targets').select('staff_name').limit(1), db.from('svd_users').select('id').limit(1), db.from('svd_frame_stock').select('id').limit(1)]);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ All Supabase tables connected!</span>';
-      } catch (e) { el.innerHTML = `<span class="text-red-600 font-semibold">❌ ${escapeHtml(e.message)}</span>`; }
+        const checks = [
+          { name: 'svd_bills', fn: () => db.from('svd_bills').select('id').limit(1) },
+          { name: 'svd_salaries', fn: () => db.from('svd_salaries').select('id').limit(1) },
+          { name: 'svd_salary_targets', fn: () => db.from('svd_salary_targets').select('staff_name').limit(1) },
+          { name: `svd_users (${USER_PASSWORD_COLUMN})`, fn: () => db.from('svd_users').select(`id, username, ${USER_PASSWORD_COLUMN}`).limit(1) },
+          { name: 'svd_frame_stock', fn: () => db.from('svd_frame_stock').select('id').limit(1) },
+          { name: 'svd_settings', fn: () => db.from('svd_settings').select('id').limit(1) }
+        ];
+        const results = await Promise.all(checks.map(async c => ({ name: c.name, ...(await c.fn()) })));
+        const failed = results.filter(r => r.error);
+        if (!failed.length) {
+          el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ All Supabase tables & login column connected!</span>';
+        } else {
+          el.innerHTML = failed.map(f => `<div class="text-red-600 font-semibold text-xs">❌ ${escapeHtml(f.name)}: ${escapeHtml(f.error.message)}</div>`).join('');
+        }
+      } catch (e) {
+        el.innerHTML = `<span class="text-red-600 font-semibold">❌ ${escapeHtml(e.message)}</span>`;
+      }
     }
     function exportBackup() {
       if (!isOwnerUser()) { showToast('Only owners can export backups!', true); return; }
