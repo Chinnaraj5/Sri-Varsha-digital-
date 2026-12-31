@@ -1133,79 +1133,169 @@
         try {
           const { data, error } = await db.from('svd_frame_stock').select('*').order('frame_size');
           if (!error && Array.isArray(data)) {
-            frameStock = data.map(r => ({ ...r, frame_type: r.frame_type === 'Mount' ? 'Mount' : 'Normal', quantity: Number(r.quantity) || 0, rate: Number(r.rate) || 0 }));
+            frameStock = data.map(r => ({
+              ...r,
+              id: r?.id ?? ('db-' + Math.random().toString(36).slice(2, 8)),
+              frame_size: String(r?.frame_size || '').trim(),
+              frame_type: r?.frame_type === 'Mount' ? 'Mount' : 'Normal',
+              quantity: Math.max(0, Number(r?.quantity) || 0),
+              rate: Math.max(0, Number(r?.rate) || 0)
+            })).filter(r => r.frame_size);
             try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-            renderFrameStock(); return;
+            renderFrameStock();
+            return;
           }
-        } catch (e) {}
+        } catch (e) {
+          console.warn('fetchFrameStock error:', e);
+        }
       }
-      try { frameStock = JSON.parse(localStorage.getItem('svd_frames_cache') || '[]'); } catch (e) { frameStock = []; }
+      try {
+        const cached = JSON.parse(localStorage.getItem('svd_frames_cache') || '[]');
+        frameStock = Array.isArray(cached) ? cached : [];
+      } catch (e) {
+        frameStock = [];
+      }
       renderFrameStock();
     }
+
     async function saveFrameStockItem() {
-      const size = (document.getElementById('frameSizeInput').value || '').trim();
-      const type = document.getElementById('frameTypeInput').value === 'Mount' ? 'Mount' : 'Normal';
-      const qty = Math.max(0, parseInt(document.getElementById('frameQtyInput').value, 10) || 0);
-      const rate = Math.max(0, parseFloat(document.getElementById('frameRateInput').value) || 0);
+      const size = (document.getElementById('frameSizeInput')?.value || '').trim();
+      const type = document.getElementById('frameTypeInput')?.value === 'Mount' ? 'Mount' : 'Normal';
+      const qty = Math.max(0, parseInt(document.getElementById('frameQtyInput')?.value, 10) || 0);
+      const rate = Math.max(0, parseFloat(document.getElementById('frameRateInput')?.value) || 0);
       if (!size) { showToast('Enter frame size!', true); return; }
-      const existingIdx = frameStock.findIndex(f => f.frame_size.toLowerCase() === size.toLowerCase() && f.frame_type === type);
-      const row = { frame_size: size, frame_type: type, quantity: qty, rate };
-      if (existingIdx !== -1) frameStock[existingIdx] = { ...frameStock[existingIdx], ...row };
-      else frameStock.push({ id: 'local-' + Date.now(), ...row });
+
+      const existingIdx = frameStock.findIndex(
+        f => String(f.frame_size || '').toLowerCase() === size.toLowerCase() && (f.frame_type || 'Normal') === type
+      );
+      const row = { frame_size: size, frame_type: type, quantity: qty, rate, updated_at: new Date().toISOString() };
+      let targetId = existingIdx !== -1 ? frameStock[existingIdx].id : ('local-' + Date.now());
+
+      if (existingIdx !== -1) {
+        frameStock[existingIdx] = { ...frameStock[existingIdx], ...row };
+      } else {
+        frameStock.push({ id: targetId, ...row });
+      }
       try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-      if (db) { try { await db.from('svd_frame_stock').upsert(row, { onConflict: 'frame_size,frame_type' }); } catch (e) {} }
-      document.getElementById('frameSizeInput').value = ''; document.getElementById('frameQtyInput').value = ''; document.getElementById('frameRateInput').value = '';
-      renderFrameStock(); showToast('Frame stock saved!');
+
+      if (db) {
+        try {
+          let res = await db.from('svd_frame_stock').upsert(row, { onConflict: 'frame_size,frame_type' }).select();
+          if (res.error) {
+            const existingRow = frameStock[existingIdx];
+            if (existingRow && existingRow.id && !String(existingRow.id).startsWith('local-')) {
+              res = await db.from('svd_frame_stock').update(row).eq('id', existingRow.id).select();
+            } else {
+              const fallbackPayload = { frame_size: `${size} (${type})`, quantity: qty, rate, updated_at: row.updated_at };
+              res = await db.from('svd_frame_stock').insert([fallbackPayload]).select();
+            }
+          }
+          if (!res.error && Array.isArray(res.data) && res.data[0]) {
+            const idx = frameStock.findIndex(f => String(f.id) === String(targetId));
+            if (idx !== -1) {
+              frameStock[idx] = {
+                ...frameStock[idx],
+                ...res.data[0],
+                frame_size: size,
+                frame_type: type
+              };
+            }
+            try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
+          }
+        } catch (e) {
+          console.warn('saveFrameStockItem cloud sync error:', e);
+        }
+      }
+
+      document.getElementById('frameSizeInput').value = '';
+      document.getElementById('frameQtyInput').value = '';
+      document.getElementById('frameRateInput').value = '';
+      renderFrameStock();
+      showToast('Frame stock saved!');
     }
+
     async function adjustFrameQty(id, delta) {
       const f = frameStock.find(x => String(x.id) === String(id));
       if (!f) return;
-      f.quantity = Math.max(0, (Number(f.quantity) || 0) + delta);
+      const nextQty = Math.max(0, (Number(f.quantity) || 0) + Number(delta || 0));
+      f.quantity = nextQty;
       try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
-      if (db && !String(f.id).startsWith('local-')) { try { await db.from('svd_frame_stock').update({ quantity: f.quantity }).eq('id', f.id); } catch (e) {} }
+      if (db && f.id && !String(f.id).startsWith('local-') && !String(f.id).startsWith('db-')) {
+        try {
+          const { error } = await db.from('svd_frame_stock').update({ quantity: nextQty, updated_at: new Date().toISOString() }).eq('id', f.id);
+          if (error) throw error;
+        } catch (e) {
+          console.warn('adjustFrameQty sync error:', e);
+        }
+      }
       renderFrameStock();
     }
+
     function deductFramesForBillItems(billItems) {
       if (!Array.isArray(billItems) || !frameStock.length) return;
       let changed = false;
       billItems.forEach(it => {
-        const desc = String(it.desc || '').toLowerCase();
+        const desc = String(it?.desc || '').toLowerCase();
         if (!desc.includes('frame')) return;
         const type = desc.includes('mount') ? 'Mount' : 'Normal';
         const sizeMatch = desc.match(/(\d+\s*x\s*\d+)/i);
-        const qty = Math.max(1, Number(it.qty) || 1);
-        const target = frameStock.find(f => f.frame_type === type && (!sizeMatch || f.frame_size.toLowerCase().replace(/\s+/g, '') === sizeMatch[1].replace(/\s+/g, '')));
+        const normSize = sizeMatch ? sizeMatch[1].toLowerCase().replace(/\s+/g, '') : '';
+        const qty = Math.max(1, Number(it?.qty) || 1);
+        const target = frameStock.find(f => {
+          const fType = f.frame_type === 'Mount' ? 'Mount' : 'Normal';
+          const fSize = String(f.frame_size || '').toLowerCase().replace(/\s+/g, '');
+          return fType === type && (!normSize || fSize === normSize);
+        });
         if (target) {
           target.quantity = Math.max(0, (Number(target.quantity) || 0) - qty);
           changed = true;
-          if (db && !String(target.id).startsWith('local-')) { db.from('svd_frame_stock').update({ quantity: target.quantity }).eq('id', target.id).then(() => {}); }
+          if (db && target.id && !String(target.id).startsWith('local-') && !String(target.id).startsWith('db-')) {
+            db.from('svd_frame_stock')
+              .update({ quantity: target.quantity, updated_at: new Date().toISOString() })
+              .eq('id', target.id)
+              .then(({ error }) => { if (error) console.warn('deductFrames sync error:', error); });
+          }
         }
       });
-      if (changed) { try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {} renderFrameStock(); }
+      if (changed) {
+        try { localStorage.setItem('svd_frames_cache', JSON.stringify(frameStock)); } catch (e) {}
+        renderFrameStock();
+      }
     }
+
     function renderFrameStock() {
-      const allQty = frameStock.reduce((s, f) => s + (Number(f.quantity) || 0), 0);
-      const normalQty = frameStock.filter(f => f.frame_type !== 'Mount').reduce((s, f) => s + (Number(f.quantity) || 0), 0);
-      const mountQty = frameStock.filter(f => f.frame_type === 'Mount').reduce((s, f) => s + (Number(f.quantity) || 0), 0);
-      document.getElementById('frameTotalQty').textContent = allQty;
-      document.getElementById('frameNormalQty').textContent = normalQty;
-      document.getElementById('frameMountQty').textContent = mountQty;
-      const list = frameStock.filter(f => frameTypeFilter === 'ALL' || f.frame_type === frameTypeFilter);
-      document.getElementById('frameCardsGrid').innerHTML = list.map(f => `
+      const listAll = Array.isArray(frameStock) ? frameStock : [];
+      const allQty = listAll.reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
+      const normalQty = listAll.filter(f => f?.frame_type !== 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
+      const mountQty = listAll.filter(f => f?.frame_type === 'Mount').reduce((s, f) => s + (Number(f?.quantity) || 0), 0);
+      const totalEl = document.getElementById('frameTotalQty');
+      const normalEl = document.getElementById('frameNormalQty');
+      const mountEl = document.getElementById('frameMountQty');
+      const gridEl = document.getElementById('frameCardsGrid');
+      if (totalEl) totalEl.textContent = allQty;
+      if (normalEl) normalEl.textContent = normalQty;
+      if (mountEl) mountEl.textContent = mountQty;
+      if (!gridEl) return;
+
+      const list = listAll.filter(f => frameTypeFilter === 'ALL' || (f?.frame_type || 'Normal') === frameTypeFilter);
+      gridEl.innerHTML = list.map(f => {
+        const fType = f?.frame_type === 'Mount' ? 'Mount' : 'Normal';
+        return `
         <div class="bg-white rounded-xl shadow p-4 border">
           <div class="flex justify-between items-center mb-2">
-            <span class="font-bold text-slate-800">${escapeHtml(f.frame_size)}</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${f.frame_type === 'Mount' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(f.frame_type)}</span>
+            <span class="font-bold text-slate-800">${escapeHtml(f?.frame_size || '—')}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${fType === 'Mount' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(fType)}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-2xl font-extrabold text-indigo-900">${f.quantity} <span class="text-xs font-normal text-slate-500">pcs</span></span>
+            <span class="text-2xl font-extrabold text-indigo-900">${Number(f?.quantity) || 0} <span class="text-xs font-normal text-slate-500">pcs</span></span>
             <div class="flex gap-1.5">
-              <button type="button" onclick="adjustFrameQty('${escapeHtml(f.id)}', -1)" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold">-</button>
-              <button type="button" onclick="adjustFrameQty('${escapeHtml(f.id)}', 1)" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+</button>
+              <button type="button" onclick="adjustFrameQty(${JSON.stringify(String(f?.id ?? ''))}, -1)" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold">-</button>
+              <button type="button" onclick="adjustFrameQty(${JSON.stringify(String(f?.id ?? ''))}, 1)" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 font-bold">+</button>
             </div>
           </div>
         </div>
-      `).join('') || '<p class="col-span-full text-center text-slate-400 text-sm py-6">No frame stock entries yet.</p>';
+      `;
+      }).join('') || '<p class="col-span-full text-center text-slate-400 text-sm py-6">No frame stock entries yet.</p>';
     }
 
     // Quick Pay
@@ -1362,13 +1452,17 @@
       const stats = {};
       periodBills.forEach(b => {
         const n = (b.created_by || 'Unknown').trim();
-        if (!stats[n]) stats[n] = { name: n, count: 0, sales: 0, paid: 0 };
+        if (!stats[n]) stats[n] = { name: n, count: 0, sales: 0, paid: 0, balance: 0 };
         const pd = getBillPaymentDetails(b);
-        stats[n].count++; stats[n].sales += Number(b.total) || 0; stats[n].paid += pd.total_paid;
+        const total = Number(b.total) || 0;
+        stats[n].count++;
+        stats[n].sales += total;
+        stats[n].paid += pd.total_paid;
+        stats[n].balance += Math.max(0, total - pd.total_paid);
       });
       const names = Object.keys(stats);
       document.getElementById('staffSelectFilter').innerHTML = `<option value="ALL">All Staff</option>` + names.map(n => `<option value="${escapeHtml(n)}" ${selectedStaffFilter === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
-      document.getElementById('staffCardsContainer').innerHTML = names.map(n => `<div onclick="selectedStaffFilter='${escapeHtml(n).replace(/'/g, "\\'")}';renderStaffOrders();" class="cursor-pointer bg-white rounded-xl shadow p-4 border-2 ${selectedStaffFilter === n ? 'border-indigo-600' : 'border-transparent'}"><div class="flex justify-between"><b>${escapeHtml(n)}</b><span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${stats[n].count} orders</span></div><div class="text-xs text-slate-600 mt-2">Sales: <b>₹${stats[n].sales.toFixed(0)}</b> • Paid: <b class="text-emerald-700">₹${stats[n].paid.toFixed(0)}</b></div></div>`).join('');
+      document.getElementById('staffCardsContainer').innerHTML = names.map(n => `<div onclick="selectedStaffFilter='${escapeHtml(n).replace(/'/g, "\\'")}';renderStaffOrders();" class="cursor-pointer bg-white rounded-xl shadow p-4 border-2 ${selectedStaffFilter === n ? 'border-indigo-600' : 'border-transparent'}"><div class="flex justify-between"><b>${escapeHtml(n)}</b><span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${stats[n].count} orders</span></div><div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600 mt-2"><span>Sales: <b>₹${stats[n].sales.toFixed(0)}</b></span><span>Paid: <b class="text-emerald-700">₹${stats[n].paid.toFixed(0)}</b></span><span>Due: <b class="${stats[n].balance > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${stats[n].balance.toFixed(0)}</b></span></div></div>`).join('');
       const rows = periodBills.filter(b => (selectedStaffFilter === 'ALL' || (b.created_by || 'Unknown').trim() === selectedStaffFilter) && (!q || `${b.invoice_no} ${b.customer_name}`.toLowerCase().includes(q)));
       const body = document.getElementById('staffOrdersBody'), empty = document.getElementById('staffOrdersEmpty');
       if (!rows.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
@@ -1510,10 +1604,36 @@
       const pendingAmt = Math.max(0, dueAmt + heldRaw - totalPaid);
       const remHoldAmt = Math.max(0, heldRaw - Math.max(0, totalPaid - dueAmt));
 
+      let pendingNote = 'Set salary target or old due';
+      if (selectedSalaryStaff === 'ALL') {
+        if (pendingAmt > 0) {
+          const totalMo = names.reduce((sum, n) => {
+            const st = byStaff[n];
+            const p = Math.max(0, st.dueAmount + st.held - st.total);
+            if (p <= 0) return sum;
+            return sum + (st.target > 0 ? (p / st.target) : (st.old_pending_months || 0));
+          }, 0);
+          const rMo = Number(totalMo.toFixed(1));
+          pendingNote = rMo > 0 ? (rMo === 1 ? '1 month pending (combined)' : `${rMo} months pending (combined)`) : 'Pending amount due';
+        } else if (dueAmt > 0) {
+          pendingNote = 'All due salaries paid!';
+        }
+      } else {
+        const st = byStaff[selectedSalaryStaff];
+        if (pendingAmt > 0) {
+          const mo = st?.target > 0 ? Number((pendingAmt / st.target).toFixed(1)) : (st?.old_pending_months || 0);
+          pendingNote = mo > 0 ? (mo === 1 ? '1 month pending' : `${mo} months pending`) : 'Pending amount due';
+        } else if (dueAmt > 0) {
+          pendingNote = 'Salary fully paid!';
+        }
+      }
+
       document.getElementById('salStatTarget').textContent = `₹${dueAmt.toFixed(0)}`;
       document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
       document.getElementById('salStatCount').textContent = `${tabRows.filter(s => s.mode !== 'Hold').length} payments`;
       document.getElementById('salStatPending').textContent = `₹${pendingAmt.toFixed(0)}`;
+      const pendingNoteEl = document.getElementById('salStatPendingNote');
+      if (pendingNoteEl) pendingNoteEl.textContent = pendingNote;
       document.getElementById('salStatHeld').textContent = `₹${remHoldAmt.toFixed(0)}`;
       document.getElementById('salStatCash').textContent = `₹${cashPaid.toFixed(0)}`;
       document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
