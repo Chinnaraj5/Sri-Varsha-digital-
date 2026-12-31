@@ -102,6 +102,9 @@
         <button type="button" onclick="switchTab('staff')" id="tabBtn-staff" class="tab-btn owner-only px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white whitespace-nowrap">
           <i class="fa-solid fa-users mr-1.5"></i>Staff-wise Orders
         </button>
+        <button type="button" onclick="switchTab('salaries')" id="tabBtn-salaries" class="tab-btn owner-only px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white whitespace-nowrap">
+          <i class="fa-solid fa-money-check-dollar mr-1.5"></i>Staff Salaries
+        </button>
         <button type="button" onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn owner-only px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-indigo-200 hover:text-white whitespace-nowrap">
           <i class="fa-solid fa-gear mr-1.5"></i>Settings & Users
         </button>
@@ -113,7 +116,6 @@
       <!-- TAB 1: CREATE BILL -->
       <section id="tab-create" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-6 space-y-4 no-print">
-          <!-- Edit Mode Banner -->
           <div id="editBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-800 px-4 py-2.5 rounded-xl flex items-center justify-between text-sm">
             <span><i class="fa-solid fa-pen-to-square mr-1.5"></i>Editing Bill: <b id="editBannerNo"></b></span>
             <button type="button" onclick="resetBill()" class="text-xs font-semibold underline hover:text-amber-900">Cancel Edit / New Bill</button>
@@ -188,7 +190,6 @@
               </div>
             </div>
 
-            <!-- Multiple Payments / Installments Ledger -->
             <div class="pt-3 border-t space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div>
@@ -281,7 +282,6 @@
               <tbody id="pItemsBody"></tbody>
             </table>
 
-            <!-- Payment History on Printed Invoice -->
             <div id="pPaymentsHistoryBox" class="hidden mb-4 bg-slate-50 border border-slate-200 rounded-lg p-3">
               <p class="text-[11px] font-bold uppercase text-slate-600 mb-1.5">Payment History</p>
               <div id="pPaymentsHistoryList" class="space-y-1.5 text-xs text-slate-700"></div>
@@ -310,7 +310,6 @@
 
       <!-- TAB 2: SAVED BILLS HISTORY -->
       <section id="tab-history" class="hidden space-y-4">
-        <!-- Month Filter Bar -->
         <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-sm font-bold text-slate-700">
@@ -327,7 +326,6 @@
           <p id="periodLabel" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full"></p>
         </div>
 
-        <!-- Collection Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
             <p class="text-xs text-slate-500 uppercase font-semibold">Bills in Period</p>
@@ -430,7 +428,6 @@
             <p class="text-xs text-slate-600 uppercase font-semibold">Daily Collection Report — <span id="dailyPrintDate"></span></p>
           </div>
 
-          <!-- Daily Summary Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
               <p class="text-xs text-slate-500 uppercase font-semibold">Total Collection</p>
@@ -454,7 +451,6 @@
             </div>
           </div>
 
-          <!-- Daily Payments Table -->
           <div class="bg-white rounded-xl shadow p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-bold text-slate-800">
@@ -516,10 +512,8 @@
           </button>
         </div>
 
-        <!-- Staff Summary Cards -->
         <div id="staffCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
-        <!-- Selected Staff Orders Table -->
         <div class="bg-white rounded-xl shadow p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -562,7 +556,128 @@
         </div>
       </section>
 
-      <!-- TAB 5: SETTINGS & USERS (OWNER ONLY) -->
+      <!-- TAB 5: STAFF SALARIES (OWNER ONLY) -->
+      <section id="tab-salaries" class="hidden space-y-4 owner-only">
+        <!-- Period Filter -->
+        <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-bold text-slate-700">
+              <i class="fa-solid fa-money-check-dollar text-emerald-600 mr-1.5"></i>Salary Period:
+            </span>
+            <input id="salaryMonthFilter" type="month" class="px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-500" onchange="setSalaryScope('month')" />
+            <button type="button" id="salaryScopeBtn-month" onclick="setSalaryScope('month')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+              This Month
+            </button>
+            <button type="button" id="salaryScopeBtn-all" onclick="setSalaryScope('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+              All Time
+            </button>
+          </div>
+          <button type="button" onclick="fetchSalaries()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
+            <i class="fa-solid fa-rotate mr-1.5"></i>Sync Cloud
+          </button>
+        </div>
+
+        <!-- Add Salary Payment Form -->
+        <div class="bg-white rounded-xl shadow p-5 space-y-4">
+          <h3 class="font-bold text-slate-800 text-base border-b pb-2">
+            <i class="fa-solid fa-plus-circle text-emerald-600 mr-1.5"></i>Record Staff Salary / Advance
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="lg:col-span-2">
+              <label class="text-xs font-medium text-slate-500">Staff Name *</label>
+              <input id="salStaffName" list="staffNameSuggestions" type="text" placeholder="e.g. Raju / Studio Staff" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+              <datalist id="staffNameSuggestions"></datalist>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-500">Date *</label>
+              <input id="salDate" type="date" class="w-full mt-1 px-2.5 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-500">Time</label>
+              <input id="salTime" type="time" class="w-full mt-1 px-2.5 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-500">Amount (₹) *</label>
+              <input id="salAmount" type="number" min="0" step="0.01" placeholder="e.g. 5000" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-500">Mode</label>
+              <select id="salMode" class="w-full mt-1 px-2.5 py-2 border rounded-lg text-sm bg-white font-medium">
+                <option value="Cash">Cash</option>
+                <option value="PhonePe">PhonePe</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-[200px]">
+              <label class="text-xs font-medium text-slate-500">Note / Type (Optional)</label>
+              <input id="salNote" type="text" placeholder="e.g. December Salary / Advance / Bonus" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <button type="button" id="saveSalaryBtn" onclick="saveSalary()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2 rounded-lg shadow text-sm">
+              <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Salary Payment
+            </button>
+          </div>
+        </div>
+
+        <!-- Salary Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Total Salary Paid</p>
+            <p id="salStatTotal" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p>
+            <p id="salStatCount" class="text-[11px] text-slate-500 mt-1">0 payments</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-emerald-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold"><i class="fa-solid fa-money-bill-wave mr-1"></i>Cash Paid</p>
+            <p id="salStatCash" class="text-2xl font-bold text-emerald-700 mt-1">₹0</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-600">
+            <p class="text-xs text-slate-500 uppercase font-semibold"><i class="fa-solid fa-mobile-screen-button mr-1"></i>PhonePe Paid</p>
+            <p id="salStatPhonePe" class="text-2xl font-bold text-purple-700 mt-1">₹0</p>
+          </div>
+        </div>
+
+        <!-- Staff-wise Salary Summary Cards -->
+        <div id="salaryStaffCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- Salary History Table -->
+        <div class="bg-white rounded-xl shadow p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-bold text-slate-800 text-base">
+              <i class="fa-solid fa-clock-rotate-left text-indigo-600 mr-1.5"></i>
+              <span id="salTableHeading">All Salary Payments</span>
+            </h3>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div class="relative flex-1 sm:w-64">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+                <input id="salSearchInput" type="text" placeholder="Search staff, note, mode..." oninput="renderSalaries()" class="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <button type="button" onclick="selectedSalaryStaff = 'ALL'; renderSalaries()" class="px-2.5 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-700">
+                Show All
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                <tr>
+                  <th class="p-3">#</th>
+                  <th class="p-3">Date & Time</th>
+                  <th class="p-3">Staff Name</th>
+                  <th class="p-3">Note / Type</th>
+                  <th class="p-3">Mode</th>
+                  <th class="p-3 text-right">Amount</th>
+                  <th class="p-3 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="salariesBody" class="divide-y"></tbody>
+            </table>
+          </div>
+          <p id="salariesEmpty" class="text-center text-slate-400 py-6 text-sm hidden">Ee period lo salary payments levu.</p>
+        </div>
+      </section>
+
+      <!-- TAB 6: SETTINGS & USERS (OWNER ONLY) -->
       <section id="tab-settings" class="hidden max-w-3xl mx-auto space-y-5 owner-only">
         <div class="bg-white rounded-xl shadow p-6 space-y-4">
           <h2 class="text-lg font-bold text-slate-800 border-b pb-2">Studio Details</h2>
@@ -693,13 +808,11 @@
           </div>
         </div>
 
-        <!-- Existing payments list -->
         <div>
           <p class="text-xs font-bold uppercase text-slate-500 mb-1.5">Previous Payments</p>
           <div id="qpHistoryList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- Add new installment -->
         <div class="border-t pt-3 space-y-3">
           <p class="text-xs font-bold uppercase text-slate-700">Add New Payment</p>
           <div class="grid grid-cols-2 gap-3">
@@ -755,7 +868,9 @@
     let viewingBillStaff = '';
     let viewScope = 'month';
     let staffScope = 'month';
+    let salaryScope = 'month';
     let selectedStaffFilter = 'ALL';
+    let selectedSalaryStaff = 'ALL';
     let quickPayBillId = null;
     let quickPayMode = 'Cash';
 
@@ -779,6 +894,7 @@
     let items = [];
     let payments = [];
     let bills = [];
+    let salaries = [];
     let usersList = [];
 
     function escapeHtml(str) {
@@ -834,98 +950,6 @@
       const d = new Date();
       d.setDate(d.getDate() + days);
       return d.toISOString().split('T')[0];
-    }
-
-    function seedSampleBillsIfEmpty() {
-      try {
-        const existing = JSON.parse(localStorage.getItem('svd_bills_cache') || 'null');
-        if (Array.isArray(existing) && existing.length > 0) return;
-      } catch (e) {}
-
-      const today = todayISO();
-      const yesterday = offsetISO(-1);
-      const samples = [
-        {
-          id: 'local-sample-1001',
-          invoice_no: 'SVD-1001',
-          date: today,
-          bill_time: '10:30',
-          customer_name: 'Ramesh Kumar',
-          customer_phone: '9848012345',
-          items: [
-            { desc: 'Flex Banner Printing (sq.ft)', qty: 60, rate: 15 },
-            { desc: 'Flex Gum', qty: 1, rate: 50 }
-          ],
-          subtotal: 950,
-          discount: 50,
-          total: 900,
-          advance: 900,
-          balance: 0,
-          created_by: 'Owner (Admin)',
-          payment_mode: 'Split',
-          cash_paid: 400,
-          phonepe_paid: 500,
-          payments: [
-            { date: today, time: '10:30', amount: 400, mode: 'Cash', note: 'Advance', received_by: 'Owner (Admin)' },
-            { date: today, time: '12:15', amount: 500, mode: 'PhonePe', note: 'Final Payment', received_by: 'Owner (Admin)' }
-          ],
-          created_at: new Date().toISOString()
-        },
-        {
-          id: 'local-sample-1002',
-          invoice_no: 'SVD-1002',
-          date: yesterday,
-          bill_time: '16:15',
-          customer_name: 'Suresh Reddy',
-          customer_phone: '9010123456',
-          items: [
-            { desc: 'Album Design', qty: 1, rate: 2500 },
-            { desc: 'Photo Frame (12x18)', qty: 1, rate: 450 }
-          ],
-          subtotal: 2950,
-          discount: 150,
-          total: 2800,
-          advance: 1800,
-          balance: 1000,
-          created_by: 'Studio Staff',
-          payment_mode: 'Split',
-          cash_paid: 1000,
-          phonepe_paid: 800,
-          payments: [
-            { date: yesterday, time: '16:15', amount: 1000, mode: 'Cash', note: 'Advance', received_by: 'Studio Staff' },
-            { date: today, time: '11:40', amount: 800, mode: 'PhonePe', note: '2nd Payment', received_by: 'Owner (Admin)' }
-          ],
-          created_at: new Date(Date.now() - 86400000).toISOString()
-        },
-        {
-          id: 'local-sample-1003',
-          invoice_no: 'SVD-1003',
-          date: today,
-          bill_time: '17:20',
-          customer_name: 'Lakshmi Devi',
-          customer_phone: '9440112233',
-          items: [
-            { desc: 'Passport Size Photos', qty: 2, rate: 100 },
-            { desc: 'A4 Colour Print', qty: 5, rate: 20 }
-          ],
-          subtotal: 300,
-          discount: 0,
-          total: 300,
-          advance: 300,
-          balance: 0,
-          created_by: 'Studio Staff',
-          payment_mode: 'Cash',
-          cash_paid: 300,
-          phonepe_paid: 0,
-          payments: [
-            { date: today, time: '17:20', amount: 300, mode: 'Cash', note: 'Full Payment', received_by: 'Studio Staff' }
-          ],
-          created_at: new Date().toISOString()
-        }
-      ];
-      try {
-        localStorage.setItem('svd_bills_cache', JSON.stringify(samples));
-      } catch (e) {}
     }
 
     function togglePassword() {
@@ -1064,7 +1088,6 @@
       try { localStorage.setItem('svd_payment_modes', JSON.stringify(paymentModeMap)); } catch (e) {}
     }
 
-    // --- Payment Rows in Create / Edit Form ---
     function addPaymentRow(amount = 0, mode = 'Cash', note = '', date = '', time = '') {
       const defaultDate = date || document.getElementById('invDate').value || todayISO();
       const defaultTime = time || nowTimeHHMM();
@@ -1158,6 +1181,17 @@
         allBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${staffScope === 'all' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
       }
       renderStaffOrders();
+    }
+
+    function setSalaryScope(scope) {
+      salaryScope = scope === 'all' ? 'all' : 'month';
+      const monthBtn = document.getElementById('salaryScopeBtn-month');
+      const allBtn = document.getElementById('salaryScopeBtn-all');
+      if (monthBtn && allBtn) {
+        monthBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${salaryScope === 'month' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+        allBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${salaryScope === 'all' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+      }
+      renderSalaries();
     }
 
     function selectStaffCard(staffName) {
@@ -1281,53 +1315,44 @@
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
 
-      seedSampleBillsIfEmpty();
-
       const isOwner = currentUser && currentUser.role === 'owner';
       document.getElementById('userBadge').innerHTML = `<i class="fa-solid ${isOwner ? 'fa-crown text-amber-300' : 'fa-user-tie text-sky-300'} mr-1"></i>${escapeHtml(currentUser.full_name)} (${escapeHtml(currentUser.role.toUpperCase())})`;
       document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hidden', !isOwner));
 
       const today = todayISO();
-      if (!document.getElementById('invDate').value) {
-        document.getElementById('invDate').value = today;
-      }
-      if (!document.getElementById('invTime').value) {
-        document.getElementById('invTime').value = nowTimeHHMM();
-      }
-      const monthInput = document.getElementById('monthFilter');
-      if (monthInput && !monthInput.value) {
-        monthInput.value = today.slice(0, 7);
-      }
-      const staffMonthInput = document.getElementById('staffMonthFilter');
-      if (staffMonthInput && !staffMonthInput.value) {
-        staffMonthInput.value = today.slice(0, 7);
-      }
-      const dailyInput = document.getElementById('dailyDateFilter');
-      if (dailyInput && !dailyInput.value) {
-        dailyInput.value = today;
-      }
+      const timeNow = nowTimeHHMM();
+      if (!document.getElementById('invDate').value) document.getElementById('invDate').value = today;
+      if (!document.getElementById('invTime').value) document.getElementById('invTime').value = timeNow;
+      if (!document.getElementById('monthFilter').value) document.getElementById('monthFilter').value = today.slice(0, 7);
+      if (!document.getElementById('staffMonthFilter').value) document.getElementById('staffMonthFilter').value = today.slice(0, 7);
+      if (!document.getElementById('salaryMonthFilter').value) document.getElementById('salaryMonthFilter').value = today.slice(0, 7);
+      if (!document.getElementById('dailyDateFilter').value) document.getElementById('dailyDateFilter').value = today;
+      if (!document.getElementById('salDate').value) document.getElementById('salDate').value = today;
+      if (!document.getElementById('salTime').value) document.getElementById('salTime').value = timeNow;
 
       await loadCloudSettings();
       applySettingsToUI();
       if (items.length === 0) addItemRow('Flex Banner Printing (sq.ft)', 20, 15);
       if (payments.length === 0) {
-        payments = [{ date: today, time: nowTimeHHMM(), amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser.full_name }];
+        payments = [{ date: today, time: timeNow, amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser.full_name }];
       }
       renderPaymentsForm();
       setViewScope(viewScope);
       setStaffScope(staffScope);
+      setSalaryScope(salaryScope);
       updateSaveButtonUI();
       renderPreview();
       fetchBills();
       if (isOwner) {
         fetchUsers();
+        fetchSalaries();
         fetchLoginLogs();
       }
     }
 
     function switchTab(tab) {
-      if ((tab === 'settings' || tab === 'staff') && currentUser?.role !== 'owner') return;
-      ['create', 'history', 'daily', 'staff', 'settings'].forEach(t => {
+      if ((tab === 'settings' || tab === 'staff' || tab === 'salaries') && currentUser?.role !== 'owner') return;
+      ['create', 'history', 'daily', 'staff', 'salaries', 'settings'].forEach(t => {
         const panel = document.getElementById('tab-' + t);
         if (panel) panel.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabBtn-' + t);
@@ -1340,15 +1365,17 @@
       });
       if (tab === 'history') fetchBills();
       if (tab === 'daily') {
-        if (!document.getElementById('dailyDateFilter').value) {
-          document.getElementById('dailyDateFilter').value = todayISO();
-        }
+        if (!document.getElementById('dailyDateFilter').value) document.getElementById('dailyDateFilter').value = todayISO();
         renderDailyCollection();
         fetchBills();
       }
       if (tab === 'staff' && currentUser?.role === 'owner') {
         renderStaffOrders();
         fetchBills();
+      }
+      if (tab === 'salaries' && currentUser?.role === 'owner') {
+        renderSalaries();
+        fetchSalaries();
       }
       if (tab === 'settings' && currentUser?.role === 'owner') {
         fetchUsers();
@@ -1417,14 +1444,8 @@
       const modeEl = document.getElementById('pPayMode');
       const modeBottomEl = document.getElementById('pPayModeBottom');
       const splitBreakEl = document.getElementById('pSplitBreakdown');
-      if (modeEl) {
-        modeEl.textContent = modeLabel;
-        modeEl.className = modeColor;
-      }
-      if (modeBottomEl) {
-        modeBottomEl.textContent = modeLabel;
-        modeBottomEl.className = modeColor;
-      }
+      if (modeEl) { modeEl.textContent = modeLabel; modeEl.className = modeColor; }
+      if (modeBottomEl) { modeBottomEl.textContent = modeLabel; modeBottomEl.className = modeColor; }
       if (splitBreakEl) {
         if (t.mode === 'Split') {
           splitBreakEl.textContent = `Cash: ₹${t.cash_paid.toFixed(2)} | PhonePe: ₹${t.phonepe_paid.toFixed(2)}`;
@@ -1831,9 +1852,7 @@
       }
 
       const idx = bills.findIndex(x => String(x.id) === String(b.id));
-      if (idx !== -1) {
-        bills[idx] = { ...bills[idx], ...updatePayload };
-      }
+      if (idx !== -1) bills[idx] = { ...bills[idx], ...updatePayload };
       try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
 
       btn.disabled = false;
@@ -1961,22 +1980,14 @@
         );
       });
 
-      let totalSales = 0;
-      let totalCollectedInPeriod = 0;
-      let totalCashInPeriod = 0;
-      let totalPhonePeInPeriod = 0;
-      let totalBalance = 0;
+      let totalSales = 0, totalCollectedInPeriod = 0, totalCashInPeriod = 0, totalPhonePeInPeriod = 0, totalBalance = 0;
 
       filtered.forEach(b => {
         const total = Number(b.total) || 0;
         const pd = getBillPaymentDetails(b);
         const balance = Math.max(0, total - pd.total_paid);
-
-        if (viewScope === 'all' || String(b.date || '').slice(0, 7) === selectedMonth) {
-          totalSales += total;
-        }
+        if (viewScope === 'all' || String(b.date || '').slice(0, 7) === selectedMonth) totalSales += total;
         totalBalance += balance;
-
         pd.payments.forEach(p => {
           if (viewScope === 'all' || String(p.date || '').slice(0, 7) === selectedMonth) {
             totalCollectedInPeriod += p.amount;
@@ -2032,9 +2043,7 @@
             <div class="text-xs text-slate-500">${escapeHtml(b.customer_phone || '')}</div>
           </td>
           <td class="p-3">
-            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">
-              ${escapeHtml(b.created_by || 'admin')}
-            </span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">${escapeHtml(b.created_by || 'admin')}</span>
           </td>
           <td class="p-3">${modeBadge}</td>
           <td class="p-3 text-right font-semibold">₹${total.toFixed(0)}</td>
@@ -2064,10 +2073,7 @@
       const selectedMonth = document.getElementById('staffMonthFilter')?.value || todayISO().slice(0, 7);
       const searchQuery = (document.getElementById('staffSearchInput')?.value || '').trim().toLowerCase();
 
-      const periodBills = bills.filter(b => {
-        if (staffScope === 'all') return true;
-        return String(b.date || '').slice(0, 7) === selectedMonth;
-      });
+      const periodBills = bills.filter(b => staffScope === 'all' || String(b.date || '').slice(0, 7) === selectedMonth);
 
       const staffStats = {};
       periodBills.forEach(b => {
@@ -2088,9 +2094,7 @@
       });
 
       const staffNames = Object.keys(staffStats).sort((a, b) => staffStats[b].sales - staffStats[a].sales);
-      if (selectedStaffFilter !== 'ALL' && !staffStats[selectedStaffFilter]) {
-        selectedStaffFilter = 'ALL';
-      }
+      if (selectedStaffFilter !== 'ALL' && !staffStats[selectedStaffFilter]) selectedStaffFilter = 'ALL';
 
       selectEl.innerHTML = `<option value="ALL">All Staff (${periodBills.length} orders)</option>` +
         staffNames.map(name => `<option value="${escapeHtml(name)}" ${selectedStaffFilter === name ? 'selected' : ''}>${escapeHtml(name)} (${staffStats[name].count})</option>`).join('');
@@ -2110,18 +2114,9 @@
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 whitespace-nowrap">${s.count} order${s.count > 1 ? 's' : ''}</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-xs pt-2 border-t">
-              <div>
-                <span class="text-slate-400 block">Sales</span>
-                <b class="text-slate-800">₹${s.sales.toFixed(0)}</b>
-              </div>
-              <div>
-                <span class="text-slate-400 block">Paid</span>
-                <b class="text-emerald-700">₹${s.paid.toFixed(0)}</b>
-              </div>
-              <div class="text-right">
-                <span class="text-slate-400 block">Due</span>
-                <b class="${s.balance > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${s.balance.toFixed(0)}</b>
-              </div>
+              <div><span class="text-slate-400 block">Sales</span><b class="text-slate-800">₹${s.sales.toFixed(0)}</b></div>
+              <div><span class="text-slate-400 block">Paid</span><b class="text-emerald-700">₹${s.paid.toFixed(0)}</b></div>
+              <div class="text-right"><span class="text-slate-400 block">Due</span><b class="${s.balance > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${s.balance.toFixed(0)}</b></div>
             </div>
             <div class="mt-2 text-[11px] text-slate-500 flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1">
               <span><i class="fa-solid fa-money-bill-wave text-emerald-600 mr-1"></i>Cash: <b>₹${s.cash.toFixed(0)}</b></span>
@@ -2138,8 +2133,7 @@
         const staffName = (b.created_by || 'Unknown').trim();
         if (selectedStaffFilter !== 'ALL' && staffName !== selectedStaffFilter) return false;
         if (!searchQuery) return true;
-        const hay = `${b.invoice_no || ''} ${b.customer_name || ''} ${b.customer_phone || ''} ${staffName}`.toLowerCase();
-        return hay.includes(searchQuery);
+        return `${b.invoice_no || ''} ${b.customer_name || ''} ${b.customer_phone || ''} ${staffName}`.toLowerCase().includes(searchQuery);
       });
 
       if (filteredOrders.length === 0) {
@@ -2170,12 +2164,8 @@
             <div class="font-medium text-slate-800">${escapeHtml(b.customer_name)}</div>
             <div class="text-xs text-slate-500">${escapeHtml(b.customer_phone || '')}</div>
           </td>
-          <td class="p-3">
-            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">${escapeHtml(b.created_by || 'Unknown')}</span>
-          </td>
-          <td class="p-3">
-            <span class="px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${modeClass}">${escapeHtml(modeText)}</span>
-          </td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">${escapeHtml(b.created_by || 'Unknown')}</span></td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${modeClass}">${escapeHtml(modeText)}</span></td>
           <td class="p-3 text-right font-semibold">₹${total.toFixed(0)}</td>
           <td class="p-3 text-right font-semibold text-emerald-700">₹${paid.toFixed(0)}</td>
           <td class="p-3 text-right font-semibold ${balance > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${balance.toFixed(0)}</td>
@@ -2186,6 +2176,190 @@
             <button type="button" onclick="deleteBill('${escapeHtml(b.id)}')" title="Delete" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100"><i class="fa-solid fa-trash"></i></button>
           </td>
         </tr>
+        `;
+      }).join('');
+    }
+
+    // --- STAFF SALARIES LOGIC (OWNER ONLY) ---
+    function updateStaffNameSuggestions() {
+      const dl = document.getElementById('staffNameSuggestions');
+      if (!dl) return;
+      const names = new Set();
+      usersList.forEach(u => { if (u.full_name) names.add(u.full_name); });
+      salaries.forEach(s => { if (s.staff_name) names.add(s.staff_name); });
+      dl.innerHTML = Array.from(names).map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+    }
+
+    async function fetchSalaries() {
+      if (currentUser?.role !== 'owner') return;
+      if (!db) {
+        try { salaries = JSON.parse(localStorage.getItem('svd_salaries_cache') || '[]'); } catch (e) { salaries = []; }
+        renderSalaries();
+        return;
+      }
+      try {
+        const { data, error } = await db.from('svd_salaries').select('*').order('pay_date', { ascending: false }).order('id', { ascending: false });
+        if (error) throw error;
+        salaries = data || [];
+        try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
+      } catch (err) {
+        try { salaries = JSON.parse(localStorage.getItem('svd_salaries_cache') || '[]'); } catch (e) { salaries = []; }
+      }
+      updateStaffNameSuggestions();
+      renderSalaries();
+    }
+
+    async function saveSalary() {
+      if (currentUser?.role !== 'owner') return;
+      const staff_name = (document.getElementById('salStaffName').value || '').trim();
+      const pay_date = document.getElementById('salDate').value || todayISO();
+      const pay_time = document.getElementById('salTime').value || nowTimeHHMM();
+      const amount = parseFloat(document.getElementById('salAmount').value) || 0;
+      const mode = normalizeSingleMode(document.getElementById('salMode').value);
+      const note = (document.getElementById('salNote').value || '').trim();
+
+      if (!staff_name) {
+        showToast('Please enter Staff Name!', true);
+        return;
+      }
+      if (amount <= 0) {
+        showToast('Please enter valid Salary Amount!', true);
+        return;
+      }
+
+      const btn = document.getElementById('saveSalaryBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Saving...';
+
+      const payload = {
+        staff_name,
+        pay_date,
+        pay_time,
+        amount,
+        mode,
+        note: note || 'Salary',
+        paid_by: currentUser ? currentUser.full_name : 'Owner (Admin)'
+      };
+
+      try {
+        if (!db) throw new Error('Offline');
+        const { data, error } = await db.from('svd_salaries').insert([payload]).select();
+        if (error) throw error;
+        if (data && data[0]) salaries.unshift(data[0]);
+        showToast(`₹${amount} salary saved to Cloud for ${staff_name}!`);
+      } catch (err) {
+        payload.id = 'local-sal-' + Date.now();
+        salaries.unshift(payload);
+        showToast('Saved locally (run SQL for svd_salaries table to cloud-sync).', true);
+      }
+
+      try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
+      document.getElementById('salAmount').value = '';
+      document.getElementById('salNote').value = '';
+      document.getElementById('salTime').value = nowTimeHHMM();
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Salary Payment';
+      updateStaffNameSuggestions();
+      renderSalaries();
+    }
+
+    async function deleteSalary(id) {
+      if (currentUser?.role !== 'owner') return;
+      try {
+        if (db && !String(id).startsWith('local-')) {
+          const { error } = await db.from('svd_salaries').delete().eq('id', id);
+          if (error) throw error;
+        }
+        salaries = salaries.filter(s => String(s.id) !== String(id));
+        try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
+        renderSalaries();
+        showToast('Salary entry deleted.');
+      } catch (err) {
+        showToast('Delete failed: ' + err.message, true);
+      }
+    }
+
+    function renderSalaries() {
+      if (currentUser?.role !== 'owner') return;
+      const selectedMonth = document.getElementById('salaryMonthFilter')?.value || todayISO().slice(0, 7);
+      const q = (document.getElementById('salSearchInput')?.value || '').trim().toLowerCase();
+
+      const periodRows = salaries.filter(s => salaryScope === 'all' || String(s.pay_date || '').slice(0, 7) === selectedMonth);
+
+      let totalPaid = 0, cashPaid = 0, phonepePaid = 0;
+      const byStaff = {};
+      periodRows.forEach(s => {
+        const amt = Number(s.amount) || 0;
+        const name = (s.staff_name || 'Unknown').trim();
+        totalPaid += amt;
+        if (normalizeSingleMode(s.mode) === 'PhonePe') phonepePaid += amt;
+        else cashPaid += amt;
+        if (!byStaff[name]) byStaff[name] = { name, total: 0, count: 0 };
+        byStaff[name].total += amt;
+        byStaff[name].count += 1;
+      });
+
+      document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
+      document.getElementById('salStatCount').textContent = `${periodRows.length} payment${periodRows.length !== 1 ? 's' : ''}`;
+      document.getElementById('salStatCash').textContent = `₹${cashPaid.toFixed(0)}`;
+      document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
+
+      if (selectedSalaryStaff !== 'ALL' && !byStaff[selectedSalaryStaff]) selectedSalaryStaff = 'ALL';
+
+      const cardsEl = document.getElementById('salaryStaffCards');
+      const staffNames = Object.keys(byStaff).sort((a, b) => byStaff[b].total - byStaff[a].total);
+      cardsEl.innerHTML = staffNames.map(name => {
+        const st = byStaff[name];
+        const active = selectedSalaryStaff === name;
+        return `
+          <div onclick="selectedSalaryStaff='${escapeHtml(name).replace(/'/g, "\\'")}'; renderSalaries()" class="cursor-pointer bg-white rounded-xl shadow p-3.5 border-2 transition ${active ? 'border-emerald-600 ring-2 ring-emerald-100' : 'border-transparent hover:border-emerald-200'}">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-slate-800 text-sm truncate pr-2">${escapeHtml(st.name)}</span>
+              <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-semibold">${st.count}x</span>
+            </div>
+            <p class="text-lg font-extrabold text-emerald-700 mt-1">₹${st.total.toFixed(0)}</p>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('salTableHeading').textContent =
+        selectedSalaryStaff === 'ALL' ? 'All Salary Payments' : `${selectedSalaryStaff} — Salary History`;
+
+      const filtered = periodRows.filter(s => {
+        const name = (s.staff_name || 'Unknown').trim();
+        if (selectedSalaryStaff !== 'ALL' && name !== selectedSalaryStaff) return false;
+        if (!q) return true;
+        return `${name} ${s.note || ''} ${s.mode || ''} ${formatDateDMY(s.pay_date)}`.toLowerCase().includes(q);
+      });
+
+      const body = document.getElementById('salariesBody');
+      const empty = document.getElementById('salariesEmpty');
+      if (filtered.length === 0) {
+        body.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      body.innerHTML = filtered.map((s, i) => {
+        const tStr = formatTime12h(s.pay_time);
+        const mode = normalizeSingleMode(s.mode);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 text-slate-500 text-xs">${i + 1}</td>
+            <td class="p-3 text-slate-700 whitespace-nowrap">
+              <div class="font-medium">${escapeHtml(formatDateDMY(s.pay_date))}</div>
+              ${tStr ? `<div class="text-[10px] text-slate-400">${escapeHtml(tStr)}</div>` : ''}
+            </td>
+            <td class="p-3 font-semibold text-slate-800">${escapeHtml(s.staff_name)}</td>
+            <td class="p-3 text-xs text-slate-600">${escapeHtml(s.note || 'Salary')}</td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${mode === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(mode)}</span>
+            </td>
+            <td class="p-3 text-right font-bold text-indigo-900">₹${(Number(s.amount) || 0).toFixed(0)}</td>
+            <td class="p-3 text-center">
+              <button type="button" onclick="deleteSalary('${escapeHtml(s.id)}')" class="px-2 py-1 text-xs bg-red-50 text-red-600 rounded hover:bg-red-100" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
         `;
       }).join('');
     }
@@ -2204,26 +2378,20 @@
       document.getElementById('dailyPrintBrand').textContent = settings.brand || 'Sri Varsha Digital';
 
       const entries = [];
-      let cashTotal = 0;
-      let phonePeTotal = 0;
-      let newBillsCount = 0;
+      let cashTotal = 0, phonePeTotal = 0, newBillsCount = 0;
 
       bills.forEach(b => {
-        if (String(b.date || '').slice(0, 10) === selectedDate) {
-          newBillsCount++;
-        }
+        if (String(b.date || '').slice(0, 10) === selectedDate) newBillsCount++;
         const pd = getBillPaymentDetails(b);
         pd.payments.forEach(p => {
           if (String(p.date || '').slice(0, 10) === selectedDate) {
             if (modeFilter !== 'ALL' && modeFilter !== p.mode) return;
-
             const recBy = p.received_by || b.created_by || '—';
             const note = p.note || 'Payment';
             if (searchQuery) {
               const hay = `${b.invoice_no || ''} ${b.customer_name || ''} ${b.customer_phone || ''} ${note} ${recBy} ${p.mode || ''}`.toLowerCase();
               if (!hay.includes(searchQuery)) return;
             }
-
             if (p.mode === 'PhonePe') phonePeTotal += p.amount;
             else cashTotal += p.amount;
 
@@ -2354,6 +2522,7 @@
         } catch (e) {}
       }
       usersList = rows;
+      updateStaffNameSuggestions();
       document.getElementById('usersBody').innerHTML = usersList.map(u => `
         <tr class="hover:bg-slate-50">
           <td class="p-2.5 font-medium">${escapeHtml(u.full_name)}</td>
@@ -2431,21 +2600,23 @@
       try {
         const { error: billsErr } = await db.from('svd_bills').select('id, created_by, payment_mode, cash_paid, phonepe_paid, payments').limit(1);
         if (billsErr) throw new Error('svd_bills: ' + billsErr.message);
+        const { error: salErr } = await db.from('svd_salaries').select('id').limit(1);
+        if (salErr) throw new Error('svd_salaries: ' + salErr.message);
         const { error: usersErr } = await db.from('svd_users').select('id').limit(1);
         if (usersErr) throw new Error('svd_users: ' + usersErr.message);
         const { error: logsErr } = await db.from('svd_login_logs').select('id').limit(1);
         if (logsErr) throw new Error('svd_login_logs: ' + logsErr.message);
-        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables & payments column ready!</span>';
+        el.innerHTML = '<span class="text-emerald-600 font-semibold">✅ Supabase connected! All tables (including svd_salaries) ready!</span>';
       } catch (err) {
         el.innerHTML = `<span class="text-red-600 font-semibold">❌ Error: ${escapeHtml(err.message)}</span>`;
       }
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify(bills, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ bills, salaries }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `sri-varsha-bills-backup-${todayISO()}.json`;
+      a.download = `sri-varsha-backup-${todayISO()}.json`;
       a.click();
     }
 
@@ -2459,10 +2630,21 @@
           if (Array.isArray(imported)) {
             bills = imported;
             try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (err) {}
-            renderHistory();
-            renderDailyCollection();
-            if (currentUser?.role === 'owner') renderStaffOrders();
             showToast(`Imported ${imported.length} bills locally.`);
+          } else if (imported && Array.isArray(imported.bills)) {
+            bills = imported.bills;
+            salaries = Array.isArray(imported.salaries) ? imported.salaries : salaries;
+            try {
+              localStorage.setItem('svd_bills_cache', JSON.stringify(bills));
+              localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries));
+            } catch (err) {}
+            showToast(`Imported ${bills.length} bills & ${salaries.length} salary records.`);
+          }
+          renderHistory();
+          renderDailyCollection();
+          if (currentUser?.role === 'owner') {
+            renderStaffOrders();
+            renderSalaries();
           }
         } catch {
           showToast('Invalid backup file.', true);
