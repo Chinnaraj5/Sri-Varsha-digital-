@@ -743,7 +743,6 @@
   <script>
     const SUPABASE_URL = 'https://mfwblmieiefsmeiepzdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1md2JsbWllaWVmc21laWVwemRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5ODU3NjIsImV4cCI6MjExMzU2MTc2Mn0.w1310gSnOlATHvzuI3HbkCWc0AMD9jwC8qZMkpoOx5I';
-    // Mee svd_users table lo password column peru vere ga unte (e.g. 'pass' or 'pwd'), ikkada marchandi:
     const USER_PASSWORD_COLUMN = 'password';
 
     let db = null;
@@ -1125,7 +1124,7 @@
       btn.disabled = true;
       let matched = null;
       let dbErrorMsg = '';
-      let existsInDb = false;
+      let dbHasPasswordForUser = false;
 
       if (db) {
         try {
@@ -1147,16 +1146,24 @@
               role: String(row.role || 'staff').toLowerCase() === 'owner' ? 'owner' : 'staff'
             };
           } else if (u.toLowerCase() === 'admin' || u.toLowerCase() === 'staff') {
-            const chk = await db.from('svd_users').select('username').ilike('username', safeU).limit(1);
-            if (!chk.error && Array.isArray(chk.data) && chk.data.length > 0) existsInDb = true;
+            const chk = await db
+              .from('svd_users')
+              .select('username')
+              .ilike('username', safeU)
+              .not(USER_PASSWORD_COLUMN, 'is', null)
+              .neq(USER_PASSWORD_COLUMN, '')
+              .limit(1);
+            if (!chk.error && Array.isArray(chk.data) && chk.data.length > 0) {
+              dbHasPasswordForUser = true;
+            }
           }
         } catch (e) {
           dbErrorMsg = e?.message || 'Network error';
         }
       }
 
-      // Built-in fallback only when not overridden by a DB record
-      if (!matched && !existsInDb) {
+      // Old default logins work if DB is offline OR if that DB row has no password saved yet
+      if (!matched && !dbHasPasswordForUser) {
         if (u.toLowerCase() === 'admin' && p === 'varsha123') {
           matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
         } else if (u.toLowerCase() === 'staff' && p === 'staff123') {
@@ -2532,7 +2539,6 @@
       const payload = { username, [USER_PASSWORD_COLUMN]: password, full_name, role };
       let { error } = await db.from('svd_users').upsert(payload, { onConflict: 'username' });
 
-      // Fallback if username has no UNIQUE constraint in an older table (42P10)
       if (error && /constraint|conflict|42P10/i.test(`${error.code || ''} ${error.message || ''}`)) {
         const safeU = escapeLikePattern(username);
         const existing = await db.from('svd_users').select('id').ilike('username', safeU).limit(1);
