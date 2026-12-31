@@ -1686,10 +1686,14 @@
     }
 
     async function persistBillToSupabase(payload, targetId = null) {
-      const isEdit = targetId !== null;
+      const isEdit = targetId !== null && targetId !== undefined && String(targetId) !== '';
       const runSave = async (p) => {
         if (isEdit && !String(targetId).startsWith('local-')) {
           return await db.from('svd_bills').update(p).eq('id', targetId).select();
+        }
+        if (isEdit && p.invoice_no) {
+          const upd = await db.from('svd_bills').update(p).eq('invoice_no', p.invoice_no).select();
+          if (!upd.error && Array.isArray(upd.data) && upd.data.length > 0) return upd;
         }
         return await db.from('svd_bills').insert([p]).select();
       };
@@ -1776,14 +1780,20 @@
       };
 
       cacheBillPaymentInfo(invoice_no, cleanPayments, bill_time);
-      const isEdit = editingBillId !== null;
+
+      let targetBillId = editingBillId;
+      if (targetBillId === null || targetBillId === undefined || String(targetBillId) === '') {
+        const existingMatch = bills.find(x => String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
+        if (existingMatch) targetBillId = existingMatch.id;
+      }
+      const isEdit = targetBillId !== null && targetBillId !== undefined && String(targetBillId) !== '';
 
       try {
         if (!db) throw new Error('Supabase client not loaded');
-        const { data, usedFallback } = await persistBillToSupabase(bill, isEdit ? editingBillId : null);
+        const { data, usedFallback } = await persistBillToSupabase(bill, isEdit ? targetBillId : null);
 
         if (isEdit) {
-          const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
+          const idx = bills.findIndex(x => String(x.id) === String(targetBillId) || String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
           if (idx !== -1 && data && data[0]) {
             bills[idx] = { ...data[0], bill_time, payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid };
           }
@@ -1800,7 +1810,7 @@
         updateSyncBadge(true, 'Cloud Synced');
       } catch (err) {
         if (isEdit) {
-          const idx = bills.findIndex(x => String(x.id) === String(editingBillId));
+          const idx = bills.findIndex(x => String(x.id) === String(targetBillId) || String(x.invoice_no || '').trim().toLowerCase() === invoice_no.toLowerCase());
           if (idx !== -1) bills[idx] = { ...bills[idx], ...bill };
           showToast('Updated locally (preview cache).');
         } else {
