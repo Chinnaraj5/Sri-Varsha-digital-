@@ -567,7 +567,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-indigo-600">
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTargetLabel">Salary Due</p>
             <p id="salStatTarget" class="text-2xl font-bold text-indigo-900 mt-1">₹0</p>
@@ -577,6 +577,11 @@
             <p class="text-xs text-slate-500 uppercase font-semibold" id="salStatTotalLabel">Total Paid</p>
             <p id="salStatTotal" class="text-2xl font-bold text-emerald-700 mt-1">₹0</p>
             <p id="salStatCount" class="text-[11px] text-slate-500 mt-1">0 payments</p>
+          </div>
+          <div class="bg-white rounded-xl shadow p-4 border-l-4 border-orange-500">
+            <p class="text-xs text-slate-500 uppercase font-semibold">Advance Given</p>
+            <p id="salStatAdvance" class="text-2xl font-bold text-orange-600 mt-1">₹0</p>
+            <p id="salStatAdvanceCount" class="text-[11px] text-orange-600 mt-1">0 advances</p>
           </div>
           <div class="bg-white rounded-xl shadow p-4 border-l-4 border-red-500">
             <p class="text-xs text-slate-500 uppercase font-semibold">Pending Salary</p>
@@ -629,22 +634,38 @@
             </div>
           </div>
           <div class="flex flex-wrap items-end gap-3">
-            <div class="flex-1 min-w-[200px]"><label class="text-xs font-medium text-slate-500">Note</label><input id="salNote" type="text" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" /></div>
-            <button type="button" id="saveSalaryBtn" onclick="saveSalary()" class="bg-emerald-600 text-white font-semibold px-5 py-2 rounded-lg shadow text-sm">Save Salary Payment</button>
+            <div class="w-44">
+              <label class="text-xs font-medium text-slate-500">Payment Type</label>
+              <select id="salType" onchange="onSalTypeChange()" class="w-full mt-1 px-2.5 py-2 border rounded-lg text-sm bg-white font-semibold">
+                <option value="Salary">Regular Salary</option>
+                <option value="Advance">Advance Salary</option>
+              </select>
+            </div>
+            <div class="flex-1 min-w-[200px]"><label class="text-xs font-medium text-slate-500">Note</label><input id="salNote" type="text" placeholder="e.g. Monthly salary" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" /></div>
+            <button type="button" id="saveSalaryBtn" onclick="saveSalary()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2 rounded-lg shadow text-sm">Save Salary Payment</button>
           </div>
         </div>
 
         <div class="bg-white rounded-xl shadow p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 id="salTableHeading" class="font-bold text-slate-800 text-base">All Salary Payments</h3>
-            <input id="salSearchInput" type="text" placeholder="Search staff, note, mode..." oninput="renderSalaries()" class="px-3 py-1.5 border rounded-lg text-xs" />
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="salTypeFilter" onchange="renderSalaries()" class="px-3 py-1.5 border rounded-lg text-xs bg-white font-semibold">
+                <option value="ALL">All Types</option>
+                <option value="SALARY">Regular Salary</option>
+                <option value="ADVANCE">Advance Salary</option>
+                <option value="HOLD">Hold (With Owner)</option>
+              </select>
+              <input id="salSearchInput" type="text" placeholder="Search staff, note, mode..." oninput="renderSalaries()" class="px-3 py-1.5 border rounded-lg text-xs" />
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
               <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
-                <tr><th class="p-3">#</th><th class="p-3">Date & Time</th><th class="p-3">Staff Name</th><th class="p-3">Note</th><th class="p-3">Mode</th><th class="p-3 text-right">Amount</th><th class="p-3 text-center">Action</th></tr>
+                <tr><th class="p-3">#</th><th class="p-3">Date & Time</th><th class="p-3">Staff Name</th><th class="p-3">Type</th><th class="p-3">Note</th><th class="p-3">Mode</th><th class="p-3 text-right">Amount</th><th class="p-3 text-center">Action</th></tr>
               </thead>
               <tbody id="salariesBody" class="divide-y"></tbody>
+              <tfoot id="salariesFoot" class="border-t-2 border-slate-200 text-xs font-bold"></tfoot>
             </table>
           </div>
           <p id="salariesEmpty" class="text-center text-slate-400 py-6 text-sm hidden">Ee staff ki ee period lo salary payments levu.</p>
@@ -2351,15 +2372,78 @@
       renderSalaries(); showToast('Salary target & pending months saved!');
     }
 
+    function isAdvanceSalaryEntry(s) {
+      if (!s || String(s.mode || '') === 'Hold') return false;
+      const note = String(s.note || '');
+      return String(s.entry_type || '').toLowerCase() === 'advance' || /^\s*\[advance\]/i.test(note) || /\badvance\b/i.test(note);
+    }
+
+    function getCleanSalaryNote(s) {
+      const cleaned = String(s?.note || '').replace(/^\s*\[advance\]\s*/i, '').trim();
+      if (cleaned) return cleaned;
+      if (String(s?.mode || '') === 'Hold') return 'Held with owner';
+      return isAdvanceSalaryEntry(s) ? 'Advance Salary' : 'Salary';
+    }
+
+    function onSalTypeChange() {
+      const type = document.getElementById('salType')?.value || 'Salary';
+      const btn = document.getElementById('saveSalaryBtn');
+      const noteEl = document.getElementById('salNote');
+      const modeEl = document.getElementById('salMode');
+      if (type === 'Advance') {
+        if (modeEl && modeEl.value === 'Hold') {
+          modeEl.value = 'Cash';
+          showToast('Advance Salary ki Mode Cash ga marchabadindhi.');
+        }
+        if (btn) {
+          btn.textContent = 'Save Advance Salary';
+          btn.className = 'bg-orange-600 hover:bg-orange-700 text-white font-semibold px-5 py-2 rounded-lg shadow text-sm';
+        }
+        if (noteEl) noteEl.placeholder = 'e.g. Festival advance / urgent need';
+      } else {
+        if (btn) {
+          btn.textContent = 'Save Salary Payment';
+          btn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2 rounded-lg shadow text-sm';
+        }
+        if (noteEl) noteEl.placeholder = 'e.g. Monthly salary';
+      }
+    }
+
     async function saveSalary() {
       if (!isOwnerUser()) { showToast('Only owners can record salary payments!', true); return; }
       const staff_name = (document.getElementById('salStaffName').value || '').trim();
       const amount = parseFloat(document.getElementById('salAmount').value) || 0;
       if (!staff_name || amount <= 0) { showToast('Enter staff name & amount!', true); return; }
+
+      const entryType = document.getElementById('salType')?.value === 'Advance' ? 'Advance' : 'Salary';
       const rawMode = document.getElementById('salMode').value;
+      if (entryType === 'Advance' && rawMode === 'Hold') {
+        showToast('Advance Salary ki Cash leda PhonePe mode select cheyandi!', true);
+        return;
+      }
+
       const mode = rawMode === 'Hold' ? 'Hold' : normalizeSingleMode(rawMode);
+      const rawNote = document.getElementById('salNote').value.trim();
+      let finalNote = '';
+      if (mode === 'Hold') {
+        finalNote = rawNote || 'Held with owner';
+      } else if (entryType === 'Advance') {
+        const cleaned = rawNote.replace(/^\s*\[advance\]\s*/i, '').trim();
+        finalNote = `[Advance] ${cleaned || 'Advance Salary'}`;
+      } else {
+        finalNote = rawNote || 'Salary';
+      }
+
       const pay_time = document.getElementById('salTime').value || nowTimeHHMM();
-      const row = { staff_name, pay_date: document.getElementById('salDate').value || todayISO(), pay_time, amount, mode, note: document.getElementById('salNote').value.trim() || (mode === 'Hold' ? 'Held with owner' : 'Salary'), paid_by: currentUser?.full_name || 'Owner' };
+      const row = {
+        staff_name,
+        pay_date: document.getElementById('salDate').value || todayISO(),
+        pay_time,
+        amount,
+        mode,
+        note: finalNote,
+        paid_by: currentUser?.full_name || 'Owner'
+      };
       if (db) {
         try {
           const { data, error } = await db.from('svd_salaries').insert([row]).select();
@@ -2367,10 +2451,17 @@
           else salaries.unshift({ ...row, id: 'local-' + Date.now() });
         } catch (e) { salaries.unshift({ ...row, id: 'local-' + Date.now() }); }
       } else salaries.unshift({ ...row, id: 'local-' + Date.now() });
+
       try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
-      document.getElementById('salAmount').value = ''; document.getElementById('salNote').value = '';
+      document.getElementById('salAmount').value = '';
+      document.getElementById('salNote').value = '';
+      const typeEl = document.getElementById('salType');
+      if (typeEl) typeEl.value = 'Salary';
+      onSalTypeChange();
       setTimePicker12h('sal', nowTimeHHMM());
-      updateStaffNameSuggestions(); renderSalaries(); showToast('Salary entry saved!');
+      updateStaffNameSuggestions();
+      renderSalaries();
+      showToast(entryType === 'Advance' ? 'Advance salary saved!' : 'Salary entry saved!');
     }
 
     async function deleteSalary(id) {
@@ -2385,6 +2476,7 @@
       if (!isOwnerUser()) return;
       const month = document.getElementById('salaryMonthFilter')?.value || todayISO().slice(0, 7);
       const q = (document.getElementById('salSearchInput')?.value || '').toLowerCase();
+      const typeFilter = document.getElementById('salTypeFilter')?.value || 'ALL';
       const safeSalaries = Array.isArray(salaries) ? salaries : [];
       const rows = safeSalaries.filter(s => s && (salaryScope === 'all' || String(s.pay_date || '').slice(0, 7) === month));
       const userStaff = (Array.isArray(usersList) ? usersList : []).filter(u => u?.full_name && String(u.role || '').toLowerCase() !== 'owner').map(u => String(u.full_name).trim());
@@ -2402,6 +2494,7 @@
         byStaff[n] = {
           name: n,
           total: 0,
+          advance: 0,
           cash: 0,
           phonepe: 0,
           held: 0,
@@ -2416,9 +2509,14 @@
       let grandDue = 0;
       rows.forEach(s => {
         const n = String(s.staff_name || 'Unknown').trim(), amt = Number(s.amount) || 0, m = String(s.mode || 'Cash');
-        if (!byStaff[n]) byStaff[n] = { name: n, total: 0, cash: 0, phonepe: 0, held: 0, dueMonths: 0, dueAmount: 0, target: 0, old_pending_amount: 0, old_pending_months: 0, start_date: todayISO() };
+        if (!byStaff[n]) byStaff[n] = { name: n, total: 0, advance: 0, cash: 0, phonepe: 0, held: 0, dueMonths: 0, dueAmount: 0, target: 0, old_pending_amount: 0, old_pending_months: 0, start_date: todayISO() };
         if (m === 'Hold') byStaff[n].held += amt;
-        else { byStaff[n].total += amt; if (normalizeSingleMode(m) === 'PhonePe') byStaff[n].phonepe += amt; else byStaff[n].cash += amt; }
+        else {
+          byStaff[n].total += amt;
+          if (isAdvanceSalaryEntry(s)) byStaff[n].advance += amt;
+          if (normalizeSingleMode(m) === 'PhonePe') byStaff[n].phonepe += amt;
+          else byStaff[n].cash += amt;
+        }
       });
       names.forEach(n => {
         grandDue += byStaff[n].dueAmount;
@@ -2430,7 +2528,7 @@
         names.map(n => {
           const st = byStaff[n], pending = Math.max(0, st.dueAmount + st.held - st.total), remHold = Math.max(0, st.held - Math.max(0, st.total - st.dueAmount));
           const moText = st.pendingMonths > 0 ? ` • ${formatMonthsLabel(st.pendingMonths)}` : '';
-          return `<button type="button" onclick='selectSalaryTab(${JSON.stringify(n)})' class="px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${selectedSalaryStaff === n ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${escapeHtml(n)} (₹${st.total.toFixed(0)})${pending > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px]">Due ₹${pending.toFixed(0)}${moText}</span>` : ''}${remHold > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">Hold ₹${remHold.toFixed(0)}</span>` : ''}</button>`;
+          return `<button type="button" onclick='selectSalaryTab(${JSON.stringify(n)})' class="px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${selectedSalaryStaff === n ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${escapeHtml(n)} (₹${st.total.toFixed(0)})${st.advance > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-orange-500 text-white text-[10px]">Adv ₹${st.advance.toFixed(0)}</span>` : ''}${pending > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-red-500 text-white text-[10px]">Due ₹${pending.toFixed(0)}${moText}</span>` : ''}${remHold > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">Hold ₹${remHold.toFixed(0)}</span>` : ''}</button>`;
         }).join('');
 
       const targetBox = document.getElementById('monthlyTargetBox');
@@ -2447,10 +2545,19 @@
       }
 
       const tabRows = selectedSalaryStaff === 'ALL' ? rows : rows.filter(s => String(s.staff_name || '').trim() === selectedSalaryStaff);
-      let totalPaid = 0, cashPaid = 0, phonepePaid = 0, heldRaw = 0;
-      tabRows.forEach(s => { const amt = Number(s.amount) || 0, m = String(s.mode || 'Cash'); if (m === 'Hold') heldRaw += amt; else { totalPaid += amt; if (normalizeSingleMode(m) === 'PhonePe') phonepePaid += amt; else cashPaid += amt; } });
+      let totalPaid = 0, cashPaid = 0, phonepePaid = 0, heldRaw = 0, advTotal = 0, advCount = 0, regCount = 0;
+      tabRows.forEach(s => {
+        const amt = Number(s.amount) || 0, m = String(s.mode || 'Cash');
+        if (m === 'Hold') heldRaw += amt;
+        else {
+          totalPaid += amt;
+          if (isAdvanceSalaryEntry(s)) { advTotal += amt; advCount++; } else regCount++;
+          if (normalizeSingleMode(m) === 'PhonePe') phonepePaid += amt; else cashPaid += amt;
+        }
+      });
       const dueAmt = selectedSalaryStaff === 'ALL' ? grandDue : (byStaff[selectedSalaryStaff]?.dueAmount || 0);
       const pendingAmt = Math.max(0, dueAmt + heldRaw - totalPaid);
+      const extraAdvanceAmt = Math.max(0, totalPaid - (dueAmt + heldRaw));
       const remHoldAmt = Math.max(0, heldRaw - Math.max(0, totalPaid - dueAmt));
 
       let pendingMonthsTotal = 0;
@@ -2472,12 +2579,17 @@
 
       document.getElementById('salStatTarget').textContent = `₹${dueAmt.toFixed(0)}`;
       document.getElementById('salStatTotal').textContent = `₹${totalPaid.toFixed(0)}`;
-      document.getElementById('salStatCount').textContent = `${tabRows.filter(s => s.mode !== 'Hold').length} payments`;
+      document.getElementById('salStatCount').textContent = `${regCount} salary • ${advCount} advance`;
+      document.getElementById('salStatAdvance').textContent = `₹${advTotal.toFixed(0)}`;
+      document.getElementById('salStatAdvanceCount').textContent = `${advCount} ${advCount === 1 ? 'advance' : 'advances'}`;
       document.getElementById('salStatPending').textContent = `₹${pendingAmt.toFixed(0)}`;
       const pendingNoteEl = document.getElementById('salStatPendingNote');
       if (pendingAmt > 0) {
         pendingNoteEl.textContent = pendingMonthsTotal > 0 ? `Pending: ${formatMonthsLabel(pendingMonthsTotal)}` : `Pending Due: ₹${pendingAmt.toFixed(0)}`;
         pendingNoteEl.className = 'text-xs font-bold text-red-600 mt-1';
+      } else if (extraAdvanceAmt > 0) {
+        pendingNoteEl.textContent = `Extra Advance: ₹${extraAdvanceAmt.toFixed(0)} (Cut next mo)`;
+        pendingNoteEl.className = 'text-xs font-bold text-orange-600 mt-1';
       } else {
         pendingNoteEl.textContent = '0 Months Pending (All Clear)';
         pendingNoteEl.className = 'text-[11px] font-semibold text-emerald-600 mt-1';
@@ -2487,15 +2599,56 @@
       document.getElementById('salStatPhonePe').textContent = `₹${phonepePaid.toFixed(0)}`;
       document.getElementById('salTableHeading').textContent = selectedSalaryStaff === 'ALL' ? 'All Salary Payments' : `${selectedSalaryStaff} — Salary Payments`;
 
-      const filtered = tabRows.filter(s => !q || `${s.staff_name} ${s.note} ${s.mode}`.toLowerCase().includes(q));
-      const body = document.getElementById('salariesBody'), empty = document.getElementById('salariesEmpty');
-      if (!filtered.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      const filtered = tabRows.filter(s => {
+        const isHold = String(s.mode || '') === 'Hold';
+        const isAdv = isAdvanceSalaryEntry(s);
+        if (typeFilter === 'ADVANCE' && !isAdv) return false;
+        if (typeFilter === 'SALARY' && (isHold || isAdv)) return false;
+        if (typeFilter === 'HOLD' && !isHold) return false;
+        const typeLabel = isHold ? 'hold' : (isAdv ? 'advance' : 'salary');
+        return !q || `${s.staff_name} ${s.note} ${s.mode} ${typeLabel}`.toLowerCase().includes(q);
+      });
+
+      const body = document.getElementById('salariesBody');
+      const foot = document.getElementById('salariesFoot');
+      const empty = document.getElementById('salariesEmpty');
+      if (!filtered.length) {
+        body.innerHTML = '';
+        if (foot) foot.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
       empty.classList.add('hidden');
+
+      let footAdv = 0, footAdvCount = 0, footReg = 0, footRegCount = 0, footHold = 0, footHoldCount = 0;
       body.innerHTML = filtered.map((s, i) => {
-        const rawM = String(s.mode || 'Cash'), label = rawM === 'Hold' ? 'Hold (With Owner)' : normalizeSingleMode(rawM);
+        const rawM = String(s.mode || 'Cash');
+        const isHold = rawM === 'Hold';
+        const isAdv = isAdvanceSalaryEntry(s);
+        const amt = Number(s.amount) || 0;
+        if (isHold) { footHold += amt; footHoldCount++; }
+        else if (isAdv) { footAdv += amt; footAdvCount++; }
+        else { footReg += amt; footRegCount++; }
+
+        const label = isHold ? 'Hold (With Owner)' : normalizeSingleMode(rawM);
+        const typeBadge = isHold
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Hold</span>'
+          : (isAdv
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-200">Advance</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">Salary</span>');
         const t12 = formatTime12h(s.pay_time, s.created_at);
-        return `<tr><td class="p-3 text-xs">${i + 1}</td><td class="p-3 text-xs"><div>${escapeHtml(formatDateDMY(s.pay_date))}</div>${t12 ? `<div class="text-[11px] text-slate-500 font-medium">${escapeHtml(t12)}</div>` : ''}</td><td class="p-3 font-semibold">${escapeHtml(s.staff_name)}</td><td class="p-3 text-xs">${escapeHtml(s.note || 'Salary')}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${rawM === 'Hold' ? 'bg-amber-100 text-amber-800' : (label === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700')}">${escapeHtml(label)}</span></td><td class="p-3 text-right font-bold">₹${(Number(s.amount) || 0).toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="deleteSalary('${escapeHtml(s.id)}')" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+        return `<tr class="${isAdv ? 'bg-orange-50/30' : ''}"><td class="p-3 text-xs">${i + 1}</td><td class="p-3 text-xs"><div>${escapeHtml(formatDateDMY(s.pay_date))}</div>${t12 ? `<div class="text-[11px] text-slate-500 font-medium">${escapeHtml(t12)}</div>` : ''}</td><td class="p-3 font-semibold">${escapeHtml(s.staff_name)}</td><td class="p-3">${typeBadge}</td><td class="p-3 text-xs">${escapeHtml(getCleanSalaryNote(s))}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${isHold ? 'bg-amber-100 text-amber-800' : (label === 'PhonePe' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700')}">${escapeHtml(label)}</span></td><td class="p-3 text-right font-bold ${isAdv ? 'text-orange-700' : ''}">₹${amt.toFixed(0)}</td><td class="p-3 text-center"><button type="button" onclick="deleteSalary('${escapeHtml(s.id)}')" class="text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`;
       }).join('');
+
+      if (foot) {
+        const footerRows = [];
+        footerRows.push(`<tr class="bg-orange-50 text-orange-800"><td colspan="6" class="p-3 text-right">Advance Salary Total (${footAdvCount} ${footAdvCount === 1 ? 'entry' : 'entries'}):</td><td class="p-3 text-right">₹${footAdv.toFixed(0)}</td><td></td></tr>`);
+        footerRows.push(`<tr class="bg-emerald-50 text-emerald-800"><td colspan="6" class="p-3 text-right">Regular Salary Total (${footRegCount} ${footRegCount === 1 ? 'entry' : 'entries'}):</td><td class="p-3 text-right">₹${footReg.toFixed(0)}</td><td></td></tr>`);
+        if (footHold > 0) {
+          footerRows.push(`<tr class="bg-amber-50 text-amber-800"><td colspan="6" class="p-3 text-right">Held (With Owner) Total (${footHoldCount} ${footHoldCount === 1 ? 'entry' : 'entries'}):</td><td class="p-3 text-right">₹${footHold.toFixed(0)}</td><td></td></tr>`);
+        }
+        foot.innerHTML = footerRows.join('');
+      }
     }
 
     // Settings, Users & Logs (OWNER ONLY)
