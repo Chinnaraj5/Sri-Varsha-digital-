@@ -547,7 +547,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Salary Day (1–31)</label>
-              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-full px-2 py-1.5 border bg-white rounded-lg text-sm font-bold text-center" />
+              <input id="salDayInput" type="number" min="1" max="31" placeholder="1" class="w-full px-2.5 py-1.5 border bg-white rounded-lg text-sm font-bold text-center" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-indigo-900 mb-1">Start Date</label>
@@ -559,7 +559,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-red-700 mb-1">Old Pending Months</label>
-              <input id="salOldMonthsInput" type="number" min="0" step="0.5" oninput="onSalaryTargetFieldChange('months')" placeholder="Old Mo" class="w-full px-2 py-1.5 border bg-white rounded-lg text-sm font-bold text-center text-red-600" />
+              <input id="salOldMonthsInput" type="number" min="0" step="0.5" oninput="onSalaryTargetFieldChange('months')" placeholder="Old Mo" class="w-full px-2.5 py-1.5 border bg-white rounded-lg text-sm font-bold text-center text-red-600" />
             </div>
             <div>
               <button type="button" id="saveTargetBtn" onclick="saveMonthlySalaryTarget()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">Save Target</button>
@@ -602,7 +602,12 @@
         </div>
 
         <div class="bg-white rounded-xl shadow p-5 space-y-4">
-          <h3 id="salFormHeading" class="font-bold text-slate-800 text-base border-b pb-2">Record Staff Salary / Advance</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <h3 id="salFormHeading" class="font-bold text-slate-800 text-base">Record Staff Salary / Advance</h3>
+            <span class="text-[11px] font-medium text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-full">
+              <i class="fa-solid fa-circle-info mr-1"></i>Pending కన్నా ఎక్కువ amount ఇస్తే ఆటోమేటిక్‌గా Advance Salary row లో add అవుతుంది
+            </span>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <div class="lg:col-span-2">
               <label class="text-xs font-medium text-slate-500">Staff Name *</label>
@@ -948,7 +953,7 @@
       el.className = `fixed bottom-4 right-4 z-50 max-w-sm text-white text-sm px-4 py-3 rounded-xl shadow-lg no-print ${isError ? 'bg-red-600' : 'bg-emerald-700'}`;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4500);
     }
     function updateSyncBadge(online, text) {
       const b = document.getElementById('syncBadge');
@@ -1183,7 +1188,6 @@
         }
       }
 
-      // Old default logins work if DB is offline OR if that DB row has no password saved yet
       if (!matched && !dbHasPasswordForUser) {
         if (u.toLowerCase() === 'admin' && p === 'varsha123') {
           matched = { username: 'admin', full_name: 'Owner (Admin)', role: 'owner' };
@@ -2314,6 +2318,26 @@
       }
       return 0;
     }
+    function getStaffPendingInfo(staffName) {
+      const name = String(staffName || '').trim();
+      const month = document.getElementById('salaryMonthFilter')?.value || todayISO().slice(0, 7);
+      const safeSalaries = Array.isArray(salaries) ? salaries : [];
+      const rows = safeSalaries.filter(s => s && String(s.staff_name || '').trim().toLowerCase() === name.toLowerCase() && (salaryScope === 'all' || String(s.pay_date || '').slice(0, 7) === month));
+      const matchedKey = Object.keys(salaryMeta || {}).find(k => k.toLowerCase() === name.toLowerCase()) || name;
+      const meta = getStaffSalaryMeta(matchedKey);
+      const dueMonths = calcDueMonthsForStaff(matchedKey, salaryScope, month);
+      const oldDueAmt = meta.old_pending_amount > 0 ? meta.old_pending_amount : (meta.old_pending_months * meta.target);
+      const dueAmount = (meta.target * dueMonths) + oldDueAmt;
+      let totalPaid = 0, held = 0;
+      rows.forEach(s => {
+        const amt = Number(s.amount) || 0;
+        if (String(s.mode || '') === 'Hold') held += amt;
+        else totalPaid += amt;
+      });
+      const pending = Math.max(0, dueAmount + held - totalPaid);
+      const hasSchedule = meta.target > 0 || oldDueAmt > 0 || held > 0;
+      return { pending, dueAmount, totalPaid, held, hasSchedule };
+    }
     function updateStaffNameSuggestions() {
       if (!isOwnerUser()) return;
       const names = new Set(['Second Owner']);
@@ -2424,33 +2448,107 @@
 
       const mode = rawMode === 'Hold' ? 'Hold' : normalizeSingleMode(rawMode);
       const rawNote = document.getElementById('salNote').value.trim();
-      let finalNote = '';
+      const pay_date = document.getElementById('salDate').value || todayISO();
+      const pay_time = document.getElementById('salTime').value || nowTimeHHMM();
+      const paid_by = currentUser?.full_name || 'Owner';
+
+      const rowsToInsert = [];
+      let toastMessage = 'Salary entry saved!';
+
       if (mode === 'Hold') {
-        finalNote = rawNote || 'Held with owner';
+        rowsToInsert.push({
+          staff_name,
+          pay_date,
+          pay_time,
+          amount,
+          mode: 'Hold',
+          note: rawNote || 'Held with owner',
+          paid_by
+        });
       } else if (entryType === 'Advance') {
         const cleaned = rawNote.replace(/^\s*\[advance\]\s*/i, '').trim();
-        finalNote = `[Advance] ${cleaned || 'Advance Salary'}`;
+        rowsToInsert.push({
+          staff_name,
+          pay_date,
+          pay_time,
+          amount,
+          mode,
+          note: `[Advance] ${cleaned || 'Advance Salary'}`,
+          paid_by
+        });
+        toastMessage = 'Advance salary saved!';
       } else {
-        finalNote = rawNote || 'Salary';
+        const pendingInfo = getStaffPendingInfo(staff_name);
+        const pending = pendingInfo.pending;
+        const cleanedAdvNote = rawNote.replace(/^\s*\[advance\]\s*/i, '').trim();
+
+        if (pendingInfo.hasSchedule && pending === 0) {
+          rowsToInsert.push({
+            staff_name,
+            pay_date,
+            pay_time,
+            amount,
+            mode,
+            note: `[Advance] ${cleanedAdvNote || 'Advance Salary'}`,
+            paid_by
+          });
+          toastMessage = `Pending salary ₹0 undhi — ₹${amount.toFixed(0)} Advance Salary row lo add ayyindhi!`;
+        } else if (pending > 0 && amount > pending) {
+          const regAmt = Math.round(pending * 100) / 100;
+          const advAmt = Math.round((amount - pending) * 100) / 100;
+          rowsToInsert.push({
+            staff_name,
+            pay_date,
+            pay_time,
+            amount: regAmt,
+            mode,
+            note: rawNote || 'Salary',
+            paid_by
+          });
+          if (advAmt > 0) {
+            rowsToInsert.push({
+              staff_name,
+              pay_date,
+              pay_time,
+              amount: advAmt,
+              mode,
+              note: `[Advance] ${cleanedAdvNote ? `${cleanedAdvNote} (Extra Advance)` : 'Extra Advance Salary'}`,
+              paid_by
+            });
+          }
+          toastMessage = `₹${regAmt.toFixed(0)} Regular Salary + ₹${advAmt.toFixed(0)} Advance Salary row lo add ayyindhi!`;
+        } else {
+          rowsToInsert.push({
+            staff_name,
+            pay_date,
+            pay_time,
+            amount,
+            mode,
+            note: rawNote || 'Salary',
+            paid_by
+          });
+          toastMessage = 'Salary entry saved!';
+        }
       }
 
-      const pay_time = document.getElementById('salTime').value || nowTimeHHMM();
-      const row = {
-        staff_name,
-        pay_date: document.getElementById('salDate').value || todayISO(),
-        pay_time,
-        amount,
-        mode,
-        note: finalNote,
-        paid_by: currentUser?.full_name || 'Owner'
-      };
       if (db) {
         try {
-          const { data, error } = await db.from('svd_salaries').insert([row]).select();
-          if (!error && data?.[0]) salaries.unshift({ ...data[0], pay_time: data[0].pay_time || pay_time });
-          else salaries.unshift({ ...row, id: 'local-' + Date.now() });
-        } catch (e) { salaries.unshift({ ...row, id: 'local-' + Date.now() }); }
-      } else salaries.unshift({ ...row, id: 'local-' + Date.now() });
+          const { data, error } = await db.from('svd_salaries').insert(rowsToInsert).select();
+          if (!error && Array.isArray(data) && data.length) {
+            const savedRows = data.map((d, idx) => ({ ...d, pay_time: d.pay_time || rowsToInsert[idx]?.pay_time || pay_time }));
+            salaries.unshift(...savedRows.reverse());
+          } else {
+            const localRows = rowsToInsert.map((r, idx) => ({ ...r, id: 'local-' + Date.now() + '-' + idx }));
+            salaries.unshift(...localRows.reverse());
+          }
+        } catch (e) {
+          const localRows = rowsToInsert.map((r, idx) => ({ ...r, id: 'local-' + Date.now() + '-' + idx }));
+          salaries.unshift(...localRows.reverse());
+        }
+      } else {
+        const localRows = rowsToInsert.map((r, idx) => ({ ...r, id: 'local-' + Date.now() + '-' + idx }));
+        salaries.unshift(...localRows.reverse());
+      }
 
       try { localStorage.setItem('svd_salaries_cache', JSON.stringify(salaries)); } catch (e) {}
       document.getElementById('salAmount').value = '';
@@ -2461,7 +2559,7 @@
       setTimePicker12h('sal', nowTimeHHMM());
       updateStaffNameSuggestions();
       renderSalaries();
-      showToast(entryType === 'Advance' ? 'Advance salary saved!' : 'Salary entry saved!');
+      showToast(toastMessage);
     }
 
     async function deleteSalary(id) {
