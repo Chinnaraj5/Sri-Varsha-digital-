@@ -780,6 +780,7 @@
 
     let currentUser = null;
     let editingBillId = null;
+    let editingBillInvoiceNo = '';
     let editingFrameId = null;
     let viewingBillStaff = '';
     let viewScope = 'month';
@@ -984,20 +985,27 @@
       if (!b) return [];
       const fallbackDate = b.date || todayISO();
       const fallbackTime = extractTimeHHMM(b.bill_time, b.created_at);
-      if (Array.isArray(b.payments) && b.payments.length > 0) {
-        return normalizePaymentsList(b.payments, fallbackDate).map((p, i) => ({
-          ...p,
-          time: p.time || (i === 0 ? fallbackTime : '')
-        }));
+      const paid = Number(b.advance) || 0;
+      if (Array.isArray(b.payments)) {
+        if (b.payments.length > 0) {
+          return normalizePaymentsList(b.payments, fallbackDate).map((p, i) => ({
+            ...p,
+            time: p.time || (i === 0 ? fallbackTime : '')
+          }));
+        }
+        if (paid <= 0) return [];
       }
       const cached = b.invoice_no ? paymentModeMap[b.invoice_no] : null;
       if (cached && Array.isArray(cached.payments) && cached.payments.length > 0) {
-        return normalizePaymentsList(cached.payments, fallbackDate).map((p, i) => ({
-          ...p,
-          time: p.time || (i === 0 ? fallbackTime : '')
-        }));
+        if (paid <= 0 && !Array.isArray(b.payments)) return [];
+        const cachedSum = summarizePayments(cached.payments).total_paid;
+        if (Math.abs(cachedSum - paid) < 0.01) {
+          return normalizePaymentsList(cached.payments, fallbackDate).map((p, i) => ({
+            ...p,
+            time: p.time || (i === 0 ? fallbackTime : '')
+          }));
+        }
       }
-      const paid = Number(b.advance) || 0;
       if (paid <= 0) return [];
       return [{ date: fallbackDate, time: fallbackTime, amount: paid, mode: normalizeSingleMode(b.payment_mode || cached?.mode || 'Cash'), note: 'Advance', received_by: b.created_by || '' }];
     }
@@ -1554,7 +1562,8 @@
 
     function updateSaveButtonUI() {
       const banner = document.getElementById('editBanner'), btn = document.getElementById('saveBillBtn');
-      if (editingBillId) {
+      const isEditing = editingBillId !== null && editingBillId !== undefined && String(editingBillId) !== '';
+      if (isEditing) {
         banner.classList.remove('hidden');
         document.getElementById('editBannerNo').textContent = document.getElementById('invNo').value || 'Bill';
         btn.innerHTML = '<i class="fa-solid fa-check mr-2"></i>Update Bill in Cloud';
@@ -1570,9 +1579,13 @@
     }
 
     function resetBill() {
-      editingBillId = null; viewingBillStaff = '';
-      document.getElementById('custName').value = ''; document.getElementById('custPhone').value = '';
-      document.getElementById('discountInput').value = 0; document.getElementById('invDate').value = todayISO();
+      editingBillId = null;
+      editingBillInvoiceNo = '';
+      viewingBillStaff = '';
+      document.getElementById('custName').value = '';
+      document.getElementById('custPhone').value = '';
+      document.getElementById('discountInput').value = 0;
+      document.getElementById('invDate').value = todayISO();
       setTimePicker12h('inv', nowTimeHHMM());
       items = [{ desc: 'Flex Banner Printing (sq.ft)', qty: 20, rate: 15 }];
       payments = [{ date: todayISO(), time: nowTimeHHMM(), amount: 0, mode: 'Cash', note: 'Advance', received_by: currentUser?.full_name || 'admin' }];
@@ -1604,24 +1617,54 @@
       renderPreview();
     }
 
-    async function persistBillToSupabase(payload, targetId = null) {
+    async function persistBillToSupabase(payload, targetId = null, fallbackInvoiceNo = '') {
       const isEdit = targetId !== null && targetId !== undefined && String(targetId) !== '';
+      const hasCloudId = isEdit && !String(targetId).startsWith('local-');
+      const matchInv = String(fallbackInvoiceNo || payload.invoice_no || '').trim();
+
       const runSave = async (p) => {
-        if (isEdit && !String(targetId).startsWith('local-')) return await db.from('svd_bills').update(p).eq('id', targetId).select();
-        if (isEdit && p.invoice_no) {
-          const upd = await db.from('svd_bills').update(p).eq('invoice_no', p.invoice_no).select();
-          if (!upd.error && upd.data?.length) return upd;
+        if (isEdit) {
+          if (hasCloudId) {
+            const upd = await db.from('svd_bills').update(p).eq('id', targetId).select();
+            if (upd.error) return upd;
+            if (Array.isArray(upd.data) && upd.data.length > 0) return upd;
+          }
+          if (matchInv) {
+            const updByNo = await db.from('svd_bills').update(p).eq('invoice_no', matchInv).select();
+            if (updByNo.error) return updByNo;
+            if (Array.isArray(updByNo.data) && updByNo.data.length > 0) return updByNo;
+          }
+          if (!hasCloudId) {
+            return await db.from('svd_bills').insert([p]).select();
+          }
+          return {
+            data: null,
+            error: new Error('0 rows updated in svd_bills! Supabase RLS UPDATE policy block chesthondhi leda bill ID match avvatledhu.')
+          };
         }
         return await db.from('svd_bills').insert([p]).select();
       };
+
       let working = { ...payload };
-      let { data, error } = await runSave(working);
-      if (error && /bill_time|payments|cash_paid|phonepe_paid|payment_mode/i.test(error.message || '')) {
-        delete working.bill_time; delete working.payments;
-        ({ data, error } = await runSave(working));
+      let res = await runSave(working);
+
+      const optionalCols = ['bill_time', 'payments', 'cash_paid', 'phonepe_paid', 'payment_mode', 'updated_at'];
+      for (let attempt = 0; attempt < optionalCols.length && res.error; attempt++) {
+        const msg = `${res.error.message || ''} ${res.error.details || ''}`;
+        let removedAny = false;
+        optionalCols.forEach(col => {
+          const re = new RegExp(`\\b${col}\\b`, 'i');
+          if (re.test(msg) && col in working) {
+            delete working[col];
+            removedAny = true;
+          }
+        });
+        if (!removedAny) break;
+        res = await runSave(working);
       }
-      if (error) throw error;
-      return data;
+
+      if (res.error) throw res.error;
+      return res.data;
     }
 
     async function saveBill() {
@@ -1635,24 +1678,52 @@
       const bill = {
         invoice_no, date: document.getElementById('invDate').value || todayISO(), bill_time,
         customer_name, customer_phone: document.getElementById('custPhone').value.trim(),
-        items: items.filter(it => it.desc || it.rate > 0), subtotal: t.subtotal, discount: t.discount,
+        items: items.filter(it => String(it?.desc || '').trim() || (Number(it?.rate) || 0) > 0), subtotal: t.subtotal, discount: t.discount,
         total: t.total, advance: t.advance, balance: t.balance,
         created_by: viewingBillStaff || (currentUser ? `${currentUser.full_name} (${currentUser.username})` : 'admin'),
         payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid, payments: cleanPayments
       };
-      cacheBillPaymentInfo(invoice_no, cleanPayments, bill_time);
 
       let targetId = editingBillId;
-      if (!targetId) { const match = bills.find(x => String(x.invoice_no || '').toLowerCase() === invoice_no.toLowerCase()); if (match) targetId = match.id; }
-      const isEdit = Boolean(targetId);
+      let fallbackInvNo = editingBillInvoiceNo;
+      if (targetId === null || targetId === undefined || String(targetId) === '') {
+        const match = bills.find(x => String(x.invoice_no || '').toLowerCase() === invoice_no.toLowerCase());
+        if (match) {
+          targetId = match.id;
+          fallbackInvNo = String(match.invoice_no || '');
+        }
+      }
+      const isEdit = targetId !== null && targetId !== undefined && String(targetId) !== '';
+      const existingBill = isEdit
+        ? bills.find(x => String(x.id) === String(targetId) || (fallbackInvNo && String(x.invoice_no || '').toLowerCase() === fallbackInvNo.toLowerCase()))
+        : null;
 
       try {
         if (!db) throw new Error('Offline');
-        const data = await persistBillToSupabase(bill, isEdit ? targetId : null);
-        const savedRow = (data && data[0]) ? { ...data[0], bill_time, payments: cleanPayments, payment_mode: t.mode, cash_paid: t.cash_paid, phonepe_paid: t.phonepe_paid } : bill;
+        const data = await persistBillToSupabase(bill, isEdit ? targetId : null, fallbackInvNo);
+        if (isEdit && (!Array.isArray(data) || !data[0])) {
+          throw new Error('0 rows updated in Supabase! Update verify avvaledhu.');
+        }
+        if (fallbackInvNo && fallbackInvNo !== invoice_no && paymentModeMap[fallbackInvNo]) {
+          delete paymentModeMap[fallbackInvNo];
+        }
+        cacheBillPaymentInfo(invoice_no, cleanPayments, bill_time);
+        const dbRow = (Array.isArray(data) && data[0]) ? data[0] : {};
+        const savedRow = {
+          ...(existingBill || {}),
+          ...bill,
+          ...dbRow,
+          id: dbRow.id ?? existingBill?.id ?? (isEdit ? targetId : 'local-' + Date.now()),
+          bill_time,
+          payments: cleanPayments,
+          payment_mode: t.mode,
+          cash_paid: t.cash_paid,
+          phonepe_paid: t.phonepe_paid
+        };
         if (isEdit) {
-          const idx = bills.findIndex(x => String(x.id) === String(targetId) || String(x.invoice_no || '').toLowerCase() === invoice_no.toLowerCase());
+          const idx = bills.findIndex(x => String(x.id) === String(targetId) || (fallbackInvNo && String(x.invoice_no || '').toLowerCase() === fallbackInvNo.toLowerCase()));
           if (idx !== -1) bills[idx] = savedRow;
+          else bills.unshift(savedRow);
           showToast('Bill updated in Cloud!');
         } else {
           bills.unshift(savedRow);
@@ -1662,21 +1733,36 @@
           else showToast('New bill saved to Cloud!');
         }
       } catch (e) {
-        if (isEdit) {
-          const idx = bills.findIndex(x => String(x.id) === String(targetId));
-          if (idx !== -1) bills[idx] = { ...bills[idx], ...bill };
-          showToast('Updated locally.');
+        if (!db) {
+          if (fallbackInvNo && fallbackInvNo !== invoice_no && paymentModeMap[fallbackInvNo]) {
+            delete paymentModeMap[fallbackInvNo];
+          }
+          cacheBillPaymentInfo(invoice_no, cleanPayments, bill_time);
+          if (isEdit) {
+            const idx = bills.findIndex(x => String(x.id) === String(targetId));
+            if (idx !== -1) bills[idx] = { ...bills[idx], ...bill, id: bills[idx].id };
+            showToast('Updated locally (Offline).');
+          } else {
+            bill.id = 'local-' + Date.now();
+            bill.created_at = new Date().toISOString();
+            bills.unshift(bill);
+            const stockRes = await deductFramesForBillItems(bill.items);
+            showToast(stockRes.updated > 0 ? 'Saved locally & frame stock updated.' : 'Saved locally.');
+          }
         } else {
-          bill.id = 'local-' + Date.now(); bill.created_at = new Date().toISOString();
-          bills.unshift(bill);
-          const stockRes = await deductFramesForBillItems(bill.items);
-          showToast(stockRes.updated > 0 ? 'Saved locally & frame stock updated.' : 'Saved locally.');
+          console.error('saveBill cloud error:', e);
+          const msg = e?.message || 'Database error';
+          showToast(`Cloud ${isEdit ? 'update' : 'save'} failed: ${msg}`, true);
+          return;
         }
       } finally {
         btn.disabled = false;
       }
+
       try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
-      resetBill(); renderHistory(); renderDailyCollection();
+      resetBill();
+      renderHistory();
+      renderDailyCollection();
       if (isOwnerUser()) renderStaffOrders();
     }
 
@@ -2098,16 +2184,34 @@
       const b = bills.find(x => String(x.id) === String(quickPayBillId)); if (!b) return;
       const amt = parseFloat(document.getElementById('qpAmount').value) || 0;
       if (amt <= 0) { showToast('Enter valid amount!', true); return; }
+
+      const btn = document.getElementById('qpSaveBtn');
+      if (btn) btn.disabled = true;
+
       const updated = [...getBillPayments(b), { date: document.getElementById('qpDate').value || todayISO(), time: nowTimeHHMM(), amount: amt, mode: quickPayMode, note: document.getElementById('qpNote').value.trim() || 'Payment', received_by: currentUser?.full_name || '' }];
       const sum = summarizePayments(updated), bal = Math.max(0, (Number(b.total) || 0) - sum.total_paid);
       const payload = { advance: sum.total_paid, balance: bal, payment_mode: sum.mode, cash_paid: sum.cash_paid, phonepe_paid: sum.phonepe_paid, payments: updated };
-      cacheBillPaymentInfo(b.invoice_no, updated, b.bill_time || '');
-      if (db && !String(b.id).startsWith('local-')) { try { await persistBillToSupabase(payload, b.id); } catch (e) {} }
-      const idx = bills.findIndex(x => String(x.id) === String(b.id));
-      if (idx !== -1) bills[idx] = { ...bills[idx], ...payload };
-      try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
-      closeQuickPay(); renderHistory(); renderDailyCollection(); if (isOwnerUser()) renderStaffOrders();
-      showToast(`₹${amt} (${quickPayMode}) saved!`);
+      const isCloudBill = Boolean(db) && !String(b.id).startsWith('local-');
+
+      try {
+        if (isCloudBill) {
+          const data = await persistBillToSupabase(payload, b.id, b.invoice_no || '');
+          if (!Array.isArray(data) || !data[0]) {
+            throw new Error('0 rows updated in Supabase!');
+          }
+        }
+        cacheBillPaymentInfo(b.invoice_no, updated, b.bill_time || '');
+        const idx = bills.findIndex(x => String(x.id) === String(b.id));
+        if (idx !== -1) bills[idx] = { ...bills[idx], ...payload };
+        try { localStorage.setItem('svd_bills_cache', JSON.stringify(bills)); } catch (e) {}
+        closeQuickPay(); renderHistory(); renderDailyCollection(); if (isOwnerUser()) renderStaffOrders();
+        showToast(isCloudBill ? `₹${amt} (${quickPayMode}) saved to Cloud!` : `₹${amt} (${quickPayMode}) saved locally.`);
+      } catch (e) {
+        console.error('saveQuickPay error:', e);
+        showToast(`Payment update failed: ${e?.message || 'Database error'}`, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     // History, Daily & Staff
@@ -2173,10 +2277,14 @@
 
     function viewBill(id) {
       const b = bills.find(x => String(x.id) === String(id)); if (!b) return;
-      editingBillId = b.id; viewingBillStaff = b.created_by || 'admin';
-      document.getElementById('invNo').value = b.invoice_no; document.getElementById('invDate').value = b.date;
+      editingBillId = b.id;
+      editingBillInvoiceNo = String(b.invoice_no || '');
+      viewingBillStaff = b.created_by || 'admin';
+      document.getElementById('invNo').value = b.invoice_no;
+      document.getElementById('invDate').value = b.date;
       setTimePicker12h('inv', extractTimeHHMM(b.bill_time, b.created_at) || nowTimeHHMM());
-      document.getElementById('custName').value = b.customer_name; document.getElementById('custPhone').value = b.customer_phone || '';
+      document.getElementById('custName').value = b.customer_name;
+      document.getElementById('custPhone').value = b.customer_phone || '';
       document.getElementById('discountInput').value = b.discount || 0;
       items = Array.isArray(b.items) && b.items.length ? JSON.parse(JSON.stringify(b.items)) : [{ desc: '', qty: 1, rate: 0 }];
       const pd = getBillPaymentDetails(b);
